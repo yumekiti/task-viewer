@@ -34,6 +34,7 @@ const els = {
   viewTabs: document.querySelectorAll(".view-tab"),
   typeFilters: document.querySelector("#typeFilters"),
   boardRoot: document.querySelector("#boardRoot"),
+  editDialog: document.querySelector("#editDialog"),
   page: document.querySelector("#page")
 };
 
@@ -251,6 +252,7 @@ function renderTasks() {
   els.projectRoot.innerHTML = visibleProjects.map(renderProject).join("");
   bindSelectBoxes();
   bindStatusToggles();
+  bindEditButtons();
 }
 
 function updateFilterButtons() {
@@ -303,7 +305,7 @@ function renderActionItem(project, item) {
 
   return `
     <div class="relative last:mb-0">
-      <div class="${lineClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors hover:bg-actionSoft/40">
+      <div class="${lineClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors hover:bg-actionSoft/40">
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           ${renderStatusControl(item, statusLabel(item))}
           <span class="min-w-0">
@@ -311,6 +313,7 @@ function renderActionItem(project, item) {
             ${item.due && (hasNamedStatus(item) || item.type === "done") ? `<span class="mt-1 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
           </span>
         </span>
+        ${renderEditButton(item)}
         ${renderSelectBox(project.id, item.id, item.title)}
       </div>
       ${item.children?.length ? renderChildNodes(project, item.children) : ""}
@@ -337,7 +340,7 @@ function renderChildNode(project, item) {
   const label = statusLabel(item, "follow");
   return `
     <div>
-      <div class="${stateClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-actionSoft/40">
+      <div class="${stateClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-actionSoft/40">
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           ${renderStatusControl(item, label)}
           <span class="min-w-0">
@@ -345,6 +348,7 @@ function renderChildNode(project, item) {
             ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
           </span>
         </span>
+        ${renderEditButton(item)}
         ${renderSelectBox(project.id, item.id, item.title)}
       </div>
       ${item.children?.length ? renderChildNodes(project, item.children) : ""}
@@ -354,13 +358,14 @@ function renderChildNode(project, item) {
 
 function renderProjectNote(project, item) {
   return `
-    <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-warnSoft/60">
+    <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-warnSoft/60">
       <div class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
         <span class="whitespace-nowrap text-xs font-bold text-muted">note</span>
         <span class="min-w-0">
           <span class="block break-all leading-relaxed">${renderTitle(item)}</span>
         </span>
       </div>
+      ${renderEditButton(item)}
       ${renderSelectBox(project.id, item.id, item.title)}
     </div>
   `;
@@ -783,6 +788,7 @@ function renderBoard() {
   `;
   bindSelectBoxes();
   bindBoardMoves();
+  bindEditButtons();
   document.querySelector("#toggleDoneCards")?.addEventListener("click", () => {
     showAllDone = !showAllDone;
     renderBoard();
@@ -904,7 +910,10 @@ function renderBoardCard({ project, item, parent, openChildren, totalChildren })
           <select class="board-move h-7 min-w-0 flex-1 cursor-pointer border-b border-line bg-white text-xs text-ink outline-none transition-colors focus:border-action" data-item-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}" data-title="${escapeHtml(title)}" aria-label="移動先: ${escapeHtml(title)}">${moveOptions}</select>
         </label>
       </div>
-      ${renderSelectBox(project.id, item.id, item.title)}
+      <div class="grid content-start justify-items-end gap-1">
+        ${renderSelectBox(project.id, item.id, item.title)}
+        ${renderEditButton(item)}
+      </div>
     </li>
   `;
 }
@@ -1014,6 +1023,179 @@ function escapeHtml(value) {
 }
 
 
+// ------------------------------------------------------------- editing
+// Spec: docs/spec/editing.md. Deletion has no confirmation dialog; it is undone with "元に戻す".
+const ACTION_STATUS_ORDER = ["open", "doing", "waiting", "blocked", "delegated", "verify", "done", "closed"];
+const REFERENCE_STATUS_ORDER = ["context", "waiting", "delegated", "verify", "closed"];
+const REFERENCE_STATUS_LABELS = { context: "メモ", waiting: "待ち", delegated: "委任", verify: "確認", closed: "クローズ" };
+
+function renderEditButton(item) {
+  const title = plainText(item.title);
+  return `
+    <button class="edit-item inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action" type="button" data-item-id="${escapeHtml(item.id)}" aria-label="編集: ${escapeHtml(title)}" title="編集">
+      <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+    </button>
+  `;
+}
+
+function bindEditButtons() {
+  document.querySelectorAll(".edit-item").forEach((button) => {
+    if (button.dataset.bound) return;
+    button.dataset.bound = "true";
+    button.addEventListener("click", () => openEditDialog(button.dataset.itemId));
+  });
+}
+
+function findNode(itemId) {
+  for (const project of state.projects) {
+    const stack = [{ items: project.items, parent: null }];
+    while (stack.length) {
+      const { items, parent } = stack.pop();
+      const index = items.findIndex((entry) => entry.id === itemId);
+      if (index >= 0) return { project, item: items[index], parent, siblings: items, index };
+      items.forEach((entry) => stack.push({ items: entry.children || [], parent: entry }));
+    }
+  }
+  return null;
+}
+
+function openEditDialog(itemId) {
+  const found = findNode(itemId);
+  if (!found) return;
+  const { item } = found;
+  const isAction = ACTION_KINDS.has(item.kind);
+  const statuses = isAction ? ACTION_STATUS_ORDER : REFERENCE_STATUS_ORDER;
+  const labels = isAction ? STATUS_LABELS : REFERENCE_STATUS_LABELS;
+  const hasChildren = (item.children || []).length > 0;
+  const fieldClass = "h-9 w-full border-b border-line bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action";
+  els.editDialog.innerHTML = `
+    <form id="editForm" class="grid gap-3 p-4" method="dialog">
+      <h2 id="editDialogTitle" class="text-base font-bold">${isAction ? "タスクを編集" : "メモを編集"}</h2>
+      <p class="truncate text-xs text-muted">${escapeHtml(found.project.title)}${found.parent ? ` > ${escapeHtml(plainText(found.parent.title))}` : ""}</p>
+      <label class="grid gap-1 text-xs font-bold text-muted">タイトル
+        <input id="editTitle" class="${fieldClass}" value="${escapeHtml(item.title)}" maxlength="500" required autocomplete="off">
+      </label>
+      <div class="grid gap-3 ${isAction ? "sm:grid-cols-2" : ""}">
+        <label class="grid gap-1 text-xs font-bold text-muted">状態
+          <select id="editStatus" class="${fieldClass}">
+            ${statuses.map((status) => `<option value="${status}" ${status === item.status ? "selected" : ""}>${escapeHtml(labels[status] || status)}</option>`).join("")}
+          </select>
+        </label>
+        ${isAction ? `<label class="grid gap-1 text-xs font-bold text-muted">期限（空にすると期限なし）
+          <input id="editDue" type="date" class="${fieldClass}" value="${escapeHtml(item.due || "")}">
+        </label>` : ""}
+      </div>
+      <p id="editError" class="text-xs font-bold text-warn" role="alert"></p>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        <button id="editDelete" class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-bold text-warn transition-colors hover:bg-warnSoft disabled:cursor-not-allowed disabled:opacity-50" type="button" ${hasChildren ? 'disabled aria-describedby="editDeleteNote"' : ""}>
+          <i class="ph ph-trash" aria-hidden="true"></i>削除
+        </button>
+        <div class="flex gap-2">
+          <button id="editCancel" class="h-9 rounded-md px-3 text-sm font-bold text-muted transition-colors hover:text-action" type="button">キャンセル</button>
+          <button class="h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50" type="submit">保存</button>
+        </div>
+      </div>
+      ${hasChildren ? `<p id="editDeleteNote" class="-mt-1 text-xs text-muted">子があるため削除できません。先に子を移動か削除してください。</p>` : ""}
+    </form>
+  `;
+  const opener = document.activeElement;
+  els.editDialog.onclose = () => {
+    const sameButton = document.querySelector(`.edit-item[data-item-id="${CSS.escape(itemId)}"]`);
+    (sameButton || opener)?.focus?.({ preventScroll: true });
+  };
+  document.querySelector("#editForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveEdit(found, isAction);
+  });
+  document.querySelector("#editCancel").addEventListener("click", () => els.editDialog.close());
+  document.querySelector("#editDelete").addEventListener("click", () => deleteFromDialog(found));
+  els.editDialog.showModal();
+  document.querySelector("#editTitle").focus();
+}
+
+async function saveEdit(found, isAction) {
+  const { item } = found;
+  const title = document.querySelector("#editTitle").value.trim();
+  const status = document.querySelector("#editStatus").value;
+  const due = isAction ? document.querySelector("#editDue").value : "";
+  const errorBox = document.querySelector("#editError");
+  if (!title) {
+    errorBox.textContent = "タイトルを入力してください。";
+    document.querySelector("#editTitle").focus();
+    return;
+  }
+  const change = { op: "update_item", id: item.id };
+  const undo = { op: "update_item", id: item.id };
+  if (title !== item.title) {
+    change.title = title;
+    undo.title = item.title;
+  }
+  if (status !== item.status) {
+    change.status = status;
+    undo.status = item.status;
+  }
+  if (isAction && due !== (item.due || "")) {
+    change.due = due || null;
+    undo.due = item.due || null;
+  }
+  if (Object.keys(change).length === 2) {
+    els.editDialog.close();
+    return;
+  }
+  const ok = await applyOperations([change], errorBox);
+  if (!ok) return;
+  els.editDialog.close();
+  showStatus(`「${plainText(title)}」を更新しました。`, "ok", () => applyOperations([undo]).then((done) => done && showStatus("更新を元に戻しました。", "ok")));
+}
+
+async function deleteFromDialog(found) {
+  const { project, item, parent, siblings, index } = found;
+  const errorBox = document.querySelector("#editError");
+  // Read the full row first so undo can restore owner, tags, and the other fields the tree does not carry.
+  const full = await fetch("/api/tasks", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => data?.items.find((entry) => entry.id === item.id))
+    .catch(() => null);
+  const restore = { op: "add_item", project: project.id, id: item.id, title: item.title, kind: item.kind, status: item.status };
+  if (parent) restore.parent = parent.id;
+  restore.position = index > 0 ? { after: siblings[index - 1].id } : "first";
+  if (full) {
+    for (const field of ["due", "start", "priority", "owner", "assignee", "recurrence", "blockedBy", "tags"]) {
+      if (full[field] !== null && full[field] !== undefined) restore[field] = full[field];
+    }
+  } else if (item.due) {
+    restore.due = item.due;
+  }
+  const ok = await applyOperations([{ op: "delete_item", id: item.id }], errorBox);
+  if (!ok) return;
+  recentlyToggled.delete(item.id);
+  els.editDialog.close();
+  const title = plainText(item.title);
+  showStatus(`「${title}」を削除しました。`, "ok", () => applyOperations([restore]).then((done) => done && showStatus(`「${title}」を元に戻しました。`, "ok")));
+}
+
+// Sends operations, reloads, and reports problems. Returns true on success.
+async function applyOperations(operations, errorBox) {
+  const report = (text) => (errorBox ? (errorBox.textContent = text) : showStatus(text, "warn"));
+  const response = await postOperations(operations).catch(() => null);
+  if (!response) {
+    report("サーバーに接続できませんでした。");
+    return false;
+  }
+  if (response.status === 412) {
+    await loadState();
+    report("ほかの場所で更新されていたため、最新の内容を読み込みました。内容を確かめて、もう一度操作してください。");
+    return false;
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    report(`更新できませんでした: ${body.message || response.status}`);
+    return false;
+  }
+  await loadState();
+  return true;
+}
+
 // ------------------------------------------------------------- auto-refresh
 function startAutoRefresh() {
   setInterval(checkForUpdates, REFRESH_INTERVAL_MS);
@@ -1028,6 +1210,7 @@ async function checkForUpdates() {
   if (document.activeElement?.matches?.("select")) return;
   // Do not risk rebuilding the add form while the user is typing in it.
   if (document.querySelector("#addTitle")?.value) return;
+  if (els.editDialog.open) return;
   const latest = await fetch("/api/revision", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
     .catch(() => null);

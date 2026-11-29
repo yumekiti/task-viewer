@@ -225,3 +225,15 @@ def test_board_style_status_moves_keep_completion_consistent(store):
     store.apply([{"op": "update_item", "id": "install", "status": "verify"}], base_revision=2, source="web")
     item = items_by_id(store)["install"]
     assert item["status"] == "verify" and item["completed"] is None
+
+
+def test_deleted_item_can_be_restored_in_place(store):
+    seed(store)
+    store.apply([{"op": "delete_item", "id": "order"}], base_revision=1, source="web")
+    store.apply(
+        [{"op": "add_item", "project": "switch", "id": "order", "title": "Order switches", "kind": "task", "status": "open", "position": "first"}],
+        base_revision=2,
+        source="web",
+    )
+    roots = [item["id"] for item in store.export()["items"] if item["parent"] is None]
+    assert roots == ["order", "install"]
