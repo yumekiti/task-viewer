@@ -280,7 +280,7 @@ function renderTabs() {
   els.boardRoot.hidden = activeView !== "board";
   // Open / All / Done / Notes only applies to the tree; the board shows every status as columns.
   els.typeFilters.hidden = activeView !== "tasks";
-  // On wide screens the tree gets a right-hand column with the nearby list and the project list,
+  // On wide screens the tree gets a left-hand column with the nearby list and the project list,
   // so both stay in view while scrolling the tree; the project list then replaces the workspace
   // and project selects. The board needs the whole width for its five columns, and narrow screens
   // have no room for two columns, so there the nearby list stays above the tabs and the selects stay.
@@ -293,12 +293,12 @@ function renderTabs() {
 
 // Kept as full literals so Tailwind finds them when building app.css.
 const SIDE_COLUMN_LAYOUT = {
-  mainLayout: ["lg:grid-cols-[minmax(0,1fr)_20rem]", "lg:items-start", "lg:gap-6"],
+  mainLayout: ["lg:grid-cols-[20rem_minmax(0,1fr)]", "lg:items-start", "lg:gap-6"],
   sideColumn: [
-    "lg:col-start-2", "lg:row-start-1", "lg:sticky", "lg:top-3",
-    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto", "lg:border-l", "lg:pl-4"
+    "lg:col-start-1", "lg:row-start-1", "lg:sticky", "lg:top-3",
+    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto", "lg:border-r", "lg:pr-4"
   ],
-  mainSurface: ["lg:col-start-1", "lg:row-start-1"],
+  mainSurface: ["lg:col-start-2", "lg:row-start-1"],
   projectNav: ["lg:block"],
   workspaceSelect: ["lg:hidden"],
   projectSelect: ["lg:hidden"]

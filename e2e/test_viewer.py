@@ -138,10 +138,10 @@ def box(page, selector):
     return page.locator(selector).bounding_box()
 
 
-def test_nearby_list_sits_right_of_the_tree_on_wide_screens(page, server):
+def test_nearby_list_sits_left_of_the_tree_on_wide_screens(page, server):
     open_viewer(page, server)
     nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
-    assert nearby["x"] >= surface["x"] + surface["width"]
+    assert nearby["x"] + nearby["width"] <= surface["x"]
     assert abs(nearby["y"] - surface["y"]) < 2
 
     # The board needs the full width, so the nearby list goes back above the tabs.
