@@ -55,7 +55,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 | `reopen <id>` | 未完了に戻す。 |
 | `move <id> [--project ID] [--parent ID\|--root] [--before ID\|--after ID]` | 移動する。 |
 | `delete <id>` | 削除する。子があれば失敗する。 |
-| `add-project "<title>" --workspace ID [--keywords a,b]` | Projectを作る。 |
+| `add-project "<title>" --workspace ID [--keywords a,b]` | Projectを作る。指定したWorkspaceが無ければ、同じ更新の中で作る（DBが空の状態からでも始められる）。 |
 
 書き込みコマンドは `--base-revision N` を受け取る。
 

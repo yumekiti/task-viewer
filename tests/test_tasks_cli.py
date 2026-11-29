@@ -134,3 +134,10 @@ def test_list_shows_non_default_status(app_env, capsys):
     run(app_env, capsys, "update", "switch-install", "--status", "doing")
     code, out = run(app_env, capsys, "list")
     assert code == 0 and "[doing]" in out
+
+
+def test_add_project_creates_a_missing_workspace(app_env, capsys):
+    code, result = run(app_env, capsys, "add-project", "First project", "--workspace", "work", "--json")
+    assert code == 0 and result["created"] == ["work", "first-project"]
+    code, result = run(app_env, capsys, "add-project", "Second", "--workspace", "work", "--json")
+    assert code == 0 and result["created"] == ["second"]

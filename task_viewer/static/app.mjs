@@ -16,6 +16,8 @@ let showAllDone = false;
 const REFRESH_INTERVAL_MS = 5000;
 let writesInFlight = 0;
 let dragging = false;
+// True while the server cannot be reached; cleared by the next successful load.
+let connectionLost = false;
 
 const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
@@ -99,18 +101,49 @@ function bindEvents() {
 }
 
 async function loadState() {
+  let response;
   try {
-    const response = await fetch("/api/task-state", { cache: "no-store" });
-    if (!response.ok) throw new Error("Failed to load task state");
-    state = await response.json();
-    if (state.source) els.sourceLabel.textContent = state.source;
-    normalizeRestoredFilters();
-    populateWorkspaces();
-    populateProjects();
-    renderAll();
-  } catch (error) {
-    renderLoadError(error);
+    response = await fetch("/api/task-state", { cache: "no-store" });
+  } catch (_error) {
+    handleLoadFailure({ kind: "unreachable" });
+    return;
   }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    handleLoadFailure({ kind: "server", message: body.message || `HTTP ${response.status}` });
+    return;
+  }
+  state = await response.json();
+  if (connectionLost) {
+    connectionLost = false;
+    showStatus("サーバーとの接続が戻りました。最新の内容を表示しています。", "ok");
+  }
+  if (state.source) els.sourceLabel.textContent = state.source;
+  normalizeRestoredFilters();
+  populateWorkspaces();
+  populateProjects();
+  renderAll();
+}
+
+// Before the first successful load there is nothing to keep, so the failure fills the page.
+// After that, the last content stays on screen and the header explains what happened.
+function handleLoadFailure(problem) {
+  if (!state) {
+    renderLoadError(problem);
+    return;
+  }
+  markConnectionLost(problem);
+}
+
+function markConnectionLost(problem) {
+  if (connectionLost) return;
+  connectionLost = true;
+  showStatus(
+    problem.kind === "unreachable"
+      ? "サーバーに接続できません。表示は最後に読み込んだ内容です。docker compose up -d task-viewer で起動すると、自動で読み込み直します。"
+      : `タスクを読み込めませんでした（${problem.message}）。表示は最後に読み込んだ内容です。`,
+    "warn"
+  );
 }
 
 function renderAll() {
@@ -237,15 +270,19 @@ function renderTasks() {
   }
   updateFilterButtons();
 
+  const searching = Boolean(query.trim());
   const visibleProjects = projectsInScope()
     .map((project) => ({
       ...project,
-      items: filterItemTree(project, project.items)
+      items: filterItemTree(project, project.items),
+      isEmpty: project.items.length === 0
     }))
-    .filter((project) => project.items.length > 0);
+    // A project with no tasks yet stays visible (unless a search hides it) so it can be selected and filled.
+    .filter((project) => project.items.length > 0 || (project.isEmpty && !searching));
 
   if (!visibleProjects.length) {
-    els.projectRoot.innerHTML = `<p class="py-6 text-center text-sm text-muted">表示する項目がありません。</p>`;
+    els.projectRoot.innerHTML = state.projects.length ? noMatchesPanel() : emptyDatabasePanel();
+    bindClearFilters();
     return;
   }
 
@@ -284,6 +321,7 @@ function renderProject(project) {
       <div class="grid gap-3 py-1">
         ${actions.length ? renderProjectSection("Tasks", actions.map((item) => renderActionItem(project, item)).join("")) : ""}
         ${notes.length ? renderProjectSection("Notes", notes.map((item) => renderProjectNote(project, item)).join("")) : ""}
+        ${project.isEmpty ? `<p class="text-sm text-muted">タスクはまだありません。右端のチェックでこのProjectを選び、ヘッダーの「ここに追加」から追加できます。</p>` : ""}
       </div>
     </section>
   `;
@@ -769,7 +807,17 @@ function compareByDue(a, b) {
 }
 
 function renderBoard() {
+  if (!state.projects.length) {
+    els.boardRoot.innerHTML = emptyDatabasePanel();
+    return;
+  }
   const cards = boardCards();
+  const filtering = Boolean(query.trim()) || workspace !== "all" || projectFilter !== "all";
+  if (!cards.length && filtering) {
+    els.boardRoot.innerHTML = noMatchesPanel();
+    bindClearFilters();
+    return;
+  }
   const columns = BOARD_COLUMNS.map((column) => {
     const inColumn = cards.filter((card) => column.statuses.includes(card.item.status));
     if (column.id === "done") {
@@ -1008,9 +1056,62 @@ function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function renderLoadError(error) {
-  els.projectRoot.innerHTML = `<p class="text-sm font-bold text-red-700">${escapeHtml(error.message)}</p>`;
+function renderLoadError(problem) {
+  const unreachable = problem.kind === "unreachable";
+  const panel = `
+    <div class="grid gap-2 rounded-md border border-warn/30 bg-warnSoft/50 p-4 text-sm" role="alert">
+      <p class="font-bold text-warn">${unreachable ? "サーバーに接続できません。" : "タスクを読み込めませんでした。"}</p>
+      <p>${unreachable ? "サーバーを起動してください。起動すると自動で読み込み直します。" : escapeHtml(problem.message)}</p>
+      ${unreachable ? `<code class="justify-self-start rounded bg-white px-2 py-1 text-xs">docker compose up -d task-viewer</code>` : ""}
+      <button class="retry-load justify-self-start rounded-md border border-line bg-white px-3 py-1.5 text-sm font-bold transition-colors hover:text-action" type="button">再読み込み</button>
+    </div>
+  `;
+  els.projectRoot.innerHTML = panel;
+  els.boardRoot.innerHTML = panel;
   els.todayPanel.innerHTML = "";
+  document.querySelectorAll(".retry-load").forEach((button) => button.addEventListener("click", loadState));
+}
+
+// Shown when the database has no projects yet (a fresh setup).
+function emptyDatabasePanel() {
+  return `
+    <div class="grid gap-2 rounded-md border border-line bg-paper p-4 text-sm">
+      <p class="font-bold">タスクがまだ登録されていません。</p>
+      <p class="text-muted">次のどれかで始められます（コマンドはリポジトリのフォルダで実行）。</p>
+      <ul class="grid gap-2">
+        <li>以前のMarkdownのタスクを取り込む:<br><code class="rounded bg-white px-2 py-1 text-xs">docker compose exec task-viewer python3 -m task_viewer.import_markdown</code></li>
+        <li>サンプルで試す:<br><code class="rounded bg-white px-2 py-1 text-xs">docker compose exec task-viewer python3 -m task_viewer.import_markdown --task-file data/samples/2026h2.example.md</code></li>
+        <li>AIやCLIでProjectを作る:<br><code class="rounded bg-white px-2 py-1 text-xs">docker compose exec task-viewer python3 -m task_viewer.tasks add-project "名前" --workspace work</code></li>
+      </ul>
+    </div>
+  `;
+}
+
+// Shown when filters hide everything; one click brings every task back.
+function noMatchesPanel() {
+  return `
+    <div class="grid justify-items-center gap-2 py-6 text-center text-sm text-muted">
+      <p>絞り込みの条件に合う項目がありません。</p>
+      <button class="clear-filters rounded-md border border-line bg-white px-3 py-1.5 font-bold text-ink transition-colors hover:text-action" type="button">絞り込みを解除</button>
+    </div>
+  `;
+}
+
+function bindClearFilters() {
+  document.querySelectorAll(".clear-filters").forEach((button) =>
+    button.addEventListener("click", () => {
+      query = "";
+      workspace = "all";
+      projectFilter = "all";
+      filter = "all";
+      els.searchInput.value = "";
+      populateWorkspaces();
+      populateProjects();
+      filtersChanged();
+      renderTasks();
+      els.searchInput.focus();
+    })
+  );
 }
 
 function escapeHtml(value) {
@@ -1205,7 +1306,13 @@ function startAutoRefresh() {
 }
 
 async function checkForUpdates() {
-  if (document.hidden || !state || writesInFlight > 0 || dragging) return;
+  if (document.hidden) return;
+  if (!state) {
+    // The first load failed (server down at start): keep trying until it works.
+    await loadState();
+    return;
+  }
+  if (writesInFlight > 0 || dragging) return;
   // Re-rendering would close an open select, so wait while one has focus.
   if (document.activeElement?.matches?.("select")) return;
   // Do not risk rebuilding the add form while the user is typing in it.
@@ -1214,7 +1321,15 @@ async function checkForUpdates() {
   const latest = await fetch("/api/revision", { cache: "no-store" })
     .then((response) => (response.ok ? response.json() : null))
     .catch(() => null);
-  if (!latest || writesInFlight > 0) return;
+  if (!latest) {
+    markConnectionLost({ kind: "unreachable" });
+    return;
+  }
+  if (writesInFlight > 0) return;
+  if (connectionLost) {
+    await loadState();
+    return;
+  }
   const sameTasks = latest.revision === state.revision;
   const sameContext = (latest.contextUpdatedAt || "") === (state.context?.updatedAt || "");
   if (sameTasks && sameContext) return;

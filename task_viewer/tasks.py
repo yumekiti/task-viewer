@@ -199,6 +199,16 @@ def resolve_in_context(client: ApiClient) -> tuple[str, str | None]:
     raise CliError(EXIT_VALIDATION, f"{message} in the viewer; pass --project (and --parent) instead", {"error": "no_context", "message": message})
 
 
+def build_operations(args: argparse.Namespace, client: ApiClient) -> list[dict]:
+    operation = build_operation(args, client)
+    if operation["op"] == "add_project":
+        # A fresh database has no workspaces; create the named one in the same atomic batch.
+        workspaces = {entry["id"] for entry in client.get_tasks().get("workspaces", [])}
+        if operation["workspace"] not in workspaces:
+            return [{"op": "add_workspace", "id": operation["workspace"], "label": operation["workspace"]}, operation]
+    return [operation]
+
+
 def build_operation(args: argparse.Namespace, client: ApiClient) -> dict:
     command = args.command
     if command == "add":
@@ -337,15 +347,15 @@ AUTO_REVISION_ATTEMPTS = 5
 
 
 def run_write(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
-    operation = build_operation(args, client)
+    operations = build_operations(args, client)
     if args.base_revision is not None:
         # The caller decided based on what it read at this revision: never retry silently.
-        result = client.post_operations([operation], args.base_revision)
+        result = client.post_operations(operations, args.base_revision)
     else:
         # We fetched the revision ourselves, so a conflict only means another write landed in between.
         for attempt in range(AUTO_REVISION_ATTEMPTS):
             try:
-                result = client.post_operations([operation], client.get_tasks()["revision"])
+                result = client.post_operations(operations, client.get_tasks()["revision"])
                 break
             except CliError as error:
                 if error.code != EXIT_CONFLICT or attempt == AUTO_REVISION_ATTEMPTS - 1:
