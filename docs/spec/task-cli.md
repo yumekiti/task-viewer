@@ -1,6 +1,6 @@
 # Task CLI
 
-状態: 設計案（レビュー待ち）。実装はまだ。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
+状態: 実装済み（正本への切り替えはまだ）。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
 
 AIがタスクを読み書きする窓口。読み書きともサーバーのAPIを通し、`data/tasks.db` を直接開かない。
 
@@ -60,7 +60,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 書き込みコマンドは `--base-revision N` を受け取る。
 
 - 指定した場合は、その版番号で `If-Match` を送る。AIが内容を読んでから判断して書く場合は、読んだときの `revision` を渡す。読んだ後に他から変更されていれば、終了コード `3` で止まる。
-- 省略した場合は、直前に最新の版番号を取得して送る。
+- 省略した場合は、直前に最新の版番号を取得して送る。この場合に衝突したのは、取得から送信までの間に別の更新が入っただけなので、少し待ってから最大5回まで取得し直して再送する（読んだ内容に基づく判断ではないため）。
 
 ## --in-context
 

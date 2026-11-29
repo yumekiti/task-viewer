@@ -6,11 +6,15 @@
 
 - `task_viewer/static/index.html`: タスク閲覧用のWebビュー。
 - `task_viewer/static/app.mjs`: Webビューの実装。Tailwind CSSとPhosphor Iconsを使う。
-- `task_viewer/api.py`: FastAPIサービス。`/api/task-state`、`/api/context`、タスク本文を返す `/api/task-markdown` を提供し、`/task-viewer/` で静的ファイルを配信する。
+- `task_viewer/api.py`: FastAPIサービス。`/api/task-state`、`/api/context`、タスク本文を返す `/api/task-markdown`、SQLiteのタスクを読み書きする `/api/tasks` と `/api/tasks/operations`（[../spec/task-api.md](../spec/task-api.md)）を提供し、`/task-viewer/` で静的ファイルを配信する。
 - `task_viewer/paths.py`: データファイルのパス解決。既定は `data/`。詳細は [../spec/data-directory.md](../spec/data-directory.md)。
 - `task_viewer/model.py`: Markdownタスクの共有パーサ。
 - `task_viewer/context_state.py`: Context状態の共有。
 - `task_viewer/context.py`: AI/CLI向けにContextを出力するコマンド。
+- `task_viewer/store.py`: SQLiteのタスクストア。読み書きと更新の規則・検証をここだけに実装する（[../spec/task-store.md](../spec/task-store.md)）。DBを開くのはサーバーのプロセスだけ。
+- `task_viewer/tasks.py`: AI用のタスクCLI。サーバーのAPI経由で読み書きする（[../spec/task-cli.md](../spec/task-cli.md)）。
+
+正本は切り替えまでMarkdown（`data/2026h2.md`）のままで、Webビューの表示とContextはまだMarkdownから作っている。SQLiteのストア、API、CLIは実装済みだが、まだ正本ではない。
 
 ## AI/CLI sessions
 

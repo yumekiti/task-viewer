@@ -1,6 +1,6 @@
 # Task API
 
-状態: 設計案（レビュー待ち）。実装はまだ。保存形式は [task-store.md](./task-store.md)。
+状態: 実装済み（正本への切り替えはまだ）。保存形式は [task-store.md](./task-store.md)。
 
 Webビューと CLI（AI）が共通で使うHTTP API。正本のSQLite（`data/tasks.db`）を開くのは、このAPIを提供するサーバーだけである。
 

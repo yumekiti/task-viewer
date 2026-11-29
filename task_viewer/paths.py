@@ -20,4 +20,5 @@ TASK_FILE = _env_path("TASK_FILE", DATA_DIR / "2026h2.md")
 CONTEXT_FILE = _env_path("CONTEXT_FILE", DATA_DIR / "current-context.json")
 CONTEXT_MARKDOWN_FILE = _env_path("CONTEXT_MARKDOWN_FILE", DATA_DIR / "current-context.md")
 CONTEXT_HISTORY_FILE = _env_path("CONTEXT_HISTORY_FILE", DATA_DIR / "context-history.jsonl")
+DB_FILE = _env_path("TASK_DB_FILE", DATA_DIR / "tasks.db")
 STATIC_DIR = Path(__file__).resolve().parent / "static"

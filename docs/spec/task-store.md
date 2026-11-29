@@ -1,6 +1,6 @@
 # Task store (SQLite)
 
-状態: 設計案（レビュー待ち）。実装・切り替えはまだ。切り替えるまでの現行仕様は [data-directory.md](./data-directory.md) と [markdown-task-format.md](./markdown-task-format.md)。方針の経緯は [../product/storage-direction.md](../product/storage-direction.md)。
+状態: 実装済み（正本への切り替えはまだ）。切り替えるまでの現行仕様は [data-directory.md](./data-directory.md) と [markdown-task-format.md](./markdown-task-format.md)。方針の経緯は [../product/storage-direction.md](../product/storage-direction.md)。
 
 タスクの正本をSQLiteで持つ。必要なときはJSONでエクスポートできる（JSONは普段の運用では使わない）。DBを開くのは起動中のサーバーだけで、WebビューもCLI（AI）もサーバーのAPIを通して読み書きする（API: [task-api.md](./task-api.md)、CLI: [task-cli.md](./task-cli.md)）。
 
