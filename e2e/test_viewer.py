@@ -157,3 +157,28 @@ def test_nearby_list_stays_above_the_tabs_on_phones(page, server):
     nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
     assert nearby["y"] + nearby["height"] <= surface["y"]
     assert page.evaluate("document.documentElement.scrollWidth") <= 375
+
+
+def test_side_project_list_filters_the_tree_on_wide_screens(page, server):
+    open_viewer(page, server)
+    expect(page.locator("#projectSelect")).to_be_hidden()
+    nav = page.get_by_role("navigation", name="Projects")
+    nav.get_by_role("button", name=re.compile("^Monitoring dashboard")).click()
+    expect(nav.get_by_role("button", name=re.compile("^Monitoring dashboard"))).to_have_attribute("aria-current", "true")
+    expect(page.locator("#projectRoot").get_by_role("heading", name="Monitoring dashboard")).to_be_visible()
+    expect(page.locator("#projectRoot").get_by_role("heading", name="Network switch replacement")).to_have_count(0)
+    # The hidden select follows, so narrow screens and reloads keep the same filter.
+    expect(page.locator("#projectSelect")).to_have_value("monitoring")
+    nav.get_by_role("button", name="すべて").click()
+    expect(page.locator("#projectRoot").get_by_role("heading", name="Network switch replacement")).to_be_visible()
+
+
+def test_project_select_replaces_the_side_list_on_phones_and_the_board(page, server):
+    page.set_viewport_size({"width": 375, "height": 800})
+    open_viewer(page, server)
+    expect(page.locator("#projectSelect")).to_be_visible()
+    expect(page.locator("#projectNav")).to_be_hidden()
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.get_by_role("tab", name="看板").click()
+    expect(page.locator("#projectSelect")).to_be_visible()
+    expect(page.locator("#projectNav")).to_be_hidden()

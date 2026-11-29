@@ -40,7 +40,9 @@ const els = {
   boardRoot: document.querySelector("#boardRoot"),
   editDialog: document.querySelector("#editDialog"),
   mainLayout: document.querySelector("#mainLayout"),
-  nearbySection: document.querySelector("#nearbySection"),
+  sideColumn: document.querySelector("#sideColumn"),
+  projectNav: document.querySelector("#projectNav"),
+  projectNavList: document.querySelector("#projectNavList"),
   mainSurface: document.querySelector("#mainSurface")
 };
 
@@ -278,25 +280,77 @@ function renderTabs() {
   els.boardRoot.hidden = activeView !== "board";
   // Open / All / Done / Notes only applies to the tree; the board shows every status as columns.
   els.typeFilters.hidden = activeView !== "tasks";
-  // On wide screens the tree gets a right-hand column for the nearby list, so it stays in view
-  // while scrolling the tree. The board needs the whole width for its five columns, and narrow
-  // screens have no room for two columns, so there the nearby list stays above the tabs.
+  // On wide screens the tree gets a right-hand column with the nearby list and the project list,
+  // so both stay in view while scrolling the tree; the project list then replaces the workspace
+  // and project selects. The board needs the whole width for its five columns, and narrow screens
+  // have no room for two columns, so there the nearby list stays above the tabs and the selects stay.
   const twoColumns = activeView === "tasks";
-  NEARBY_COLUMN_LAYOUT.main.forEach((name) => els.mainLayout.classList.toggle(name, twoColumns));
-  NEARBY_COLUMN_LAYOUT.nearby.forEach((name) => els.nearbySection.classList.toggle(name, twoColumns));
-  NEARBY_COLUMN_LAYOUT.surface.forEach((name) => els.mainSurface.classList.toggle(name, twoColumns));
+  Object.entries(SIDE_COLUMN_LAYOUT).forEach(([key, names]) =>
+    names.forEach((name) => els[key].classList.toggle(name, twoColumns))
+  );
+  if (twoColumns) renderProjectNav();
 }
 
 // Kept as full literals so Tailwind finds them when building app.css.
-const NEARBY_COLUMN_LAYOUT = {
-  main: ["lg:grid-cols-[minmax(0,1fr)_20rem]", "lg:items-start", "lg:gap-6"],
-  nearby: [
+const SIDE_COLUMN_LAYOUT = {
+  mainLayout: ["lg:grid-cols-[minmax(0,1fr)_20rem]", "lg:items-start", "lg:gap-6"],
+  sideColumn: [
     "lg:col-start-2", "lg:row-start-1", "lg:sticky", "lg:top-3",
-    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto",
-    "lg:border-b-0", "lg:border-l", "lg:pb-0", "lg:pl-4"
+    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto", "lg:border-l", "lg:pl-4"
   ],
-  surface: ["lg:col-start-1", "lg:row-start-1"]
+  mainSurface: ["lg:col-start-1", "lg:row-start-1"],
+  projectNav: ["lg:block"],
+  workspaceSelect: ["lg:hidden"],
+  projectSelect: ["lg:hidden"]
 };
+
+// The side list does the same as the workspace and project selects: choosing a workspace shows all
+// of its projects, choosing a project shows only that one. Open counts help pick where to look.
+function renderProjectNav() {
+  const workspaces = [...new Set(state.projects.map((project) => project.workspace))];
+  const button = (label, target, count, depth) => {
+    const current = workspace === target.workspace && projectFilter === target.project;
+    const indent = depth === 2 ? "pl-5" : "pl-2 font-bold";
+    return `
+      <button class="project-nav-button flex min-h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md py-1 pr-2 text-left text-sm transition-colors ${indent} ${current ? "bg-actionSoft font-bold text-action" : "text-ink hover:bg-actionSoft hover:text-action"}"
+        type="button" data-workspace="${escapeHtml(target.workspace)}" data-project="${escapeHtml(target.project)}"${current ? ' aria-current="true"' : ""}>
+        <span class="min-w-0 [overflow-wrap:anywhere]">${escapeHtml(label)}</span>
+        ${count === null ? "" : `<span class="shrink-0 text-xs font-bold text-muted" title="未完了のタスク">${count}</span>`}
+      </button>`;
+  };
+  els.projectNavList.innerHTML = `
+    <ul class="grid gap-0.5">
+      <li>${button("すべて", { workspace: "all", project: "all" }, null, 0)}</li>
+      ${workspaces.map((name) => `
+        <li class="mt-1">
+          ${button(name, { workspace: name, project: "all" }, null, 1)}
+          <ul class="grid gap-0.5">
+            ${state.projects.filter((project) => project.workspace === name).map((project) => `
+              <li>${button(project.title, { workspace: name, project: project.id }, openTaskCount(project.items), 2)}</li>
+            `).join("")}
+          </ul>
+        </li>
+      `).join("")}
+    </ul>`;
+  els.projectNavList.querySelectorAll(".project-nav-button").forEach((navButton) =>
+    navButton.addEventListener("click", () => {
+      workspace = navButton.dataset.workspace;
+      projectFilter = navButton.dataset.project;
+      populateWorkspaces();
+      populateProjects();
+      filtersChanged();
+      renderTasks();
+      els.projectNavList.querySelector('[aria-current="true"]')?.focus();
+    })
+  );
+}
+
+function openTaskCount(items) {
+  return items.reduce(
+    (count, item) => count + (ACTION_KINDS.has(item.kind) && item.type === "open" ? 1 : 0) + openTaskCount(item.children || []),
+    0
+  );
+}
 
 function projectsInScope() {
   return state.projects
@@ -1557,6 +1611,9 @@ const FOCUS_CLASSES = ["context-select", "status-toggle", "board-move"];
 function captureFocus() {
   const active = document.activeElement;
   if (!active || active === document.body) return null;
+  if (active.classList?.contains("project-nav-button")) {
+    return { navWorkspace: active.dataset.workspace, navProject: active.dataset.project };
+  }
   const className = FOCUS_CLASSES.find((name) => active.classList?.contains(name));
   if (!className) return active.id ? { id: active.id } : null;
   return {
@@ -1569,6 +1626,12 @@ function captureFocus() {
 
 function restoreFocus(target) {
   if (!target) return;
+  if (target.navWorkspace !== undefined) {
+    els.projectNavList
+      .querySelector(`.project-nav-button[data-workspace="${CSS.escape(target.navWorkspace)}"][data-project="${CSS.escape(target.navProject)}"]`)
+      ?.focus({ preventScroll: true });
+    return;
+  }
   if (target.id) {
     document.getElementById(target.id)?.focus({ preventScroll: true });
     return;

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-400.css" />
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-700.css" />
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-900.css" />
-    <link rel="stylesheet" href="./assets/app.css?v=20261130-layout2" />
+    <link rel="stylesheet" href="./assets/app.css?v=20261130-nav2" />
     <link rel="stylesheet" href="./assets/phosphor/style.css" />
   </head>
   <body class="min-h-screen overflow-x-hidden bg-white text-ink antialiased">
@@ -26,12 +26,18 @@
       <section id="addForm" hidden aria-label="選択中の場所に追加"></section>
 
       <main id="mainLayout" class="grid min-h-0 min-w-0 flex-1 content-start gap-3 py-3">
-        <section id="nearbySection" class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
-          <div class="grid gap-2">
-            <h2 class="text-xs font-bold text-muted">近いもの</h2>
-            <div id="todayPanel" class="grid gap-1"></div>
-          </div>
-        </section>
+        <aside id="sideColumn" class="grid min-w-0 content-start gap-3">
+          <section id="nearbySection" class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
+            <div class="grid gap-2">
+              <h2 class="text-xs font-bold text-muted">近いもの</h2>
+              <div id="todayPanel" class="grid gap-1"></div>
+            </div>
+          </section>
+          <nav id="projectNav" class="hidden min-w-0" aria-labelledby="projectNavTitle">
+            <h2 id="projectNavTitle" class="mb-1 text-xs font-bold text-muted">Projects</h2>
+            <div id="projectNavList"></div>
+          </nav>
+        </aside>
 
         <div id="mainSurface" class="min-w-0">
           <section aria-label="tasks">
@@ -54,14 +60,14 @@
                 <input id="searchInput" class="h-10 w-full border-b border-line bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-action" type="search" placeholder="Zabbix, DNS, サーナウ" />
               </label>
               <section class="grid gap-2" aria-label="task filters">
-                <div class="grid gap-2 md:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_220px]">
-                  <select id="workspaceSelect" class="h-9 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action" aria-label="workspace filter">
+                <div class="flex flex-wrap gap-2">
+                  <select id="workspaceSelect" class="h-9 w-full border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action md:w-[180px]" aria-label="workspace filter">
                     <option value="all">All workspaces</option>
                   </select>
-                  <select id="projectSelect" class="h-9 min-w-0 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action" aria-label="project filter">
+                  <select id="projectSelect" class="h-9 w-full min-w-0 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action md:w-auto md:flex-1" aria-label="project filter">
                     <option value="all">All projects</option>
                   </select>
-                  <div id="typeFilters" class="grid grid-cols-4 gap-1 text-sm font-bold">
+                  <div id="typeFilters" class="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]">
                     <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="open">Open</button>
                     <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="all">All</button>
                     <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="done">Done</button>
@@ -79,6 +85,6 @@
 
     <dialog id="editDialog" class="w-[min(32rem,calc(100vw-2rem))] rounded-md border border-line p-0 text-ink shadow-panel backdrop:bg-black/30" aria-labelledby="editDialogTitle"></dialog>
 
-    <script type="module" src="./app.mjs?v=20261130-layout2"></script>
+    <script type="module" src="./app.mjs?v=20261130-nav2"></script>
   </body>
 </html>
