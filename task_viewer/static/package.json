@@ -1,0 +1,15 @@
+{
+  "name": "task-context-viewer",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./styles/input.css -o ./assets/app.css --minify",
+    "build:fonts": "mkdir -p ./assets/fonts/noto-sans-jp/files && cp ./node_modules/@fontsource/noto-sans-jp/japanese-400.css ./node_modules/@fontsource/noto-sans-jp/japanese-700.css ./node_modules/@fontsource/noto-sans-jp/japanese-900.css ./assets/fonts/noto-sans-jp/ && cp ./node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-400-normal.woff2 ./node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-700-normal.woff2 ./node_modules/@fontsource/noto-sans-jp/files/noto-sans-jp-japanese-900-normal.woff2 ./assets/fonts/noto-sans-jp/files/",
+    "build:icons": "mkdir -p ./assets/phosphor && cp ./node_modules/@phosphor-icons/web/src/regular/style.css ./assets/phosphor/style.css && cp ./node_modules/@phosphor-icons/web/src/regular/Phosphor.woff2 ./assets/phosphor/",
+    "build:assets": "npm run build:css && npm run build:fonts && npm run build:icons"
+  },
+  "devDependencies": {
+    "@fontsource/noto-sans-jp": "5.3.1",
+    "@phosphor-icons/web": "2.1.1",
+    "tailwindcss": "3.4.17"
+  }
+}

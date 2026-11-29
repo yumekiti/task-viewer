@@ -1,0 +1,38 @@
+# Documentation
+
+このディレクトリには、タスク管理ツール構想と試作の設計メモを置く。ディレクトリ構成のルールは [policies/documentation.md](./policies/documentation.md) の Docs Structure Policy に従う。
+
+## product: 構想と試作
+
+- [product/concept.md](./product/concept.md): 文脈ごとに蓄積できる行動・知識管理の全体構想。
+- [product/prototype-ideas.md](./product/prototype-ideas.md): 試作案と現在のプロトタイプで試していること。
+- [product/storage-direction.md](./product/storage-direction.md): Markdownから、WebビューとAIで管理するSQLiteへ移す方向性と未決事項。
+
+## spec: 振る舞いとデータ形式
+
+- [spec/markdown-task-format.md](./spec/markdown-task-format.md): MarkdownでタスクとAI向けメタ情報を両立する運用形式。
+- [spec/metadata-design.md](./spec/metadata-design.md): `.meta.md` に保持するライフサイクル情報と同期ルール。
+- [spec/append-routing.md](./spec/append-routing.md): 曖昧な入力に対する追記先解決の方針。
+- [spec/data-directory.md](./spec/data-directory.md): `data/` に置くファイル、パス設定、サンプル、`tasks/` 廃止の記録。
+
+## design: UI/UXの判断基準
+
+- [design/design-prompt.md](./design/design-prompt.md): UI/UXレビューとデザイン改善時に参照する評価観点。
+
+## architecture: 実装構成
+
+- [architecture/overview.md](./architecture/overview.md): モジュール構成とAI/CLIセッションからの参照方法。
+
+## policies: 運用ルール
+
+- [policies/documentation.md](./policies/documentation.md): ドキュメント自動更新、docs構成ルール、docs整合性チェック、変更時の扱い。
+- [policies/research.md](./policies/research.md): 判断前のインターネット調査。
+- [policies/stewardship.md](./policies/stewardship.md): プロジェクトの方向性を考えた作業。
+- [policies/ui-priority.md](./policies/ui-priority.md): UI変更時の優先順位。
+- [policies/cleanup.md](./policies/cleanup.md): 不要ファイルの整理。
+- [policies/commit.md](./policies/commit.md): コミットの単位と手順。
+- [policies/local-environment.md](./policies/local-environment.md): コンテナ優先のローカル環境運用。
+- [policies/information-completeness.md](./policies/information-completeness.md): 情報の完全性・省略防止。
+- [policies/language.md](./policies/language.md): ユーザーへの回答は日本語で書く。
+
+構想やUIの挙動を変更した場合は、関連するドキュメントも同時に更新する。

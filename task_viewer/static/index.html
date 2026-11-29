@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task Context Viewer</title>
+    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-400.css" />
+    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-700.css" />
+    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-900.css" />
+    <link rel="stylesheet" href="./assets/app.css" />
+    <link rel="stylesheet" href="./assets/phosphor/style.css" />
+  </head>
+  <body class="min-h-screen overflow-x-hidden bg-white text-ink antialiased">
+    <div class="mx-auto flex min-h-screen w-full max-w-[960px] flex-col px-4 py-3 sm:px-5 lg:px-6">
+      <header class="flex flex-col gap-2 border-b border-line pb-3 md:flex-row md:items-center md:justify-between">
+        <a class="block" href="#tasks" aria-label="Task Context Viewer home">
+          <span>
+            <span class="block text-base font-bold">Task Context</span>
+            <span id="sourceLabel" class="block text-xs text-muted">data/2026h2.md</span>
+          </span>
+        </a>
+
+        <nav class="grid w-full min-w-0 grid-cols-2 gap-1 text-sm font-bold md:w-auto" aria-label="views">
+          <button class="nav-button min-w-0 rounded-md px-3 py-2" type="button" data-view="tasks">
+            <i class="ph ph-folders align-[-2px]"></i>
+            Tasks
+          </button>
+          <button class="nav-button min-w-0 rounded-md px-3 py-2" type="button" data-view="markdown">
+            <i class="ph ph-file-md align-[-2px]"></i>
+            Markdown
+          </button>
+        </nav>
+      </header>
+
+      <main class="grid min-h-0 min-w-0 flex-1 gap-3 py-3">
+        <section class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
+          <div class="grid gap-2">
+            <h2 class="text-xs font-bold text-muted">近いもの</h2>
+            <div id="todayPanel" class="grid gap-1"></div>
+          </div>
+        </section>
+
+        <div class="min-w-0">
+          <section id="tasksView" class="view">
+            <div class="mb-3 grid gap-2">
+              <label class="relative block">
+                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted"></i>
+                <input id="searchInput" class="h-10 w-full border-b border-line bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-action" type="search" placeholder="Zabbix, DNS, サーナウ" />
+              </label>
+              <section class="grid gap-2" aria-label="task filters">
+                <div class="grid gap-2 md:grid-cols-[180px_minmax(0,1fr)] xl:grid-cols-[180px_minmax(0,1fr)_220px]">
+                  <select id="workspaceSelect" class="h-9 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action" aria-label="workspace filter">
+                    <option value="all">All workspaces</option>
+                  </select>
+                  <select id="projectSelect" class="h-9 min-w-0 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action" aria-label="project filter">
+                    <option value="all">All projects</option>
+                  </select>
+                  <div class="grid grid-cols-4 gap-1 text-sm font-bold">
+                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="open">Open</button>
+                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="all">All</button>
+                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="done">Done</button>
+                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="notes">Notes</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <section id="projectRoot" class="grid gap-3"></section>
+          </section>
+
+          <section id="markdownView" class="view hidden">
+            <div class="grid gap-4">
+              <section class="border border-line bg-white">
+                <header class="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
+                  <h2 class="font-bold">Markdown Source</h2>
+                  <span class="text-xs text-muted">read-only</span>
+                </header>
+                <pre id="markdownSource" class="max-h-[calc(100vh-184px)] overflow-auto whitespace-pre-wrap px-3 py-3 text-sm leading-relaxed"></pre>
+              </section>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="./app.mjs?v=20261129-data-dir"></script>
+  </body>
+</html>

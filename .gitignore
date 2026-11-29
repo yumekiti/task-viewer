@@ -1,0 +1,6 @@
+# Local task data and context state (see docs/spec/data-directory.md)
+data/
+.env
+__pycache__/
+.pytest_cache/
+node_modules/
