@@ -79,6 +79,6 @@ SQLiteを正本にすると、次の前提が変わる。切り替える変更�
 1. SQLiteのスキーマ、更新API、CLIのコマンドを設計する。（完了）
 2. 共通の更新処理（`task_viewer/store.py`）とテストを作る。テストは `tests/` に置き、pytestをコンテナで実行する。（完了）
 3. 更新API（`task_viewer/api.py`）とCLI（`task_viewer/tasks.py`）を作る。実環境で、ホストと共有した `data/` でSQLiteが正しく動くかを確認する。（完了）
-4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。
-5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。上の「切り替え時に更新するdocs」を更新する。
+4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。（完了）
+5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。
 6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from task_viewer import api
+from task_viewer import api, tasks
 from task_viewer.store import TaskStore
 
 SAMPLE_MARKDOWN = Path(__file__).resolve().parent.parent / "data" / "samples" / "2026h2.example.md"
@@ -39,3 +39,21 @@ def seed(store):
         base_revision=0,
         source="test",
     )
+
+
+class InProcessApi(tasks.ApiClient):
+    """ApiClient that sends requests to the FastAPI app in-process."""
+
+    def __init__(self, client):
+        super().__init__("http://testserver")
+        self.client = client
+
+    def _request(self, method, path, body=None, headers=None):
+        response = self.client.request(method, path, json=body, headers=headers or {})
+        if response.status_code >= 400:
+            payload = response.json()
+            code = {412: tasks.EXIT_CONFLICT, 428: tasks.EXIT_USAGE, 503: tasks.EXIT_UNREACHABLE}.get(
+                response.status_code, tasks.EXIT_VALIDATION
+            )
+            raise tasks.CliError(code, payload.get("message", ""), payload)
+        return response.json()

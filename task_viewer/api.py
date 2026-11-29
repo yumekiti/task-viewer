@@ -48,6 +48,18 @@ class OperationsPayload(BaseModel):
     operations: list[dict]
 
 
+class SnapshotPayload(BaseModel):
+    source: str = "import"
+    snapshot: dict
+
+
+@app.post("/api/tasks/import")
+def post_task_import(payload: SnapshotPayload) -> JSONResponse:
+    """Load a full snapshot into an empty database (Markdown import / export restore)."""
+    result = store.load_snapshot(payload.snapshot, source=payload.source)
+    return JSONResponse(result, headers={"ETag": etag(result["revision"])})
+
+
 @app.get("/api/tasks")
 def get_tasks() -> JSONResponse:
     exported = store.export()

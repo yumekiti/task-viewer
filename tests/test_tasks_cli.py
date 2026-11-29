@@ -1,25 +1,11 @@
 import json
 
-from conftest import seed
+from conftest import InProcessApi, seed
 
 from task_viewer import tasks
-from task_viewer.tasks import ApiClient, CliError
+from task_viewer.tasks import ApiClient
 
 
-class InProcessApi(ApiClient):
-    """ApiClient that sends requests to the FastAPI app in-process."""
-
-    def __init__(self, client):
-        super().__init__("http://testserver")
-        self.client = client
-
-    def _request(self, method, path, body=None, headers=None):
-        response = self.client.request(method, path, json=body, headers=headers or {})
-        if response.status_code >= 400:
-            payload = response.json()
-            code = {412: tasks.EXIT_CONFLICT, 428: tasks.EXIT_USAGE, 503: tasks.EXIT_UNREACHABLE}.get(response.status_code, tasks.EXIT_VALIDATION)
-            raise CliError(code, payload.get("message", ""), payload)
-        return response.json()
 
 
 def run(app_env, capsys, *argv):

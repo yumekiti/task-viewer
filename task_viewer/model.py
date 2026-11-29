@@ -118,6 +118,48 @@ def load_projects(task_file: Path) -> list[dict]:
     return parse_markdown(task_file.read_text(encoding="utf-8"))
 
 
+def projects_from_export(data: dict) -> list[dict]:
+    """Build the same project/item tree that parse_markdown returns, from a task store export."""
+    action_kinds = {"task", "schedule"}
+    projects: list[dict] = []
+    by_project: dict[str, dict] = {}
+    for project in data.get("projects", []):
+        links = project.get("links") or []
+        entry = {
+            "id": project["id"],
+            "workspace": project["workspace"],
+            "title": project["title"],
+            "related": ", ".join(f"[{link['title']}]({link['url']})" for link in links),
+            "items": [],
+        }
+        projects.append(entry)
+        by_project[project["id"]] = entry
+
+    nodes: dict[str, dict] = {}
+    for item in data.get("items", []):
+        if item["kind"] in action_kinds:
+            item_type = "done" if item["status"] in {"done", "closed"} else "open"
+        else:
+            item_type = "note"
+        nodes[item["id"]] = {
+            "id": item["id"],
+            "type": item_type,
+            "title": item["title"],
+            "due": item.get("due") or "",
+            "details": [],
+            "children": [],
+            "parentId": item.get("parent") or "",
+        }
+    for item in data.get("items", []):
+        node = nodes[item["id"]]
+        parent = nodes.get(item.get("parent") or "")
+        if parent is not None:
+            parent["children"].append(node)
+        elif item["project"] in by_project:
+            by_project[item["project"]]["items"].append(node)
+    return projects
+
+
 def attach_item(project: dict, item_stack: list[dict], item: dict, indent: int) -> list[dict]:
     parent = find_parent_frame(item_stack, indent)
     if parent:

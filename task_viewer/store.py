@@ -339,6 +339,108 @@ class TaskStore:
         result["changed"] = [item for item in dict.fromkeys(result["changed"]) if item not in result["created"]]
         return result
 
+    def load_snapshot(self, snapshot: dict, *, source: str) -> dict:
+        """Load a full snapshot (JSON export format) into an empty database.
+
+        Used by the one-time Markdown import and for restoring an export. Refuses
+        when any project already exists, so data is never imported twice.
+        """
+        if not isinstance(snapshot, dict):
+            raise ValidationError("snapshot must be an object")
+        for key in ("workspaces", "projects", "items"):
+            if not isinstance(snapshot.get(key), list):
+                raise ValidationError(f"snapshot.{key} must be a list", field=key)
+        with self._lock:
+            conn = self._connection()
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                if conn.execute("SELECT COUNT(*) FROM projects").fetchone()[0]:
+                    raise ValidationError("database already has projects; import only into an empty database")
+                for position, workspace in enumerate(snapshot["workspaces"]):
+                    conn.execute(
+                        "INSERT INTO workspaces (id, label, note, position) VALUES (?, ?, ?, ?)",
+                        (workspace.get("id"), workspace.get("label") or workspace.get("id"), workspace.get("note"), position),
+                    )
+                positions: dict[str, int] = {}
+                for project in snapshot["projects"]:
+                    status = project.get("status") or "active"
+                    check_choice(status, PROJECT_STATUSES, "status")
+                    position = positions.get(project.get("workspace"), 0)
+                    positions[project.get("workspace")] = position + 1
+                    conn.execute(
+                        """INSERT INTO projects (id, workspace_id, title, status, owner, created, updated, closed, keywords, links, period, position)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            project.get("id"),
+                            project.get("workspace"),
+                            project.get("title"),
+                            status,
+                            project.get("owner"),
+                            project.get("created"),
+                            project.get("updated"),
+                            project.get("closed"),
+                            json_list(project.get("keywords") or [], "keywords"),
+                            json_links(project.get("links") or []),
+                            project.get("period"),
+                            position,
+                        ),
+                    )
+                sibling_counts: dict[tuple[str, str | None], int] = {}
+                for item in snapshot["items"]:
+                    key = (item.get("project"), item.get("parent"))
+                    position = sibling_counts.get(key, 0)
+                    sibling_counts[key] = position + 1
+                    priority = item.get("priority") or "normal"
+                    check_choice(priority, PRIORITIES, "priority")
+                    conn.execute(
+                        """INSERT INTO items (id, project_id, parent_id, kind, status, title, priority, owner, assignee,
+                                              created, updated, start, due, completed, recurrence, blocked_by, source, tags, position)
+                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            item.get("id"),
+                            item.get("project"),
+                            item.get("parent"),
+                            item.get("kind"),
+                            item.get("status"),
+                            item.get("title"),
+                            priority,
+                            item.get("owner"),
+                            item.get("assignee"),
+                            item.get("created"),
+                            item.get("updated"),
+                            item.get("start"),
+                            item.get("due"),
+                            item.get("completed"),
+                            item.get("recurrence"),
+                            item.get("blockedBy"),
+                            item.get("source") or source,
+                            json_list(item.get("tags") or [], "tags"),
+                            position,
+                        ),
+                    )
+                self._validate(conn)
+                new_revision = self._revision(conn) + 1
+                conn.execute("UPDATE meta SET value = ? WHERE key = 'revision'", (str(new_revision),))
+                conn.execute("UPDATE meta SET value = ? WHERE key = 'updated_at'", (self._now(),))
+                summary = {
+                    "op": "load_snapshot",
+                    "workspaces": len(snapshot["workspaces"]),
+                    "projects": len(snapshot["projects"]),
+                    "items": len(snapshot["items"]),
+                }
+                conn.execute(
+                    "INSERT INTO history (revision, changed_at, source, operations) VALUES (?, ?, ?, ?)",
+                    (new_revision, self._now(), source, json.dumps([summary], ensure_ascii=False)),
+                )
+                conn.execute("COMMIT")
+            except sqlite3.IntegrityError as error:
+                conn.execute("ROLLBACK")
+                raise ValidationError(str(error)) from error
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+        return {"revision": new_revision, **{key: value for key, value in summary.items() if key != "op"}}
+
     def _apply_one(self, conn: sqlite3.Connection, operation: dict, source: str, result: dict) -> None:
         if not isinstance(operation, dict):
             raise ValidationError("operation must be an object")

@@ -45,6 +45,9 @@ class ApiClient:
     def get_context(self) -> dict:
         return self._request("GET", "/api/context")
 
+    def post_import(self, snapshot: dict) -> dict:
+        return self._request("POST", "/api/tasks/import", {"source": "import", "snapshot": snapshot})
+
     def post_operations(self, operations: list[dict], base_revision: int) -> dict:
         return self._request(
             "POST",

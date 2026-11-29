@@ -13,6 +13,7 @@
 - `task_viewer/context.py`: AI/CLI向けにContextを出力するコマンド。
 - `task_viewer/store.py`: SQLiteのタスクストア。読み書きと更新の規則・検証をここだけに実装する（[../spec/task-store.md](../spec/task-store.md)）。DBを開くのはサーバーのプロセスだけ。
 - `task_viewer/tasks.py`: AI用のタスクCLI。サーバーのAPI経由で読み書きする（[../spec/task-cli.md](../spec/task-cli.md)）。
+- `task_viewer/import_markdown.py`: Markdownの正本から一度だけ取り込むスクリプト。今の画面との一致を確認してから、サーバー経由で空のDBに読み込む。
 
 正本は切り替えまでMarkdown（`data/2026h2.md`）のままで、Webビューの表示とContextはまだMarkdownから作っている。SQLiteのストア、API、CLIは実装済みだが、まだ正本ではない。
 
