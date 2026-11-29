@@ -1,0 +1,83 @@
+# Task CLI
+
+状態: 設計案（レビュー待ち）。実装はまだ。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
+
+AIがタスクを読み書きする窓口。書き込みはサーバーのAPIに依頼し、`data/tasks.json` を直接書き換えない。
+
+## Running
+
+ホストにPythonを入れないので、CLIはコンテナ内で動かす。サーバーが起動している前提で、そのコンテナの中で実行する。
+
+```sh
+docker compose up -d task-viewer
+docker compose exec task-viewer python3 -m task_viewer.tasks <command>
+```
+
+- CLIの接続先は環境変数 `TASK_API_URL`。既定値は `http://127.0.0.1:80`（サーバーと同じコンテナで実行する前提）。
+- サーバーに接続できない場合は、終了コード `4` で終わり、`docker compose up -d task-viewer` で起動するよう表示する。
+
+既存の `python3 -m task_viewer.context`（読み取り専用）はそのまま残す。
+
+## Output
+
+- 既定は人が読める表示。`--json` を付けるとJSONで出す。AIは `--json` を使う。
+- 読み取りの結果には、そのときの `revision` を含める。
+
+## Exit codes
+
+| code | 意味 |
+| --- | --- |
+| `0` | 成功。 |
+| `1` | 検証エラー（APIの422）、または指定したIDが無い（404）。 |
+| `2` | 引数の誤り。 |
+| `3` | 衝突。読んだ後に他から更新された（APIの412）。 |
+| `4` | サーバーに接続できない。 |
+
+## Commands
+
+### 読み取り
+
+| コマンド | 内容 |
+| --- | --- |
+| `list [--project ID] [--status open\|done\|all] [--kind KIND]` | Itemの一覧。 |
+| `show <id>` | 1件の詳細。親、子、所属Projectも返す。 |
+| `projects` | Projectの一覧。 |
+
+### 書き込み
+
+| コマンド | 内容 |
+| --- | --- |
+| `add "<title>" --project ID [--parent ID] [--kind KIND] [--due DATE] [--tags a,b]` | Itemを作る。 |
+| `add "<title>" --in-context [--kind KIND] ...` | 選択中のContextに追加する（下記）。 |
+| `update <id> [--title T] [--due DATE] [--status S] [--priority P] [--assignee A] [--blocked-by B] [--tags a,b]` | 変更する。 |
+| `done <id>` | 完了にする。 |
+| `reopen <id>` | 未完了に戻す。 |
+| `move <id> [--project ID] [--parent ID\|--root] [--before ID\|--after ID]` | 移動する。 |
+| `delete <id>` | 削除する。子があれば失敗する。 |
+| `add-project "<title>" --workspace ID [--keywords a,b]` | Projectを作る。 |
+
+書き込みコマンドは `--base-revision N` を受け取る。
+
+- 指定した場合は、その版番号で `If-Match` を送る。AIが内容を読んでから判断して書く場合は、読んだときの `revision` を渡す。読んだ後に他から変更されていれば、終了コード `3` で止まる。
+- 省略した場合は、直前に最新の版番号を取得して送る。
+
+## --in-context
+
+主目的（AIに今のフォーカスを伝える）に沿って、ユーザーが「これにメモ足して」のように対象を省略したとき、AIが選択中のContextをそのまま追加先にできるようにする。
+
+追加先の決め方（[append-routing.md](./append-routing.md) の親子関係の規則と同じ）:
+
+- Contextの `scope` が `project`、またはItemを選んでいない: 選択中ProjectのProject直下。
+- Itemを選んでいて、`scope` が `item` / `item-subtree`: 選択中Itemの子。
+- Contextが空、または選択中のProject/Itemが存在しない: 終了コード `1` で止め、追加先を指定するよう表示する。推測で追加しない。
+
+## Examples
+
+```sh
+# 選択中のItemにメモを足す
+docker compose exec task-viewer python3 -m task_viewer.tasks add "閾値を90%に変更した" --in-context --kind note --json
+
+# 読んでから完了にする（読んだ後に変更されていたら止まる）
+docker compose exec task-viewer python3 -m task_viewer.tasks show monitoring-alerts --json
+docker compose exec task-viewer python3 -m task_viewer.tasks done monitoring-alerts --base-revision 42 --json
+```

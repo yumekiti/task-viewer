@@ -72,9 +72,26 @@ JSONを正本にすると、次の前提が変わる。切り替える変更と�
 - Web UIは読み取り中心で、タスクの書き換えを担当しない、という役割分担（[../policies/ui-priority.md](../policies/ui-priority.md)、[../spec/metadata-design.md](../spec/metadata-design.md) の「Keep the Web viewer read-oriented」）。
 - Webビューの画面構成。編集操作を足しても、1カラム、Current Contextの示し方、親子関係の見やすさは崩さない（[../design/design-prompt.md](../design/design-prompt.md) でレビューする）。
 
+## 設計
+
+設計案（レビュー待ち）:
+
+- [../spec/task-store.md](../spec/task-store.md): JSONの構造、不変条件、更新の規則、保存の手順、Markdownからの変換。
+- [../spec/task-api.md](../spec/task-api.md): 更新API。`ETag` / `If-Match` による衝突検知と、操作の一覧。
+- [../spec/task-cli.md](../spec/task-cli.md): AI用のCLI。コマンド、終了コード、選択中のContextに追加する `--in-context`。
+
+## 設計で残っている未決事項
+
+1. **Webビューの「Markdown」画面**: Markdownを正本でなくすと、保存元を確認する画面の中身がなくなる。廃止するか、JSONを読み取り専用で表示する画面に変えるか。
+2. **Projectの自動クローズ**: 行動が必要なItemが無くなったらProjectを自動で `closed` にする今の規則を引き継ぐか。引き継ぐと、最後のタスクを完了した瞬間にProjectが閉じる。
+3. **期（2026h2など）の扱い**: 変換時に、全Itemに期を記録するか、Projectに持たせるか、記録しないか。
+4. **Webビューでの編集の範囲（最初の版）**: どの操作から入れるか。候補は、チェックで完了・再開、選択中のContextへの追加、タイトルと期限の変更。
+
 ## 進め方
 
-1. JSONの構造、更新API、CLIのコマンドを設計する。設計前に公開情報を調査する（[../policies/research.md](../policies/research.md)）。
-2. 共通の更新処理とテストを作る。
-3. 変換スクリプトを作り、Markdownから変換した結果が現行の表示と一致することを確認する。
-4. 正本を切り替え、上の「切り替え時に更新するdocs」を更新する。
+1. JSONの構造、更新API、CLIのコマンドを設計する。（設計案作成済み、レビュー待ち）
+2. 共通の更新処理（`task_viewer/store.py`）とテストを作る。テストは `tests/` に置き、pytestをコンテナで実行する。
+3. 更新API（`task_viewer/api.py`）とCLI（`task_viewer/tasks.py`）を作る。実環境で、ホストと共有した `data/` へのファイル置き換えが正しく動くかを確認する。
+4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。
+5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をJSONから読むようにする。上の「切り替え時に更新するdocs」を更新する。
+6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。

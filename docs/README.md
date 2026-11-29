@@ -14,6 +14,9 @@
 - [spec/metadata-design.md](./spec/metadata-design.md): `.meta.md` に保持するライフサイクル情報と同期ルール。
 - [spec/append-routing.md](./spec/append-routing.md): 曖昧な入力に対する追記先解決の方針。
 - [spec/data-directory.md](./spec/data-directory.md): `data/` に置くファイル、パス設定、サンプル、`tasks/` 廃止の記録。
+- [spec/task-store.md](./spec/task-store.md): JSONでのタスク保存形式、不変条件、更新の規則、保存手順（設計案）。
+- [spec/task-api.md](./spec/task-api.md): WebビューとCLIが共通で使う更新API（設計案）。
+- [spec/task-cli.md](./spec/task-cli.md): AIがタスクを読み書きするCLI（設計案）。
 
 ## design: UI/UXの判断基準
 

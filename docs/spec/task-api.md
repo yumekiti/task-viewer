@@ -1,0 +1,80 @@
+# Task API
+
+状態: 設計案（レビュー待ち）。実装はまだ。保存形式は [task-store.md](./task-store.md)。
+
+Webビューと CLI（AI）が共通で使うHTTP API。`data/tasks.json` に書き込むのはこのAPIを提供するサーバーだけである。
+
+## Concurrency
+
+HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag` / `If-Match`）。
+
+- 読み取りのレスポンスは `ETag: "rev-<revision>"` を返す。
+- 書き込みのリクエストは `If-Match: "rev-<revision>"` を必須にする。
+  - `If-Match` が無い: `428 Precondition Required`。
+  - 版番号がサーバーの現在値と違う: `412 Precondition Failed`。本文に現在の `revision` を入れる。
+- クライアントは412を受けたら読み直し、内容を確認してからやり直す。黙って再送しない。
+
+## Endpoints
+
+### `GET /api/tasks`
+
+`tasks.json` の内容をそのまま返す。`ETag` 付き。
+
+### `POST /api/tasks/operations`
+
+1つ以上の操作をまとめて適用する。全部成功するか、全部取り消されるかのどちらかで、途中まで適用された状態にはならない。
+
+```json
+{
+  "source": "cli",
+  "operations": [
+    { "op": "add_item", "project": "monitoring", "parent": "monitoring-alerts", "kind": "note", "title": "Threshold raised to 90%" },
+    { "op": "complete_item", "id": "monitoring-alerts" }
+  ]
+}
+```
+
+成功時は `200` で、新しい `revision`（`ETag` にも入る）と、作成・変更されたIDを返す。
+
+```json
+{ "revision": 43, "created": ["monitoring-alerts-note-1"], "changed": ["monitoring-alerts"] }
+```
+
+検証エラーは `422` で、どの操作の何がだめかを返す。
+
+```json
+{ "error": "validation", "operation": 0, "field": "parent", "message": "parent must belong to the same project" }
+```
+
+### 既存のエンドポイント
+
+- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: そのまま残す。切り替え後は `tasks.json` から作る。Contextは `tasks.json` とは別ファイルなので、`If-Match` は不要。
+- `GET /api/task-markdown`: Markdownを正本でなくすときに廃止する。Webビューの「Markdown」画面をどうするかは未決事項。
+
+## Operations
+
+| op | 必須 | 任意 | 内容 |
+| --- | --- | --- | --- |
+| `add_workspace` | `id`, `label` | `note` | Workspaceを作る。 |
+| `add_project` | `workspace`, `title` | `id`, `status`, `keywords`, `links` | Projectを作る。`id` 省略時はタイトルから作る。 |
+| `update_project` | `id` | `title`, `status`, `owner`, `keywords`, `links`, `workspace` | Projectを変更する。 |
+| `add_item` | `project`, `title` | `id`, `parent`, `kind`（既定 `task`）, `status`, `due`, `start`, `priority`, `owner`, `assignee`, `tags`, `position` | Itemを作る。`id` 省略時はタイトルから作り、重複したら番号を付ける。 |
+| `update_item` | `id` | `title`, `kind`, `status`, `due`, `start`, `priority`, `owner`, `assignee`, `blockedBy`, `recurrence`, `tags` | 指定したフィールドだけ変える。 |
+| `complete_item` | `id` | | 完了にする（[task-store.md](./task-store.md) の完了の規則）。 |
+| `reopen_item` | `id` | | 未完了に戻す。 |
+| `move_item` | `id` | `project`, `parent`, `position` | 所属・親・並び順を変える。 |
+| `delete_item` | `id` | | 削除する。子があれば422。 |
+
+`position` は兄弟の中での位置。`{ "before": "<id>" }`、`{ "after": "<id>" }`、`"first"`、`"last"`（既定）のどれか。
+
+`status` を `update_item` で `done` にした場合も、`complete_item` と同じ規則（`completed` の記録など）を適用する。
+
+## Errors
+
+| status | 意味 |
+| --- | --- |
+| `404` | 指定したIDが無い。 |
+| `412` | 版番号が古い（他から更新された）。 |
+| `422` | 検証エラー。 |
+| `428` | `If-Match` が無い。 |
+| `503` | ファイルの置き換えに再試行しても失敗した。 |
