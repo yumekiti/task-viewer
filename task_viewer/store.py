@@ -455,6 +455,7 @@ class TaskStore:
             "reopen_item": self._reopen_item,
             "move_item": self._move_item,
             "delete_item": self._delete_item,
+            "delete_project": self._delete_project,
         }.get(op)
         if handler is None:
             raise ValidationError(f"unknown op: {op!r}", field="op")
@@ -667,6 +668,15 @@ class TaskStore:
         renumber_siblings(conn, row["project_id"], row["parent_id"])
         place_item(conn, item_id, target_project, target_parent, op.get("position", "last"))
         result["changed"].append(item_id)
+
+    def _delete_project(self, conn, op, source, result) -> None:
+        project_id = require_text(op, "id")
+        if not row_exists(conn, "projects", project_id):
+            raise NotFoundError(f"project not found: {project_id}", field="id")
+        if conn.execute("SELECT 1 FROM items WHERE project_id = ? LIMIT 1", (project_id,)).fetchone():
+            raise ValidationError("project has items; move or delete them first", field="id")
+        conn.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        result["changed"].append(project_id)
 
     def _delete_item(self, conn, op, source, result) -> None:
         item_id = require_text(op, "id")

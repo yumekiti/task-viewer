@@ -76,6 +76,7 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 | `reopen_item` | `id` | | 未完了に戻す。 |
 | `move_item` | `id` | `project`, `parent`, `position` | 所属・親・並び順を変える。 |
 | `delete_item` | `id` | | 削除する。子があれば422。 |
+| `delete_project` | `id` | | Projectを削除する。タスクやメモが1件でもあれば422。 |
 
 `position` は兄弟の中での位置。`{ "before": "<id>" }`、`{ "after": "<id>" }`、`"first"`、`"last"`（既定）のどれか。
 

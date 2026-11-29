@@ -237,3 +237,14 @@ def test_deleted_item_can_be_restored_in_place(store):
     )
     roots = [item["id"] for item in store.export()["items"] if item["parent"] is None]
     assert roots == ["order", "install"]
+
+
+def test_delete_project_only_when_empty(store):
+    seed(store)
+    with pytest.raises(ValidationError):
+        store.apply([{"op": "delete_project", "id": "switch"}], base_revision=1, source="web")
+    store.apply([{"op": "add_project", "workspace": "infra", "id": "spare", "title": "Spare"}], base_revision=1, source="web")
+    store.apply([{"op": "delete_project", "id": "spare"}], base_revision=2, source="web")
+    assert [project["id"] for project in store.export()["projects"]] == ["switch"]
+    with pytest.raises(NotFoundError):
+        store.apply([{"op": "delete_project", "id": "spare"}], base_revision=3, source="web")

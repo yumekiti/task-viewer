@@ -318,7 +318,7 @@ def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
     meta_file: Path = args.meta_file or task_file.with_name(f"{task_file.stem}.meta.md")
     markdown = task_file.read_text(encoding="utf-8")
     meta_text = meta_file.read_text(encoding="utf-8") if meta_file.exists() else ""
-    period = task_file.stem
+    period = task_file.stem.split(".")[0]  # "2026h2.example.md" -> "2026h2"
 
     snapshot, report = build_snapshot(markdown, meta_text, period)
     workspace_ids = {entry["from"]: entry["to"] for entry in report["remapped"] if entry["type"] == "workspace"}

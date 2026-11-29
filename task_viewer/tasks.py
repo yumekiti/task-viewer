@@ -165,6 +165,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--period")
     p.add_argument("--keywords")
 
+    p = sub.add_parser("update-project", parents=[common, write], help="change a project (e.g. --status closed)")
+    p.add_argument("id")
+    p.add_argument("--title")
+    p.add_argument("--status")
+    p.add_argument("--period")
+    p.add_argument("--workspace")
+    p.add_argument("--keywords")
+
+    p = sub.add_parser("delete-project", parents=[common, write], help="delete a project that has no items")
+    p.add_argument("id")
+
     return parser
 
 
@@ -282,6 +293,20 @@ def build_operation(args: argparse.Namespace, client: ApiClient) -> dict:
         if args.keywords:
             op["keywords"] = tag_list(args.keywords)
         return op
+    if command == "update-project":
+        op = {"op": "update_project", "id": args.id}
+        for field in ("title", "status", "workspace"):
+            if getattr(args, field):
+                op[field] = getattr(args, field)
+        if args.period is not None:
+            op["period"] = nullable(args.period)
+        if args.keywords is not None:
+            op["keywords"] = tag_list(args.keywords)
+        if len(op) == 2:
+            raise CliError(EXIT_USAGE, "update-project needs at least one field option")
+        return op
+    if command == "delete-project":
+        return {"op": "delete_project", "id": args.id}
     raise CliError(EXIT_USAGE, f"unknown command: {command}")
 
 

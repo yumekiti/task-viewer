@@ -125,6 +125,8 @@ def projects_from_export(data: dict) -> list[dict]:
             "workspace": project["workspace"],
             "title": project["title"],
             "related": ", ".join(f"[{link['title']}]({link['url']})" for link in links),
+            "status": project.get("status") or "active",
+            "period": project.get("period") or "",
             "items": [],
         }
         projects.append(entry)

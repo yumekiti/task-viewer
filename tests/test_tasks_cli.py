@@ -141,3 +141,14 @@ def test_add_project_creates_a_missing_workspace(app_env, capsys):
     assert code == 0 and result["created"] == ["work", "first-project"]
     code, result = run(app_env, capsys, "add-project", "Second", "--workspace", "work", "--json")
     assert code == 0 and result["created"] == ["second"]
+
+
+def test_update_and_delete_project_from_cli(app_env, capsys):
+    seed(app_env["store"])
+    code, _ = run(app_env, capsys, "update-project", "switch-replacement", "--status", "closed", "--json")
+    assert code == 0 and app_env["store"].export()["projects"][0]["status"] == "closed"
+    code, result = run(app_env, capsys, "delete-project", "switch-replacement", "--json")
+    assert code == tasks.EXIT_VALIDATION and "has items" in result["message"]
+    run(app_env, capsys, "add-project", "Spare", "--workspace", "infra")
+    code, _ = run(app_env, capsys, "delete-project", "spare", "--json")
+    assert code == 0 and [p["id"] for p in app_env["store"].export()["projects"]] == ["switch-replacement"]

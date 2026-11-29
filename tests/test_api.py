@@ -224,3 +224,10 @@ def test_failed_task_write_leaves_the_snapshot_alone(app_env, tmp_path):
         headers={"If-Match": '"rev-0"'},
     )
     assert snapshot.read_text(encoding="utf-8") == before
+
+
+def test_tree_projects_carry_status_and_period(app_env):
+    seed(app_env["store"])
+    app_env["store"].apply([{"op": "update_project", "id": "switch-replacement", "status": "closed", "period": "2026h2"}], base_revision=1, source="test")
+    project = app_env["client"].get("/api/task-state").json()["projects"][0]
+    assert project["status"] == "closed" and project["period"] == "2026h2"

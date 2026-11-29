@@ -197,7 +197,7 @@ docker compose exec task-viewer python3 -m task_viewer.import_markdown
 
 - 構造（Workspace、Project、Itemの親子関係、表示順）は今のパーサー（`task_viewer/model.py`）の結果から作る。
 - 状態、日付、担当などは `.meta.md` の表から補う。`unknown` は `NULL` にする。
-- 期はProjectの `period` に入れる。値はファイル名（`2026h2.md` なら `2026h2`）から取る。
+- 期はProjectの `period` に入れる。値はファイル名の最初のドットまで（`2026h2.md` も `2026h2.example.md` も `2026h2`）。
 - IDの規則（`^[a-z0-9][a-z0-9-]*$`）に合わないIDは作り直す。今のパーサーはHTMLコメントの無いNoteや補足行に、日本語のタイトルからIDを作っているためである。作り直したIDは、親（親が無ければProject）のIDに、Noteなら `-note`、チェックボックスなら `-task` を付けた形にする（重複したら `-2`、`-3` と番号を付ける）。変換時に一覧を表示する。
 - 構造はパーサーの結果（今の画面に表示されている親子関係）を優先する。`.meta.md` の `parent` / `related_item` は使わない。
 - 期限は、今の画面と同じくタイトルの日付から取る。タイトルに日付が無い場合だけ `.meta.md` の `due` を使う。

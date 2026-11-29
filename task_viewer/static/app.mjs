@@ -70,6 +70,7 @@ function bindEvents() {
     });
   });
   window.addEventListener("hashchange", () => setView(viewFromHash()));
+  document.querySelector("#addProjectButton").addEventListener("click", () => openProjectDialog(null));
 
   els.filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -290,6 +291,7 @@ function renderTasks() {
   bindSelectBoxes();
   bindStatusToggles();
   bindEditButtons();
+  bindProjectEditButtons();
 }
 
 function updateFilterButtons() {
@@ -309,12 +311,13 @@ function renderProject(project) {
   return `
     <section class="min-w-0 border-b ${projectActive ? "border-action" : "border-line"} pb-3" aria-labelledby="project-${escapeHtml(project.id)}">
       <header class="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-start gap-2 rounded-md transition-colors">
+        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-start gap-2 rounded-md transition-colors">
           <div class="min-w-0">
-            <p class="text-xs font-bold text-muted">${escapeHtml(project.workspace)} / ${escapeHtml(project.id || "no-id")}</p>
-            <h2 id="project-${escapeHtml(project.id)}" class="mt-0.5 break-all text-base font-bold">${escapeHtml(project.title)}</h2>
+            <p class="text-xs font-bold text-muted">${escapeHtml(project.workspace)} / ${escapeHtml(project.id || "no-id")}${project.period ? ` · ${escapeHtml(project.period)}` : ""}</p>
+            <h2 id="project-${escapeHtml(project.id)}" class="mt-0.5 break-all text-base font-bold">${escapeHtml(project.title)}${project.status && project.status !== "active" ? ` <span class="ml-1 align-middle rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done">${escapeHtml(PROJECT_STATUS_LABELS[project.status] || project.status)}</span>` : ""}</h2>
             ${project.related ? `<p class="mt-1 break-all text-xs text-muted">${renderInlineMarkdown(project.related)}</p>` : ""}
           </div>
+          ${renderProjectEditButton(project)}
           ${renderSelectBox(project.id, "", project.title)}
         </div>
       </header>
@@ -1275,26 +1278,180 @@ async function deleteFromDialog(found) {
   showStatus(`「${title}」を削除しました。`, "ok", () => applyOperations([restore]).then((done) => done && showStatus(`「${title}」を元に戻しました。`, "ok")));
 }
 
-// Sends operations, reloads, and reports problems. Returns true on success.
+// --- projects (docs/spec/editing.md "Projects")
+const PROJECT_STATUS_ORDER = ["active", "not-started", "waiting", "blocked", "mostly-done", "recurring", "low-priority", "closed"];
+const PROJECT_STATUS_LABELS = {
+  active: "進行中",
+  "not-started": "未着手",
+  waiting: "待ち",
+  blocked: "ブロック",
+  "mostly-done": "ほぼ完了",
+  recurring: "定常",
+  "low-priority": "低優先",
+  closed: "クローズ"
+};
+const NEW_WORKSPACE = "__new__";
+
+function renderProjectEditButton(project) {
+  return `
+    <button class="edit-project inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action" type="button" data-project-id="${escapeHtml(project.id)}" aria-label="Projectを編集: ${escapeHtml(project.title)}" title="Projectを編集">
+      <i class="ph ph-pencil-simple" aria-hidden="true"></i>
+    </button>
+  `;
+}
+
+function bindProjectEditButtons() {
+  document.querySelectorAll(".edit-project").forEach((button) => {
+    if (button.dataset.bound) return;
+    button.dataset.bound = "true";
+    button.addEventListener("click", () => openProjectDialog(button.dataset.projectId));
+  });
+}
+
+function openProjectDialog(projectId) {
+  const project = projectId ? state.projects.find((entry) => entry.id === projectId) : null;
+  const workspaces = [...new Set(state.projects.map((entry) => entry.workspace))];
+  const current = project?.workspace || workspaces[0] || NEW_WORKSPACE;
+  const hasItems = Boolean(project && project.items.length);
+  const fieldClass = "h-9 w-full border-b border-line bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action";
+  els.editDialog.innerHTML = `
+    <form id="projectForm" class="grid gap-3 p-4" method="dialog">
+      <h2 id="editDialogTitle" class="text-base font-bold">${project ? "Projectを編集" : "Projectを追加"}</h2>
+      <label class="grid gap-1 text-xs font-bold text-muted">タイトル
+        <input id="projectTitle" class="${fieldClass}" value="${escapeHtml(project?.title || "")}" maxlength="200" required autocomplete="off">
+      </label>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="grid gap-1 text-xs font-bold text-muted">Workspace
+          <select id="projectWorkspace" class="${fieldClass}">
+            ${workspaces.map((entry) => `<option value="${escapeHtml(entry)}" ${entry === current ? "selected" : ""}>${escapeHtml(entry)}</option>`).join("")}
+            <option value="${NEW_WORKSPACE}" ${current === NEW_WORKSPACE ? "selected" : ""}>新しいWorkspace…</option>
+          </select>
+        </label>
+        <label id="newWorkspaceField" class="grid gap-1 text-xs font-bold text-muted" ${current === NEW_WORKSPACE ? "" : "hidden"}>新しいWorkspaceのID（英小文字・数字・ハイフン）
+          <input id="projectNewWorkspace" class="${fieldClass}" placeholder="work" autocomplete="off" pattern="[a-z0-9][a-z0-9-]*">
+        </label>
+        ${project ? `<label class="grid gap-1 text-xs font-bold text-muted">状態
+          <select id="projectStatus" class="${fieldClass}">
+            ${PROJECT_STATUS_ORDER.map((status) => `<option value="${status}" ${status === project.status ? "selected" : ""}>${escapeHtml(PROJECT_STATUS_LABELS[status])}</option>`).join("")}
+          </select>
+        </label>` : ""}
+        <label class="grid gap-1 text-xs font-bold text-muted">期（任意。例: 2026h2）
+          <input id="projectPeriod" class="${fieldClass}" value="${escapeHtml(project?.period || "")}" autocomplete="off">
+        </label>
+      </div>
+      <p id="editError" class="text-xs font-bold text-warn" role="alert"></p>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+        ${project ? `<button id="projectDelete" class="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-bold text-warn transition-colors hover:bg-warnSoft disabled:cursor-not-allowed disabled:opacity-50" type="button" ${hasItems ? 'disabled aria-describedby="projectDeleteNote"' : ""}><i class="ph ph-trash" aria-hidden="true"></i>削除</button>` : "<span></span>"}
+        <div class="flex gap-2">
+          <button id="editCancel" class="h-9 rounded-md px-3 text-sm font-bold text-muted transition-colors hover:text-action" type="button">キャンセル</button>
+          <button class="h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50" type="submit">${project ? "保存" : "追加"}</button>
+        </div>
+      </div>
+      ${hasItems ? `<p id="projectDeleteNote" class="-mt-1 text-xs text-muted">タスクやメモがあるため削除できません。終わったProjectは状態を「クローズ」にします。</p>` : ""}
+    </form>
+  `;
+  const opener = document.activeElement;
+  els.editDialog.onclose = () => opener?.focus?.({ preventScroll: true });
+  const workspaceSelect = document.querySelector("#projectWorkspace");
+  workspaceSelect.addEventListener("change", () => {
+    document.querySelector("#newWorkspaceField").hidden = workspaceSelect.value !== NEW_WORKSPACE;
+  });
+  document.querySelector("#projectForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveProject(project, workspaces);
+  });
+  document.querySelector("#editCancel").addEventListener("click", () => els.editDialog.close());
+  document.querySelector("#projectDelete")?.addEventListener("click", () => deleteProject(project));
+  els.editDialog.showModal();
+  document.querySelector("#projectTitle").focus();
+}
+
+async function saveProject(project, workspaces) {
+  const errorBox = document.querySelector("#editError");
+  const title = document.querySelector("#projectTitle").value.trim();
+  const period = document.querySelector("#projectPeriod").value.trim();
+  let workspace = document.querySelector("#projectWorkspace").value;
+  if (!title) {
+    errorBox.textContent = "タイトルを入力してください。";
+    return;
+  }
+  const operations = [];
+  if (workspace === NEW_WORKSPACE) {
+    workspace = document.querySelector("#projectNewWorkspace").value.trim();
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(workspace)) {
+      errorBox.textContent = "新しいWorkspaceのIDは、英小文字・数字・ハイフンで入力してください（例: work）。";
+      document.querySelector("#projectNewWorkspace").focus();
+      return;
+    }
+    if (!workspaces.includes(workspace)) operations.push({ op: "add_workspace", id: workspace, label: workspace });
+  }
+
+  if (!project) {
+    operations.push({ op: "add_project", workspace, title, ...(period ? { period } : {}) });
+    const result = await applyOperations(operations, errorBox);
+    if (!result) return;
+    els.editDialog.close();
+    const newId = result.created?.find((id) => id !== workspace);
+    showStatus(`Project「${title}」を追加しました。`, "ok", newId ? () => applyOperations([{ op: "delete_project", id: newId }]).then((done) => done && showStatus(`Project「${title}」の追加を取り消しました。`, "ok")) : null);
+    document.querySelector(`.context-select[data-project-id="${CSS.escape(newId || "")}"][data-item-id=""]`)?.focus();
+    return;
+  }
+
+  const status = document.querySelector("#projectStatus").value;
+  const change = { op: "update_project", id: project.id };
+  const undo = { op: "update_project", id: project.id };
+  if (title !== project.title) [change.title, undo.title] = [title, project.title];
+  if (status !== project.status) [change.status, undo.status] = [status, project.status];
+  if (period !== (project.period || "")) [change.period, undo.period] = [period || null, project.period || null];
+  if (workspace !== project.workspace) [change.workspace, undo.workspace] = [workspace, project.workspace];
+  if (Object.keys(change).length === 2 && !operations.length) {
+    els.editDialog.close();
+    return;
+  }
+  const result = await applyOperations([...operations, change], errorBox);
+  if (!result) return;
+  els.editDialog.close();
+  showStatus(`Project「${title}」を更新しました。`, "ok", () => applyOperations([undo]).then((done) => done && showStatus("更新を元に戻しました。", "ok")));
+}
+
+async function deleteProject(project) {
+  const errorBox = document.querySelector("#editError");
+  const full = await fetch("/api/tasks", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => data?.projects.find((entry) => entry.id === project.id))
+    .catch(() => null);
+  const restore = { op: "add_project", id: project.id, workspace: project.workspace, title: project.title, status: project.status };
+  if (full) {
+    for (const field of ["owner", "keywords", "links", "period"]) {
+      if (full[field] !== null && full[field] !== undefined) restore[field] = full[field];
+    }
+  }
+  const result = await applyOperations([{ op: "delete_project", id: project.id }], errorBox);
+  if (!result) return;
+  els.editDialog.close();
+  showStatus(`Project「${project.title}」を削除しました。`, "ok", () => applyOperations([restore]).then((done) => done && showStatus(`Project「${project.title}」を元に戻しました。`, "ok")));
+}
+
+// Sends operations, reloads, and reports problems. Returns the API result on success, otherwise null.
 async function applyOperations(operations, errorBox) {
   const report = (text) => (errorBox ? (errorBox.textContent = text) : showStatus(text, "warn"));
   const response = await postOperations(operations).catch(() => null);
   if (!response) {
     report("サーバーに接続できませんでした。");
-    return false;
+    return null;
   }
   if (response.status === 412) {
     await loadState();
     report("ほかの場所で更新されていたため、最新の内容を読み込みました。内容を確かめて、もう一度操作してください。");
-    return false;
+    return null;
   }
+  const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
     report(`更新できませんでした: ${body.message || response.status}`);
-    return false;
+    return null;
   }
   await loadState();
-  return true;
+  return body;
 }
 
 // ------------------------------------------------------------- auto-refresh
