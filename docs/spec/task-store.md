@@ -184,12 +184,21 @@ CREATE TABLE history (
 
 ## Migration from Markdown
 
-`python3 -m task_viewer.import_markdown` で `data/2026h2.md` と `data/2026h2.meta.md` から `data/tasks.db` を一度だけ作る。
+`python3 -m task_viewer.import_markdown` で `data/2026h2.md` と `data/2026h2.meta.md` からタスク全体を組み立て、サーバーの `POST /api/tasks/import`（[task-api.md](./task-api.md)）で空のDBに読み込む。スクリプト自身はDBを開かない。
+
+```sh
+# 確認だけ（何も取り込まない）
+docker compose exec task-viewer python3 -m task_viewer.import_markdown --dry-run
+# 取り込み
+docker compose exec task-viewer python3 -m task_viewer.import_markdown
+```
+
+取り込む前に、今の画面との一致を確認する（下記）。一致しなければ何も取り込まない。取り込んだ後も、DBから読み直して同じ確認をする。
 
 - 構造（Workspace、Project、Itemの親子関係、表示順）は今のパーサー（`task_viewer/model.py`）の結果から作る。
 - 状態、日付、担当などは `.meta.md` の表から補う。`unknown` は `NULL` にする。
 - 期はProjectの `period` に入れる。値はファイル名（`2026h2.md` なら `2026h2`）から取る。
-- IDの規則（`^[a-z0-9][a-z0-9-]*$`）に合わないIDは作り直す。今のパーサーはHTMLコメントの無いNoteや補足行に、日本語のタイトルからIDを作っているためである。作り直したIDは `<親のID>-note-<番号>` の形にし、変換時に一覧を表示する。
+- IDの規則（`^[a-z0-9][a-z0-9-]*$`）に合わないIDは作り直す。今のパーサーはHTMLコメントの無いNoteや補足行に、日本語のタイトルからIDを作っているためである。作り直したIDは、親（親が無ければProject）のIDに、Noteなら `-note`、チェックボックスなら `-task` を付けた形にする（重複したら `-2`、`-3` と番号を付ける）。変換時に一覧を表示する。
 - 構造はパーサーの結果（今の画面に表示されている親子関係）を優先する。`.meta.md` の `parent` / `related_item` は使わない。
 - 期限は、今の画面と同じくタイトルの日付から取る。タイトルに日付が無い場合だけ `.meta.md` の `due` を使う。
 - DBに既にProjectが1件でもある場合は取り込まない。二重に取り込まないためである。

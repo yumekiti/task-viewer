@@ -16,6 +16,14 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 
 ## Endpoints
 
+### `POST /api/tasks/import`
+
+空のDBに、タスク全体（[task-store.md](./task-store.md) の「JSON export」と同じ形式）を一度に読み込む。Markdownからの変換（同じく「Migration from Markdown」）と、エクスポートしたJSONからの復元に使う。DBにProjectが1件でもあれば `422` で断る。`If-Match` は不要。
+
+```json
+{ "source": "import", "snapshot": { "workspaces": [], "projects": [], "items": [] } }
+```
+
 ### `GET /api/tasks`
 
 タスク全体を、[task-store.md](./task-store.md) の「JSON export」と同じ形式で返す。`ETag` 付き。CLIの `export` もこれを使う。
