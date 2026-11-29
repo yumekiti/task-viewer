@@ -80,7 +80,7 @@ Skip internet research only when the user explicitly says not to browse, the tas
 
 The primary goal is a task manager that tells AI sessions where the user is currently focused (see "主目的" in `docs/product/concept.md`). Judge every feature and UI change by whether it helps, or at least does not hurt, conveying that focus correctly. Treat these as regressions: an unclear Current Context, a selection that does not reach the AI, or broken parent-child relationships that make the AI misread the context.
 
-The app is a task context viewer, not an in-app chat. Today the web UI reads Markdown, preserves parent-child task relationships, and stores the selected Project/Item in `data/current-context.json`. The decided direction is to move task data to SQLite and manage it from both the web viewer and AI sessions (see `docs/product/storage-direction.md`); until that switch happens, Markdown remains the source of truth and the web UI stays read-oriented.
+The app is a task context viewer, not an in-app chat. Today the web UI reads Markdown, preserves parent-child task relationships, and stores the selected Project/Item in `data/current-context.json`. The decided direction is to move task data to SQLite and manage it from both the web viewer and AI sessions, with AI sessions reading and writing only through the project CLI, never through direct SQL or DB file access (see `docs/product/storage-direction.md`); until that switch happens, Markdown remains the source of truth and the web UI stays read-oriented.
 
 ## Project Stewardship Policy
 
