@@ -37,9 +37,9 @@
 
 ユーザーは雑に書いてよい。AIは入力内容を読み取り、既存の文脈に追記するべきか、新しい項目を作るべきか、タスクとして扱うべきか、ノートとして保持するべきかを提案する。
 
-現在の実装では、Web UIは「Task Context Viewer」として、Markdownを読む、探す、未完了を把握する、現在参照中のProject/Itemを選ぶところまでを担当している。チャット、自然言語分類、追記判断、更新提案はWeb UIの管轄外に置き、同じディレクトリで開いた外部AI/CLIセッションが現在Contextとタスク関係を読む。
+Web UIは「Task Context Viewer」として、タスクを読む、探す、未完了を把握する、現在参照中のProject/Itemを選ぶところを担当する。チャット、自然言語分類、追記判断、更新提案はWeb UIの管轄外に置き、同じディレクトリで開いた外部AI/CLIセッションが現在Contextとタスク関係を読む。
 
-今後は、保存形式をSQLiteへ移し、Webビューでもタスクの追加・更新をできるようにして、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。切り替えるまでは、Markdownが正本でWeb UIは読み取り中心という現在の役割分担で運用する。
+タスクの正本はSQLite（`data/tasks.db`）で、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。AIはCLI経由で読み書きする。Webビューでのタスクの追加・更新は順次入れていく（最初は完了・再開と、選択中のContextへの追加）。
 
 ## 想定する情報構造
 
@@ -52,11 +52,11 @@
 
 重要なのは、Task と Note を完全に分けすぎないこと。ひとつの Project の中に、作業、メモ、リンク、予定が同居できる必要がある。
 
-Markdownで管理する場合は、人間が読む一覧とAIが参照するメタ情報を分ける。人間向けファイルにはProject、チェックボックス、短いメモ、必要な日付だけを置く。未完了タスクは `- [ ]` で表す。長い一覧での視認性はMarkdown記号を増やすのではなく、Webビューで担保する。ID、更新日、状態、分類、routing keywordsなどは `.meta.md` に逃がし、読みやすさを守る。
+タスクの正本はSQLiteに置き、ID、更新日、状態、分類、routing keywordsなどの補助情報も同じデータに持つ（[../spec/task-store.md](../spec/task-store.md)）。画面に出すのはProject、チェックボックス、短いメモ、必要な日付だけにして、補助情報で一覧を読みにくくしない。以前はMarkdownの一覧（`data/2026h2.md`）と補助情報（`.meta.md`）の2ファイルで管理していた。
 
-Web UIはMarkdownの置き換えではない。Markdownを見やすく、安全に管理し、AIが参照しやすい形へ橋渡しするための管理サイトである。ユーザーから見る主役は、今どのProject/Itemを見ているか、親子関係の中でどの位置にいるかを迷わず把握できることに置く。
+Web UIは、タスクを見やすく、安全に管理し、AIが参照しやすい形へ橋渡しするための管理サイトである。ユーザーから見る主役は、今どのProject/Itemを見ているか、親子関係の中でどの位置にいるかを迷わず把握できることに置く。
 
-UI/UXでは、Markdownの素朴な一覧をそのまま飾るのではなく、作業判断に必要な面へ変換する。Current ContextはProject/Item右側の小さなフォーカスボタンで選び、その下でTasksとMarkdownを切り替える。Today Queueは短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。複数ページを使ってよいが、体験の中心は「文脈を選ぶ、関係を見る、外部AIが同じ状態を読む」に置く。
+UI/UXでは、タスクの素朴な一覧をそのまま飾るのではなく、作業判断に必要な面へ変換する。Current ContextはProject/Item右側の小さなフォーカスボタンで選ぶ。画面はTasksの1つだけにする。Today Queueは短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。体験の中心は「文脈を選ぶ、関係を見る、外部AIが同じ状態を読む」に置く。
 
 Tasks画面は、タスクとメモを同列に敷き詰める場所ではない。親子関係は Workspace > Project > Action item > detail / related note / follow-up の順で見える必要がある。表現はインデント固定ではなく、ツリー軸、余白、区切り、セクション名など、その画面で最も読みやすい方法を選ぶ。Project直下のNoteはProject notesとして別レーンにまとめ、個別タスクに紐づくNoteや待ちタスクはメタデータの `related_item` / `parent` に従ってタスク配下へ表示する。
 
@@ -76,7 +76,7 @@ Tasks画面は、タスクとメモを同列に敷き詰める場所ではない
 
 AIは既存のProject候補を提示し、必要ならTaskやEntryに分解する。
 
-外部AIは `python3 -m task_viewer.context` と `data/2026h2.md` を使い、選択中の文脈とタスク関係を読む。Web UIは返答や更新案を生成しない。
+外部AIは `python3 -m task_viewer.context` と `python3 -m task_viewer.tasks` を使い、選択中の文脈とタスク関係を読み書きする。Web UIは返答や更新案を生成しない。
 
 ### 2. 追記先を提案する
 

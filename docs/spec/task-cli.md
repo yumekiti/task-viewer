@@ -1,6 +1,6 @@
 # Task CLI
 
-状態: 実装済み（正本への切り替えはまだ）。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
+状態: 実装済み・運用中（2026-11-29 に正本へ切り替え）。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
 
 AIがタスクを読み書きする窓口。読み書きともサーバーのAPIを通し、`data/tasks.db` を直接開かない。
 

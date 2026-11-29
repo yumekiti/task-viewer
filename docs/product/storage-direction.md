@@ -1,6 +1,6 @@
 # 保存形式の方向性: Markdown から SQLite へ
 
-状態: 方針は決定、設計案はレビュー待ち、実装は未着手。切り替えるまでは `data/2026h2.md` と `data/2026h2.meta.md` が正本であり、[../spec/data-directory.md](../spec/data-directory.md) が現行仕様。
+状態: 正本はSQLiteに切り替え済み（2026-11-29）。残りはWebビューへの編集操作の追加（進め方の6）。現行の仕様は [../spec/task-store.md](../spec/task-store.md)、[../spec/task-api.md](../spec/task-api.md)、[../spec/task-cli.md](../spec/task-cli.md)、[../spec/data-directory.md](../spec/data-directory.md)。
 
 ## 方向性（ユーザー決定 2026-11-29）
 
@@ -47,9 +47,9 @@
 | 変更履歴 | DBの `history` テーブルに、更新ごとに適用した操作を記録する。 |
 | バックアップ | CLIの `export` でJSONに書き出すか、サーバーを止めた状態で `data/tasks.db` をコピーする。 |
 
-## 切り替え時に更新するdocs
+## 切り替えで更新したdocs
 
-SQLiteを正本にすると、次の前提が変わる。切り替える変更と同じ変更でこれらを更新する。
+SQLiteを正本にしたことで次の前提が変わり、切り替えと同じ変更で更新した。最後の2項目（Web UIの役割分担と画面構成）は、Webビューに編集操作を入れる段階（進め方の6）で更新する。
 
 - [concept.md](./concept.md): 「Markdownはデータと編集の基盤として残す」「Web UIはMarkdownの置き換えではない」。
 - [prototype-ideas.md](./prototype-ideas.md): 「視認性が良い `.md` 管理を裏側に持つContext Viewer」、Markdownビュー。
@@ -59,9 +59,9 @@ SQLiteを正本にすると、次の前提が変わる。切り替える変更�
 - Web UIは読み取り中心で、タスクの書き換えを担当しない、という役割分担（[../policies/ui-priority.md](../policies/ui-priority.md)、[../spec/metadata-design.md](../spec/metadata-design.md) の「Keep the Web viewer read-oriented」）。
 - Webビューの画面構成。編集操作を足しても、1カラム、Current Contextの示し方、親子関係の見やすさは崩さない（[../design/design-prompt.md](../design/design-prompt.md) でレビューする）。
 
-## 設計
+## 設計（実装済み）
 
-設計案（レビュー待ち）:
+仕様:
 
 - [../spec/task-store.md](../spec/task-store.md): SQLiteの設定とスキーマ、不変条件、更新の規則、書き込みの手順、JSONのエクスポート形式、Markdownからの変換。
 - [../spec/task-api.md](../spec/task-api.md): 更新API。`ETag` / `If-Match` による衝突検知と、操作の一覧。
@@ -80,5 +80,5 @@ SQLiteを正本にすると、次の前提が変わる。切り替える変更�
 2. 共通の更新処理（`task_viewer/store.py`）とテストを作る。テストは `tests/` に置き、pytestをコンテナで実行する。（完了）
 3. 更新API（`task_viewer/api.py`）とCLI（`task_viewer/tasks.py`）を作る。実環境で、ホストと共有した `data/` でSQLiteが正しく動くかを確認する。（完了）
 4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。（完了）
-5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。
+5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。（完了。16 Project・未完了23・完了12・メモ97を取り込み、取り込み後も今の画面と一致することを確認した。IDの作り直し104件、`.meta.md` から補った期限1件）
 6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。

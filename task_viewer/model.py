@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from pathlib import Path
 from zoneinfo import ZoneInfo
 
 
@@ -112,10 +111,6 @@ def parse_markdown(markdown: str) -> list[dict]:
             pending_item_id = ""
 
     return [item for item in parsed if item["title"] and item["workspace"]]
-
-
-def load_projects(task_file: Path) -> list[dict]:
-    return parse_markdown(task_file.read_text(encoding="utf-8"))
 
 
 def projects_from_export(data: dict) -> list[dict]:

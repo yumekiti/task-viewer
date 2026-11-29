@@ -1,5 +1,7 @@
 # Metadata Design
 
+> 状態: 旧形式（2026-11-29 にSQLiteへ切り替え済み）。タスクの正本は `data/tasks.db` で、形式は [task-store.md](./task-store.md)。この文書は、取り込みスクリプト（`python3 -m task_viewer.import_markdown`）が読むMarkdownの形式としてのみ有効。
+
 ## Purpose
 
 `data/<period>.meta.md` is the AI/tool-facing state file for the human-readable task Markdown.

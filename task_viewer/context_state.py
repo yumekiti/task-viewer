@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .model import build_current_context, compact_item, load_projects, summarize_projects, today_queue
+from .model import build_current_context, compact_item, summarize_projects, today_queue
 
 DEFAULT_MODE = "focus"
 DEFAULT_SCOPE = "item-subtree"
@@ -102,12 +102,12 @@ def summarize_context_pointer(context: dict) -> dict:
     }
 
 
-def read_context_state(task_file: Path, context_file: Path, root: Path, today_limit: int = 5) -> dict:
-    projects = load_projects(task_file)
+def read_context_state(projects: list[dict], context_file: Path, root: Path, *, source: str, today_limit: int = 5) -> dict:
+    """Combine the task tree (from the task store) with the selected context file."""
     context = read_context_file(context_file)
     current = build_current_context(projects, context)
     state = {
-        "source": relative_path(task_file, root),
+        "source": source,
         "contextFile": relative_path(context_file, root),
         "context": context,
         "summary": summarize_projects(projects),

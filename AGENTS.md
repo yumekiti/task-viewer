@@ -81,13 +81,13 @@ Skip internet research only when the user explicitly says not to browse, the tas
 
 The primary goal is a task manager that tells AI sessions where the user is currently focused (see "主目的" in `docs/product/concept.md`). Judge every feature and UI change by whether it helps, or at least does not hurt, conveying that focus correctly. Treat these as regressions: an unclear Current Context, a selection that does not reach the AI, or broken parent-child relationships that make the AI misread the context.
 
-The app is a task context viewer, not an in-app chat. Today the web UI reads Markdown, preserves parent-child task relationships, and stores the selected Project/Item in `data/current-context.json`. The decided direction is to move task data to SQLite in `data/` (JSON is only an on-demand export, not used day to day) and manage it from both the web viewer and AI sessions. AI sessions read and write only through the project CLI, never by opening the database or writing SQL; only the running server opens the database, and the CLI goes through the server API (see `docs/product/storage-direction.md`); until that switch happens, Markdown remains the source of truth and the web UI stays read-oriented.
+The app is a task context viewer, not an in-app chat. The source of truth for tasks is the SQLite database `data/tasks.db` (JSON is only an on-demand export, not used day to day). The web UI preserves parent-child task relationships and stores the selected Project/Item in `data/current-context.json`. Task data is managed from both the web viewer and AI sessions. AI sessions read and write only through the project CLI, never by opening the database, editing `data/tasks.db`, or writing SQL; only the running server opens the database, and the CLI goes through the server API (see `docs/spec/task-store.md` and `docs/spec/task-cli.md`). The old Markdown files `data/2026h2.md` and `data/2026h2.meta.md` are kept only as the import source and a fallback; do not edit them to change tasks.
 
 ## Project Stewardship Policy
 
 Do not treat user requests as isolated chores. While working, consider whether each change moves this project in a better direction.
 
-Read the user's latest request together with the existing docs, implementation, task context, and repeated pain points. If a literal implementation would weaken task hierarchy, Current Context reliability, Markdown trustworthiness, UI simplicity, or day-to-day operability, call out the risk briefly and choose or propose a better path.
+Read the user's latest request together with the existing docs, implementation, task context, and repeated pain points. If a literal implementation would weaken task hierarchy, Current Context reliability, task data trustworthiness, UI simplicity, or day-to-day operability, call out the risk briefly and choose or propose a better path.
 
 Default behavior:
 
@@ -100,18 +100,18 @@ Default behavior:
 When an AI or CLI session is opened in this repository and the user asks about current work, task updates, routing, or project context, first inspect the selected context with:
 
 ```sh
-python3 -m task_viewer.context
+docker compose exec task-viewer python3 -m task_viewer.context
 ```
 
-If `data/current-context.md` exists, read it first as the human/AI-readable snapshot. If it is missing or may be stale, refresh or inspect the selected context with `python3 -m task_viewer.context --write-md` or `python3 -m task_viewer.context --prompt`. Use `python3 -m task_viewer.context --json` when structured data is more useful, and `python3 -m task_viewer.context --validate` before relying on parent-child relationships after task edits.
+Python is not installed on the host; run these commands inside the running `task-viewer` container as shown (start it with `docker compose up -d task-viewer`). If `data/current-context.md` exists, read it first as the human/AI-readable snapshot (it works even when the server is down). If it is missing or may be stale, use `python3 -m task_viewer.context --write-md` or `--prompt`. Use `--json` when structured data is more useful, and `--validate` before relying on parent-child relationships after task edits.
 
-Treat `data/current-context.json` as the selected working scope, not as the task source of truth. The source of truth remains `data/2026h2.md` plus metadata. Treat the selected context as the user's current working scope, then consult `data/2026h2.md` when more detail or surrounding hierarchy is needed.
+Treat `data/current-context.json` as the selected working scope, not as the task source of truth. The source of truth is `data/tasks.db`. Treat the selected context as the user's current working scope, then read surrounding tasks with `docker compose exec task-viewer python3 -m task_viewer.tasks list|show|projects --json`. Change tasks only with the same CLI (`add`, `update`, `done`, `reopen`, `move`, `delete`, `add-project`). When the user refers to "this" without naming a target, use `add --in-context`; it adds to the focused Project/Item and refuses instead of guessing when nothing is focused. When you decided a change based on something you read, pass that read's `--base-revision` so a concurrent edit stops the write.
 
 Before design-related changes, read `docs/design/design-prompt.md` and review the result against screen purpose, information hierarchy, layout, operability, usability, accessibility, visual quality, and trust. Convert that review into concrete implementation changes rather than only aesthetic tweaks.
 
 Implement web UI with Tailwind CSS for layout and visual states, Phosphor Icons for interface icons, and Noto Sans JP for the UI font. Do not introduce another styling system, icon set, or UI font unless the user explicitly asks for it. Do not load Tailwind, Phosphor, or fonts from a CDN; use the local assets generated by running `npm run build:assets` in `task_viewer/static`.
 
-Keep the layout one-column by default: a short, always-visible Today Queue (labeled 近いもの in the UI) near the top, and the main surface focused on `Tasks` and `Markdown`. Show Current Context only through the small focus button on the right of each Project/Item; do not add a dedicated Current Context card or whole-row highlight. Do not add a permanent sidebar, chat logs, prompt boxes, natural-language routing panels, or generated update proposals to the web UI.
+Keep the layout one-column by default: a short, always-visible Today Queue (labeled 近いもの in the UI) near the top, and the main surface focused on `Tasks` (the only screen). Show Current Context only through the small focus button on the right of each Project/Item; do not add a dedicated Current Context card or whole-row highlight. Do not add a permanent sidebar, chat logs, prompt boxes, natural-language routing panels, or generated update proposals to the web UI.
 
 ## 情報の完全性・省略防止ポリシー
 

@@ -1,24 +1,17 @@
 # Task Context Viewer
 
-Markdownで管理しているタスクを、親子関係を崩さず読むためのローカルビューア。Web UIはチャットを持たず、参照中のProject/Itemを `data/current-context.json` に保存する。
+AIに「今どこにフォーカスしているか」を伝えられる、個人用のタスクマネージャー。タスクはSQLite（`data/tasks.db`）で管理し、WebビューとAI（CLI）の両方から扱う。Web UIはチャットを持たず、参照中のProject/Itemを `data/current-context.json` に保存する。
 
-このディレクトリで開いたAI/CLIセッションは、保存済みのCurrent Contextとタスクツリーを読んで、ユーザーが画面で選んでいる作業対象を参照できる。サイト側は「見る、探す、選ぶ」までを担当する。
+このディレクトリで開いたAI/CLIセッションは、保存済みのCurrent Contextとタスクツリーを読んで、ユーザーが画面で選んでいる作業対象を参照できる。
 
 検索文字列、Workspace/Project、Open/All/Done/Notes のフィルタはブラウザの `localStorage` に保存され、リロード後も同じ条件で復元される。
 
 ## Run
 
-タスク本文 `data/2026h2.md` と `data/2026h2.meta.md` は社内リンクなどを含む個人データのため、gitで管理しない（詳細は [docs/spec/data-directory.md](docs/spec/data-directory.md)）。初回はサンプルからコピーする。
-
-```sh
-cp data/samples/2026h2.example.md data/2026h2.md
-cp data/samples/2026h2.example.meta.md data/2026h2.meta.md
-```
-
 ローカル環境を汚さないため、サービス起動はComposeを使う。
 
 ```sh
-docker compose up task-viewer
+docker compose up -d task-viewer
 ```
 
 Open:
@@ -33,7 +26,13 @@ Stop:
 docker compose down
 ```
 
-The FastAPI service reads `data/2026h2.md`, exposes read APIs for the viewer, stores the current context, writes an AI-readable context snapshot, and appends context selection history.
+タスクのデータ（`data/` 配下）は社内リンクなどを含む個人データのため、gitで管理しない（詳細は [docs/spec/data-directory.md](docs/spec/data-directory.md)）。新しい環境で試すときは、サーバーを起動したあとにサンプルを取り込む。
+
+```sh
+docker compose exec task-viewer python3 -m task_viewer.import_markdown --task-file data/samples/2026h2.example.md
+```
+
+The FastAPI service is the only process that opens `data/tasks.db`. It serves the viewer, the task API used by the viewer and the CLI, stores the current context, writes an AI-readable context snapshot, and appends context selection history.
 
 ## Test
 
@@ -55,36 +54,25 @@ npm install --cache /private/tmp/npm-cache
 npm run build:assets
 ```
 
-## Local AI Context
+## Local AI Context and Tasks
+
+Pythonはホストに入れないので、コマンドは起動中の `task-viewer` コンテナ内で実行する。
 
 Show the Project/Item currently selected in the viewer:
 
 ```sh
-python3 -m task_viewer.context
+docker compose exec task-viewer python3 -m task_viewer.context
 ```
 
-Compact prompt form:
+Other forms: `--prompt` (compact), `--json` (machine-readable), `--write-md` (refresh `data/current-context.md`), `--validate` (check for stale selections or risky parent-child states).
+
+Read and change tasks (details: [docs/spec/task-cli.md](docs/spec/task-cli.md)):
 
 ```sh
-python3 -m task_viewer.context --prompt
+docker compose exec task-viewer python3 -m task_viewer.tasks list --json
+docker compose exec task-viewer python3 -m task_viewer.tasks add "メモ" --in-context --kind note
+docker compose exec task-viewer python3 -m task_viewer.tasks done <id>
+docker compose exec task-viewer python3 -m task_viewer.tasks export --output data/export.json
 ```
 
-Machine-readable form:
-
-```sh
-python3 -m task_viewer.context --json
-```
-
-Refresh the generated Markdown snapshot:
-
-```sh
-python3 -m task_viewer.context --write-md
-```
-
-Check for stale selections or risky parent-child states:
-
-```sh
-python3 -m task_viewer.context --validate
-```
-
-The command reads `data/current-context.json` and `data/2026h2.md`. The generated `data/current-context.md` is the human/AI-readable snapshot. `data/context-history.jsonl` records context selection changes as append-only history. Future AI sessions opened in this repository should use that context before deciding where a task note or update belongs.
+`data/current-context.md` is the human/AI-readable snapshot of the selected context; it can be read even when the server is down. `data/context-history.jsonl` records context selection changes as append-only history.

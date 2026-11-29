@@ -278,19 +278,40 @@ def snapshot_counts(snapshot: dict) -> dict:
     }
 
 
-def context_warnings(report: dict, context_file: Path) -> list[str]:
-    try:
-        context = json.loads(context_file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
+def remap_context(report: dict, context: dict) -> dict | None:
+    """The selected context with renamed IDs replaced, or None when nothing points to a renamed ID."""
     remapped = {entry["from"]: entry["to"] for entry in report["remapped"]}
-    pointers = [("projectId", context.get("projectId")), ("itemId", context.get("itemId"))]
-    pointers += [("refs", ref.get("itemId") or ref.get("projectId")) for ref in context.get("refs") or [] if isinstance(ref, dict)]
-    return [
-        f"current context {field} '{value}' was renamed to '{remapped[value]}'; reselect it in the viewer after switching"
-        for field, value in pointers
-        if value and value in remapped
+
+    def mapped(value: str) -> str:
+        return remapped.get(value, value) if value else value
+
+    refs = [
+        {"projectId": mapped(ref.get("projectId", "")), "itemId": mapped(ref.get("itemId", ""))}
+        for ref in context.get("refs") or []
+        if isinstance(ref, dict)
     ]
+    updated = {
+        "projectId": mapped(context.get("projectId", "")),
+        "itemId": mapped(context.get("itemId", "")),
+        "mode": context.get("mode", ""),
+        "scope": context.get("scope", ""),
+        "refs": refs,
+        "source": "import",
+    }
+    original_refs = [{"projectId": ref.get("projectId", ""), "itemId": ref.get("itemId", "")} for ref in context.get("refs") or [] if isinstance(ref, dict)]
+    unchanged = (
+        updated["projectId"] == context.get("projectId", "")
+        and updated["itemId"] == context.get("itemId", "")
+        and refs == original_refs
+    )
+    return None if unchanged else updated
+
+
+def read_context_pointer(context_file: Path) -> dict:
+    try:
+        return json.loads(context_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 # ------------------------------------------------------------------------- main
@@ -325,8 +346,12 @@ def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
             print(f"  {entry['id']}: {entry['due']}")
     for entry in report["droppedRelated"]:
         print(f"warning: {entry['project']}: Related line has no link and was not imported: {entry['related']}")
-    for warning in context_warnings(report, CONTEXT_FILE):
-        print(f"warning: {warning}")
+    planned_context = remap_context(report, read_context_pointer(CONTEXT_FILE))
+    if planned_context:
+        print(
+            "the selected context points to renamed IDs and will be carried over on import: "
+            f"{planned_context['projectId']} / {planned_context['itemId'] or '-'}"
+        )
 
     if differences:
         print(f"parity check FAILED ({len(differences)} differences); nothing was imported:", file=sys.stderr)
@@ -355,6 +380,14 @@ def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
             print(f"  {difference}", file=sys.stderr)
         return EXIT_VALIDATION
     print(f"imported into the task database at revision {result['revision']} and verified against the stored data")
+
+    try:
+        updated_context = remap_context(report, client.get_context().get("context") or {})
+        if updated_context:
+            client.set_context(updated_context)
+            print(f"carried the selected context over to the new IDs: {updated_context['projectId']} / {updated_context['itemId'] or '-'}")
+    except CliError as error:
+        print(f"warning: could not carry over the selected context ({error.message}); reselect it in the viewer", file=sys.stderr)
     return EXIT_OK
 
 

@@ -123,3 +123,17 @@ def test_dry_run_does_not_import(app_env, tmp_path, capsys):
     task_file.write_text(JAPANESE_MARKDOWN, encoding="utf-8")
     assert import_markdown.main(["--task-file", str(task_file), "--dry-run"], client=InProcessApi(app_env["client"])) == 0
     assert app_env["store"].is_empty()
+
+
+def test_import_carries_selected_context_over_to_renamed_ids(app_env, tmp_path, capsys, monkeypatch):
+    task_file = tmp_path / "2026h2.md"
+    task_file.write_text(JAPANESE_MARKDOWN, encoding="utf-8")
+    old_note_id = parse_markdown(JAPANESE_MARKDOWN)[0]["items"][0]["children"][0]["id"]
+    app_env["set_context"](projectId="hkt-power", itemId=old_note_id, scope="item", refs=[{"projectId": "hkt-power", "itemId": old_note_id}])
+    monkeypatch.setattr(import_markdown, "CONTEXT_FILE", tmp_path / "current-context.json")
+    assert import_markdown.main(["--task-file", str(task_file)], client=InProcessApi(app_env["client"])) == 0
+    assert "carried the selected context over" in capsys.readouterr().out
+    state = app_env["client"].get("/api/context").json()
+    assert state["context"]["itemId"] == "hkt-trip-note"
+    assert state["context"]["refs"] == [{"projectId": "hkt-power", "itemId": "hkt-trip-note"}]
+    assert state["validation"] == []

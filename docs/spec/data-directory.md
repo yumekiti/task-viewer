@@ -1,28 +1,26 @@
 # Data directory
 
-タスク本文、メタ情報、Current Contextの状態ファイルは `data/` に置く。`data/` は `.gitignore` と `.dockerignore` で除外し、gitにもDockerイメージにも入れない。社内リンクやチケット番号を含む個人データなので、リポジトリには架空のサンプルだけを置く。
+タスクのデータベースとCurrent Contextの状態ファイルは `data/` に置く。`data/` は `.gitignore` と `.dockerignore` で除外し、gitにもDockerイメージにも入れない。社内リンクやチケット番号を含む個人データなので、リポジトリには架空のサンプル（`data/samples/`）だけを置く。
 
-パスの解決は `task_viewer/paths.py` だけで行う。APIとCLIは同じモジュールを使い、パスを個別に組み立てない。
+パスの解決は `task_viewer/paths.py` だけで行う。サーバー、CLI、取り込みスクリプトは同じモジュールを使い、パスを個別に組み立てない。
 
 ## Files
 
 | ファイル | 役割 | 書く人 |
 | --- | --- | --- |
-| `data/2026h2.md` | 人間が読むための作業一覧。タスクの正本。メタ情報は最小限にする。 | 人間、外部AI/編集プロセス |
-| `data/2026h2.meta.md` | AIやツールが参照する補助情報。ID、状態、更新日、分類、追記先候補など。 | 人間、外部AI/編集プロセス |
-| `data/current-context.json` | Webビューで選択中のProject/Item、mode、scope、参照ピン。タスクの正本ではない。 | Webビュー |
-| `data/current-context.md` | `current-context.json` とタスク本文から生成する、人間/AI向けの現在Contextスナップショット。 | Webビュー、`python3 -m task_viewer.context --write-md` |
-| `data/context-history.jsonl` | Context選択変更のappend-only履歴。 | Webビュー |
+| `data/tasks.db` | タスクの正本（SQLite）。形式と規則は [task-store.md](./task-store.md)。 | サーバーだけ（WebビューとCLIはAPI経由） |
+| `data/current-context.json` | Webビューで選択中のProject/Item、mode、scope、参照ピン。タスクの正本ではない。 | サーバー（`POST /api/context`） |
+| `data/current-context.md` | `current-context.json` とタスクから生成する、人間/AI向けの現在Contextスナップショット。サーバーが止まっていても読める。 | サーバー、`python3 -m task_viewer.context --write-md` |
+| `data/context-history.jsonl` | Context選択変更のappend-only履歴。 | サーバー |
+| `data/2026h2.md`、`data/2026h2.meta.md` | 以前の正本（Markdown）。SQLiteへの取り込み元として、また万一のときの控えとして残している。**編集しても画面やAIには反映されない。** | なし（読み取り専用の控え） |
 
-人間が日常的に編集する入口は `data/2026h2.md`。AIが追記先判定や「今日やること」の判断に使う情報は、必要に応じて `.meta.md` 側へ寄せる。2ファイルの書き方は [markdown-task-format.md](./markdown-task-format.md) と [metadata-design.md](./metadata-design.md) に従う。
+`current-context.*` と `context-history.jsonl` は作業セッションごとに変わるローカル状態であり、タスクの正本ではない。タスクの追加、完了、親子関係の変更は、WebビューかCLI（[task-cli.md](./task-cli.md)）で行う。
 
-`current-context.*` と `context-history.jsonl` は作業セッションごとに変わるローカル状態であり、タスク本文の正本ではない。タスクの追加、完了、親子関係の変更は `data/2026h2.md` と必要なメタ情報へ反映する。
-
-Webビューはタスク本文を `/api/task-markdown` 経由で読む。`data/` を静的ファイルとして公開しない。
+Webビューはタスクを `/api/task-state` で受け取る。`data/` を静的ファイルとして公開しない。
 
 ## Samples
 
-初回セットアップ用のサンプルは `data/samples/` に置く。`data/` の中でこのディレクトリだけはgitで管理する（`.gitignore` で除外の対象外にしている）。架空のデータのみを置き、実データをサンプルへコピーしない。実データを誤って `data/samples/` に保存するとコミットされるので注意する。コピー手順は [README.md](../../README.md) の Run に書く。
+試用・テスト用のサンプルは `data/samples/` に置く（Markdown形式）。`data/` の中でこのディレクトリだけはgitで管理する（`.gitignore` で除外の対象外にしている）。架空のデータのみを置き、実データをサンプルへコピーしない。実データを誤って `data/samples/` に保存するとコミットされるので注意する。新しい環境での取り込み手順は [README.md](../../README.md) の Run に書く。
 
 ## Path variables
 
@@ -32,17 +30,16 @@ Webビューはタスク本文を `/api/task-markdown` 経由で読む。`data/`
 | --- | --- | --- |
 | `TASK_ROOT` | カレントディレクトリ | リポジトリのルート。`data/` の既定位置と表示用の相対パスの基準。 |
 | `TASK_DATA_DIR` | `<TASK_ROOT>/data` | データディレクトリ全体の場所。 |
-| `TASK_FILE` | `<TASK_DATA_DIR>/2026h2.md` | タスク本文。 |
+| `TASK_DB_FILE` | `<TASK_DATA_DIR>/tasks.db` | タスクの正本（SQLite）。 |
+| `TASK_FILE` | `<TASK_DATA_DIR>/2026h2.md` | 取り込みスクリプトの既定の入力。 |
 | `CONTEXT_FILE` | `<TASK_DATA_DIR>/current-context.json` | 選択中のContext。 |
 | `CONTEXT_MARKDOWN_FILE` | `<TASK_DATA_DIR>/current-context.md` | Contextスナップショット。 |
 | `CONTEXT_HISTORY_FILE` | `<TASK_DATA_DIR>/context-history.jsonl` | Context選択履歴。 |
+| `TASK_API_URL` | `http://127.0.0.1:80` | CLIの接続先。サーバーと同じコンテナで実行する前提。 |
 
 Composeはリポジトリ全体を `/app` にマウントするので、ホストの `data/` がそのままコンテナから見える。
 
-## tasks/ の廃止（完了 2026-11-29）
+## 履歴
 
-以前はこれらのファイルを `tasks/` に置いていた。`tasks/` は廃止し、実データは `data/`、サンプルは `data/samples/` に移した。新しいデータ、コード、docsで `tasks/` を参照しない。
-
-## 今後の保存形式
-
-タスクの正本はMarkdownファイルからSQLiteへ移し、JSONは必要なときにエクスポートできるだけにして、WebビューとAIの両方で管理する方針である（設計案はレビュー待ち、実装は未着手）。DBファイルも `data/` に置き、パスは `task_viewer/paths.py` で解決する。方針と設計の前提は [../product/storage-direction.md](../product/storage-direction.md) にまとめる。切り替えるまでは、この文書のMarkdown構成が現行仕様である。
+- **tasks/ の廃止（完了 2026-11-29）**: 以前はタスクのファイルを `tasks/` に置いていた。実データは `data/`、サンプルは `data/samples/` に移した。新しいデータ、コード、docsで `tasks/` を参照しない。
+- **SQLiteへの切り替え（完了 2026-11-29）**: 正本を `data/2026h2.md` + `.meta.md` から `data/tasks.db` に移した。経緯は [../product/storage-direction.md](../product/storage-direction.md)。

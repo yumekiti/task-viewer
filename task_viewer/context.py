@@ -1,20 +1,28 @@
+"""Show the Project/Item selected in the Task Context Viewer, for AI/CLI sessions.
+
+Reads through the server API (the server is the only process that opens the
+task database). If the server is not running, `data/current-context.md` still
+holds the last snapshot the viewer wrote.
+"""
+
 from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .context_state import (
     format_context_markdown,
     format_context_state,
     format_prompt,
-    read_context_state,
     write_context_markdown,
 )
-from .paths import CONTEXT_FILE, CONTEXT_MARKDOWN_FILE, ROOT, TASK_FILE
+from .paths import CONTEXT_MARKDOWN_FILE, ROOT
+from .tasks import ApiClient, CliError
 
 
-def main() -> None:
+def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
     parser = argparse.ArgumentParser(description="Show the task selected in Task Context Viewer.")
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
     parser.add_argument("--prompt", action="store_true", help="print compact AI-readable context")
@@ -22,9 +30,14 @@ def main() -> None:
     parser.add_argument("--write-md", action="store_true", help="write the current-context.md snapshot in the data directory")
     parser.add_argument("--validate", action="store_true", help="print validation warnings and exit non-zero when any exist")
     parser.add_argument("--today", type=int, default=5, help="number of today-queue items to include")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    state = read_context_state(TASK_FILE, CONTEXT_FILE, ROOT, today_limit=args.today)
+    client = client or ApiClient()
+    try:
+        state = client.get_context(today=args.today)
+    except CliError as error:
+        print(f"error: {error.message}", file=sys.stderr)
+        return error.code
 
     if args.write_md:
         write_context_markdown(CONTEXT_MARKDOWN_FILE, state)
@@ -34,24 +47,19 @@ def main() -> None:
         if state["validation"]:
             for warning in state["validation"]:
                 print(f"{warning['code']}: {warning['message']}")
-            raise SystemExit(1)
+            return 1
         print("Context validation passed.")
-        return
+        return 0
 
     if args.json:
         print(json.dumps(state, ensure_ascii=False, indent=2))
-        return
-
-    if args.prompt:
+    elif args.prompt:
         print(format_prompt(state))
-        return
-
-    if args.markdown:
+    elif args.markdown:
         print(format_context_markdown(state), end="")
-        return
-
-    if not args.write_md:
+    elif not args.write_md:
         print(format_context_state(state))
+    return 0
 
 
 def relative_path(path: Path) -> str:
@@ -62,4 +70,4 @@ def relative_path(path: Path) -> str:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

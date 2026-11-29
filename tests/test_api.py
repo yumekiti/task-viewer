@@ -67,3 +67,25 @@ def test_unknown_id_is_404(app_env):
         headers={"If-Match": '"rev-1"'},
     )
     assert response.status_code == 404
+
+
+def test_task_state_and_context_come_from_the_store(app_env):
+    seed(app_env["store"])
+    app_env["set_context"](projectId="switch-replacement", itemId="switch-install", scope="item")
+    state = app_env["client"].get("/api/task-state").json()
+    assert state["source"] == "data/tasks.db"
+    assert [project["id"] for project in state["projects"]] == ["switch-replacement"]
+    assert state["projects"][0]["items"][0]["type"] == "open"
+    assert state["current"]["item"]["id"] == "switch-install"
+    assert state["validation"] == []
+
+
+def test_context_reports_missing_item_after_store_change(app_env):
+    seed(app_env["store"])
+    app_env["set_context"](projectId="switch-replacement", itemId="gone", scope="item")
+    state = app_env["client"].get("/api/context?today=3").json()
+    assert [warning["code"] for warning in state["validation"]] == ["missing-item"]
+
+
+def test_markdown_endpoint_is_gone(app_env):
+    assert app_env["client"].get("/api/task-markdown").status_code == 404

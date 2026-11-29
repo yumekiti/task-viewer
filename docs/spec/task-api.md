@@ -1,6 +1,6 @@
 # Task API
 
-状態: 実装済み（正本への切り替えはまだ）。保存形式は [task-store.md](./task-store.md)。
+状態: 実装済み・運用中（2026-11-29 に正本へ切り替え）。保存形式は [task-store.md](./task-store.md)。
 
 Webビューと CLI（AI）が共通で使うHTTP API。正本のSQLite（`data/tasks.db`）を開くのは、このAPIを提供するサーバーだけである。
 
@@ -56,8 +56,8 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 
 ### 既存のエンドポイント
 
-- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: そのまま残す。切り替え後はDBから作る。ContextはDBとは別ファイルなので、`If-Match` は不要。
-- `GET /api/task-markdown`: 正本をSQLiteに切り替えるときに、Webビューの「Markdown」画面と一緒に廃止する。
+- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: タスクはDBから作る。`GET /api/context` は `?today=N` で今日候補の件数を指定できる。`POST /api/context` は `source`（既定 `task-viewer`）を受け取る。ContextはDBとは別ファイルなので、`If-Match` は不要。
+- `GET /api/task-markdown`: 廃止した（2026-11-29、正本の切り替えとWebビューの「Markdown」画面の廃止に合わせて）。
 
 ## Operations
 

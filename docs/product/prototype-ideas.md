@@ -4,7 +4,7 @@
 
 現在の管理方法は、タスク、予定、進捗メモ、リンク、調査メモが同じ場所に混ざっている。この柔軟さは残しつつ、追記先を迷わないことと、AIに「今日やること」を聞けることを重視する。
 
-現在の軸は、視認性が良い `.md` 管理を裏側に持つContext Viewer。Web UIはチャットを持たず、タスク関係の閲覧、検索、現在参照中のProject/Item選択に集中する。チャットやAI判断は、このディレクトリで開いた外部AI/CLIセッション側へ分離する。
+現在の軸は、SQLite（`data/tasks.db`）を正本にしたContext Viewer。Web UIはチャットを持たず、タスク関係の閲覧、検索、現在参照中のProject/Item選択に集中する。チャットやAI判断は、このディレクトリで開いた外部AI/CLIセッション側へ分離する。
 
 ## 案A: Context First
 
@@ -40,40 +40,38 @@
 
 ## 今回のプロトタイプ
 
-`task_viewer/static/index.html` には、Markdownを直接読みにくい問題を補うためのWebビューを置く。未完了タスクはWeb側で強調表示し、Markdownには余計な視認性マーカーを増やさない。
+`task_viewer/static/index.html` にWebビューを置く。未完了タスクはWeb側で強調表示する。
 
-このビューはTasksを第一画面にする。FastAPIがMarkdownを読み込み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m task_viewer.context --prompt` から同じ選択状態を読み、チャットや更新判断を担当する。
+このビューはTasks画面だけを持つ。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m task_viewer.context --prompt` から同じ選択状態を読み、`python3 -m task_viewer.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
 
-実装は `task_viewer/static/app.mjs` をES moduleとして読み込み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う。Markdown本文は `task_viewer/model.py` で解釈し、FastAPIの `/api/task-state` からUIへ渡す。
+実装は `task_viewer/static/app.mjs` をES moduleとして読み込み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う。タスクは `task_viewer/store.py` から読み、`task_viewer/model.py` でツリーにして、FastAPIの `/api/task-state` からUIへ渡す。
 
 サービスとして起動する場合は `compose.yaml` の `task-viewer` を使う。ローカルに直接HTTPサーバーや依存パッケージを入れない。
 
 ## UI/UX方針
 
-このプロジェクトのUIは、Markdownを直接読む負担を減らすための作業面として設計する。
+このプロジェクトのUIは、タスクの親子関係と現在のフォーカスを迷わず把握するための作業面として設計する。
 
 - Project/Itemを選ぶと、右側のフォーカスボタンで現在Contextを示し、`data/current-context.json`、`data/current-context.md`、`data/context-history.jsonl` が更新される。
-- レイアウトは1カラムを基本にし、上から近いもの、Tasks/Markdownの順に読む。Today Queue（UI表示名「近いもの」）は短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。
+- レイアウトは1カラムを基本にし、上から近いもの、Tasksの順に読む。Today Queue（UI表示名「近いもの」）は短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。
 - 初期表示は簡素に保つ。選択中Project/Itemは右側のフォーカスボタンだけで示し、mode、scope、path、copyなどの補助操作はWeb UIに常設しない。検索と絞り込みは常時表示し、タスク行はバッジや塗りを増やさず、短い状態ラベル、タイトル、親子関係の線だけで読める形を優先する。
-- タスク本文や関連情報のMarkdownリンクはクリック可能に保つ。Current Contextの選択は行全体クリックではなく、項目右側の小さなフォーカスボタンで行う。
-- Markdownタイトル先頭の日付から `due` を抽出している場合、UIでは日付を1回だけ表示する。状態ラベルや補助表示に日付を出す行では、タイトル側の先頭日付を削って重複を避ける。
-- Markdown内のリンクは、作業根拠、申請先、関連Slack/Jira/Wikiへの導線として扱い、UI簡素化や要約のために削除しない。表示を短くしたい場合も、元Markdownにはリンクを保持する。
+- タスクのタイトルや関連情報のリンクはクリック可能に保つ。Current Contextの選択は行全体クリックではなく、項目右側の小さなフォーカスボタンで行う。
+- タイトル先頭の日付と `due` が同じ場合、UIでは日付を1回だけ表示する。状態ラベルや補助表示に日付を出す行では、タイトル側の先頭日付を削って重複を避ける。
+- タイトル内のリンク（Markdownのリンク記法）は、作業根拠、申請先、関連Slack/Jira/Wikiへの導線として扱い、UI簡素化や要約のために削除しない。表示を短くしたい場合も、保存するタイトルにはリンクを保持する。
 - `Tasks` は主画面として、検索、絞り込み、Project単位の確認に使う。
-- `Markdown` は保存元を確認する読み取りページにする。
 - UI実装はTailwind CSS、Phosphor Icons、Noto Sans JPを標準とし、別のCSS/UI/icon/font体系を増やさない。CDNから読み込まず、`task_viewer/static/assets/` のローカル生成物を使う。
 - Web UIはチャット入力、回答ログ、更新提案を持たない。自然言語処理は外部AI/CLIセッション側の責務とする。
-- `python3 -m task_viewer.context` は現在Context、Task tree由来の選択対象、Today queue、検証警告をCLIセッションへ渡す。短いAI向け出力は `--prompt`、Markdownスナップショット更新は `--write-md`、親子関係の危険検知は `--validate` を使う。
+- `python3 -m task_viewer.context`（起動中のコンテナで `docker compose exec task-viewer ...`）は現在Context、Task tree由来の選択対象、Today queue、検証警告をCLIセッションへ渡す。短いAI向け出力は `--prompt`、Markdownスナップショット更新は `--write-md`、親子関係の危険検知は `--validate` を使う。
 - `Tasks` では Project > Actions > details / related notes / follow-ups > Project notes の親子関係を崩さない。未完了、完了、Project note を同じ重さのカードとして敷き詰めない。
-- Project直下にある `Note:` は Project notes としてまとめる。個別タスクの補足や完了メモはメタデータの `related_item` で親タスクに紐づけ、UIではそのタスク配下の情報として表示する。インデントは選択肢の一つであり、ツリー軸、余白、罫線、見出しの方が読みやすい場合はそちらを優先する。
+- Project直下のNote（`parent` が空のItem）は Project notes としてまとめる。個別タスクの補足や完了メモは `parent` で親タスクに紐づけ、UIではそのタスク配下の情報として表示する。インデントは選択肢の一つであり、ツリー軸、余白、罫線、見出しの方が読みやすい場合はそちらを優先する。
 - 未完了、完了、メモは色・アイコン・フィルタで分ける。
-- Markdown本文には視認性のための余計な記号を増やさず、見やすさはWeb UIで担保する。
 
 できること:
 
 - 今日候補を見る。
 - Project単位でEntryを見る。
 - Workspace、Project、状態、検索語で絞り込む。
-- Markdown Sourceを読み取り専用で確認する。
+- 中身をまとめて確認したいときは、CLIの `export` でJSONに書き出す（Web UIには元データの表示画面を置かない）。
 - 参照中のProject/Itemを選び、外部AIが読めるContextとして保存する。
 - 同じディレクトリで開いた外部AI/CLIセッションから現在Context、Task tree、Today queueを読む。
 
@@ -85,4 +83,4 @@
 2. Current Contextがある場合は、省略された入力の既定スコープとして扱う。
 3. 既存EntryやProject概要に含まれる語彙で候補を並べる。
 4. 確信度差が小さい、または全候補の確信度が低い場合は未確定として候補だけ返す。
-5. Markdownへの追記や書き換えはWeb UIでは実行せず、外部AI/編集プロセス側で明示的に扱う。
+5. 自然言語からの追記はWeb UIでは実行せず、外部AI/CLIセッションが `python3 -m task_viewer.tasks` で明示的に扱う。

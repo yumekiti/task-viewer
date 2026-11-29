@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import re
 
-from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi import FastAPI, Header, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -11,10 +11,11 @@ from .context_state import (
     append_context_history,
     read_context_file,
     read_context_state,
+    relative_path,
     write_context_file,
     write_context_markdown,
 )
-from .model import load_projects
+from .model import projects_from_export
 from .paths import (
     CONTEXT_FILE,
     CONTEXT_HISTORY_FILE,
@@ -22,7 +23,6 @@ from .paths import (
     DB_FILE,
     ROOT,
     STATIC_DIR,
-    TASK_FILE,
 )
 from .store import StoreError, TaskStore
 
@@ -91,6 +91,7 @@ class ContextPayload(BaseModel):
     mode: str = ""
     scope: str = ""
     refs: list[dict] | None = None
+    source: str = "task-viewer"
 
 
 @app.get("/")
@@ -98,23 +99,21 @@ def root() -> RedirectResponse:
     return RedirectResponse("/task-viewer/")
 
 
+def context_state(projects: list[dict], today_limit: int) -> dict:
+    return read_context_state(projects, CONTEXT_FILE, ROOT, source=relative_path(DB_FILE, ROOT), today_limit=today_limit)
+
+
 @app.get("/api/task-state")
 def get_task_state() -> dict:
-    state = read_context_state(TASK_FILE, CONTEXT_FILE, ROOT, today_limit=8)
-    state["projects"] = load_projects(TASK_FILE)
+    projects = projects_from_export(store.export())
+    state = context_state(projects, 8)
+    state["projects"] = projects
     return state
 
 
-@app.get("/api/task-markdown", response_class=PlainTextResponse)
-def get_task_markdown() -> PlainTextResponse:
-    if not TASK_FILE.is_file():
-        raise HTTPException(status_code=404, detail="Task Markdown file not found")
-    return PlainTextResponse(TASK_FILE.read_text(encoding="utf-8"), media_type="text/markdown; charset=utf-8")
-
-
 @app.get("/api/context")
-def get_context() -> dict:
-    return read_context_state(TASK_FILE, CONTEXT_FILE, ROOT, today_limit=8)
+def get_context(today: int = 8) -> dict:
+    return context_state(projects_from_export(store.export()), max(0, today))
 
 
 @app.post("/api/context")
@@ -126,7 +125,7 @@ def set_context(payload: ContextPayload) -> dict:
         "mode": payload.mode.strip() or previous_context["mode"],
         "scope": payload.scope.strip() or previous_context["scope"],
         "refs": payload.refs if payload.refs is not None else previous_context["refs"],
-        "source": "task-viewer",
+        "source": payload.source.strip() or "task-viewer",
     }
     current_context = write_context_file(CONTEXT_FILE, context)
     append_context_history(CONTEXT_HISTORY_FILE, previous_context, current_context)

@@ -17,7 +17,6 @@ def app_env(tmp_path, monkeypatch):
     store = TaskStore(tmp_path / "tasks.db", clock=lambda: TODAY, now=lambda: f"{TODAY}T10:00:00+09:00")
     context_file = tmp_path / "current-context.json"
     monkeypatch.setattr(api, "store", store)
-    monkeypatch.setattr(api, "TASK_FILE", SAMPLE_MARKDOWN)
     monkeypatch.setattr(api, "CONTEXT_FILE", context_file)
     monkeypatch.setattr(api, "CONTEXT_MARKDOWN_FILE", tmp_path / "current-context.md")
     monkeypatch.setattr(api, "CONTEXT_HISTORY_FILE", tmp_path / "context-history.jsonl")

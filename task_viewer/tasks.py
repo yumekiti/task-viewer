@@ -42,8 +42,11 @@ class ApiClient:
     def get_tasks(self) -> dict:
         return self._request("GET", "/api/tasks")
 
-    def get_context(self) -> dict:
-        return self._request("GET", "/api/context")
+    def get_context(self, today: int | None = None) -> dict:
+        return self._request("GET", "/api/context" + (f"?today={int(today)}" if today is not None else ""))
+
+    def set_context(self, context: dict) -> dict:
+        return self._request("POST", "/api/context", context)
 
     def post_import(self, snapshot: dict) -> dict:
         return self._request("POST", "/api/tasks/import", {"source": "import", "snapshot": snapshot})

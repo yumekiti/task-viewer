@@ -10,8 +10,8 @@
 
 ## spec: 振る舞いとデータ形式
 
-- [spec/markdown-task-format.md](./spec/markdown-task-format.md): MarkdownでタスクとAI向けメタ情報を両立する運用形式。
-- [spec/metadata-design.md](./spec/metadata-design.md): `.meta.md` に保持するライフサイクル情報と同期ルール。
+- [spec/markdown-task-format.md](./spec/markdown-task-format.md): 旧形式。Markdownでタスクとメタ情報を持つ形式（取り込みの入力形式としてのみ有効）。
+- [spec/metadata-design.md](./spec/metadata-design.md): 旧形式。`.meta.md` のライフサイクル情報（値の一覧はSQLiteのスキーマに引き継いだ）。
 - [spec/append-routing.md](./spec/append-routing.md): 曖昧な入力に対する追記先解決の方針。
 - [spec/data-directory.md](./spec/data-directory.md): `data/` に置くファイル、パス設定、サンプル、`tasks/` 廃止の記録。
 - [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONのエクスポート形式。

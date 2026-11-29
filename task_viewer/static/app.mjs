@@ -1,5 +1,4 @@
 let state = null;
-let activeView = "tasks";
 let filter = "open";
 let query = "";
 let workspace = "all";
@@ -9,37 +8,22 @@ const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
 
 const els = {
-  views: document.querySelectorAll(".view"),
-  navButtons: document.querySelectorAll(".nav-button"),
   filterButtons: document.querySelectorAll(".filter-button"),
   todayPanel: document.querySelector("#todayPanel"),
   searchInput: document.querySelector("#searchInput"),
   workspaceSelect: document.querySelector("#workspaceSelect"),
   projectSelect: document.querySelector("#projectSelect"),
   projectRoot: document.querySelector("#projectRoot"),
-  markdownSource: document.querySelector("#markdownSource"),
   sourceLabel: document.querySelector("#sourceLabel")
 };
 
 async function init() {
   restoreFilters();
   bindEvents();
-  setView(location.hash.replace("#", "") || "tasks");
   await loadState();
 }
 
 function bindEvents() {
-  els.navButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      setView(button.dataset.view);
-      history.replaceState(null, "", `#${button.dataset.view}`);
-    });
-  });
-
-  window.addEventListener("hashchange", () => {
-    setView(location.hash.replace("#", "") || "tasks");
-  });
-
   els.filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       filter = button.dataset.filter;
@@ -78,31 +62,15 @@ async function loadState() {
     normalizeRestoredFilters();
     populateWorkspaces();
     populateProjects();
-    await renderAll();
+    renderAll();
   } catch (error) {
     renderLoadError(error);
   }
 }
 
-async function renderAll() {
+function renderAll() {
   renderToday();
   renderTasks();
-  await renderMarkdown();
-}
-
-function setView(view) {
-  activeView = ["tasks", "markdown"].includes(view) ? view : "tasks";
-
-  els.views.forEach((node) => {
-    node.classList.toggle("hidden", node.id !== `${activeView}View`);
-  });
-
-  els.navButtons.forEach((button) => {
-    const active = button.dataset.view === activeView;
-    button.className = active
-      ? "nav-button border-b-2 border-action px-2 py-1 text-action"
-      : "nav-button border-b-2 border-transparent px-2 py-1 text-muted hover:text-action";
-  });
 }
 
 function populateWorkspaces() {
@@ -415,10 +383,6 @@ function shouldShow(project, item) {
     .includes(normalizedQuery);
 }
 
-async function renderMarkdown() {
-  const response = await fetch("/api/task-markdown", { cache: "no-store" });
-  els.markdownSource.textContent = response.ok ? await response.text() : "Markdown source could not be loaded.";
-}
 
 function contextMode() {
   return state.context?.mode || "focus";
