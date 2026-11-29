@@ -120,7 +120,33 @@ def read_context_state(projects: list[dict], context_file: Path, root: Path, *, 
         "today": [compact_item(row["project"], row["item"]) for row in today_queue(projects, today_limit)],
     }
     state["validation"] = validate_context_state(state)
+    state["addTarget"] = resolve_add_target(context, state["selections"])
     return state
+
+
+def resolve_add_target(context: dict, selections: list[dict]) -> dict:
+    """Where "add to the selected context" puts a new item (docs/spec/current-context.md).
+
+    The single place for this rule: the CLI (`--in-context`) and the viewer both use it.
+    Never guesses: no selection, several selections, or a missing target is refused.
+    """
+    if not selections:
+        return {"ok": False, "reason": "none", "message": "nothing is selected"}
+    if len(selections) > 1:
+        return {"ok": False, "reason": "ambiguous", "message": f"{len(selections)} items are selected; select exactly one"}
+    selection = selections[0]
+    if selection["missing"]:
+        return {"ok": False, "reason": "missing", "message": "the selected Project/Item no longer exists"}
+    project = selection["current"]["project"]
+    item = selection["current"].get("item")
+    as_child = bool(item) and context["scope"] in {"item", "item-subtree"}
+    return {
+        "ok": True,
+        "projectId": project["id"],
+        "parentId": item["id"] if as_child else None,
+        "projectTitle": project["title"],
+        "parentTitle": item["title"] if as_child else None,
+    }
 
 
 def build_selection(projects: list[dict], selection: dict) -> dict:

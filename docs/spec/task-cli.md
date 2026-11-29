@@ -66,7 +66,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 
 主目的（AIに今のフォーカスを伝える）に沿って、ユーザーが「これにメモ足して」のように対象を省略したとき、AIが選択中のContextをそのまま追加先にできるようにする。
 
-追加先の決め方は [current-context.md](./current-context.md) の「選択を前提にした追加」に従う（[append-routing.md](./append-routing.md) の親子関係の規則と同じ考え方）。要点:
+追加先は `GET /api/context` の `addTarget` を使い、CLI自身では計算しない。規則は [current-context.md](./current-context.md) の「選択を前提にした追加」に従う（[append-routing.md](./append-routing.md) の親子関係の規則と同じ考え方）。要点:
 
 - 選択がちょうど1件のときだけ、その場所に追加する。
 - 選択が0件、または2件以上なら、終了コード `1` で止める。2件以上のときは `error: ambiguous_context` と選択の一覧を返す。推測で追加しない。

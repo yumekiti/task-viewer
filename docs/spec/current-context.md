@@ -46,11 +46,38 @@ AIに「今どこにフォーカスしているか」を伝えるための選択
   - 完了したItemに未完了の子がある（`done-item-open-children`）
 - `data/context-history.jsonl` には、変更前後の選択一覧を1行ずつ追記する。
 
-## 選択を前提にした追加（`--in-context`）
+## 選択を前提にした追加
 
-ユーザーが「これにメモ足して」のように対象を省略したとき、AIは `python3 -m task_viewer.tasks add ... --in-context` で選択中の場所に追加する。追加先は推測しない。
+選択中の場所に新しいItemを追加する。AIはCLIの `python3 -m task_viewer.tasks add ... --in-context`、人はWebビューの「ここに追加」を使う。追加先は推測しない。
+
+### 追加先の規則
+
+この規則はサーバーの `task_viewer/context_state.py`（`resolve_add_target`）だけに実装し、`GET /api/context` と `GET /api/task-state` の `addTarget` として返す。CLIとWebビューは自分で計算せず、`addTarget` を使う。
 
 - 選択が1件で、Itemを選んでいて `scope` が `item` / `item-subtree`: そのItemの子。
 - 選択が1件で、Projectを選んでいるか `scope` が `project`: そのProjectの直下。
-- 選択が0件: 失敗する（終了コード1）。
-- 選択が2件以上: 失敗する（終了コード1、`error: ambiguous_context`、選択の一覧を返す）。AIはユーザーにどれか確認するか、`--project` / `--parent` で指定する。
+- 選択が0件: 追加できない（`reason: none`）。
+- 選択が2件以上: 追加できない（`reason: ambiguous`）。
+- 選んだProject / Itemが存在しない: 追加できない（`reason: missing`）。
+
+```json
+{ "ok": true, "projectId": "monitoring", "parentId": "monitoring-alerts", "projectTitle": "Monitoring dashboard", "parentTitle": "Tune alert thresholds" }
+{ "ok": false, "reason": "ambiguous", "message": "2 items are selected; select exactly one" }
+```
+
+### CLI（AI）
+
+- 追加できないときは終了コード1で止まる。2件以上のときは `error: ambiguous_context` と選択の一覧を返す。
+- AIはユーザーにどれか確認するか、`--project` / `--parent` で指定する。
+
+### Webビュー（人）
+
+- 選択がちょうど1件のときだけ、ヘッダーに「ここに追加」が出る。2件以上のときは「追加するには1件だけ選ぶ」と出す。
+- 押すとヘッダーの下にフォームが開く。
+  - 「追加先: <Project> > <Item>」（Project直下なら「（Project直下）」）を必ず表示する。
+  - 入力欄はタイトル、種類（タスク / メモ）、期限（任意、タスクのときだけ）。自然文を解釈する入力欄ではない。
+- 追加すると、ヘッダーに結果と「元に戻す」（追加したItemの削除）を出す。
+  - フォームは開いたまま、タイトルを空にしてカーソルを戻す。続けて追加できるようにするためである。
+  - 追加したItemは、絞り込みを変えるまで表示したままにする。
+- 他の場所で先に更新されていた場合は上書きせず、最新の内容を読み込んでから、追加先を確かめてもう一度押すよう伝える。入力したタイトルは消さない。
+- Escキーか「閉じる」でフォームを閉じる。

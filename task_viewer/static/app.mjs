@@ -5,6 +5,8 @@ let workspace = "all";
 let projectFilter = "all";
 // Items toggled in this view stay visible until the filters change, so rows do not shift under the cursor.
 const recentlyToggled = new Set();
+// Whether the "add to the selected context" form is open.
+let addFormOpen = false;
 
 const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
@@ -18,7 +20,8 @@ const els = {
   projectRoot: document.querySelector("#projectRoot"),
   sourceLabel: document.querySelector("#sourceLabel"),
   selectionSummary: document.querySelector("#selectionSummary"),
-  statusMessage: document.querySelector("#statusMessage")
+  statusMessage: document.querySelector("#statusMessage"),
+  addForm: document.querySelector("#addForm")
 };
 
 async function init() {
@@ -76,6 +79,7 @@ function renderAll() {
   renderToday();
   renderTasks();
   renderSelectionSummary();
+  renderAddForm();
 }
 
 function populateWorkspaces() {
@@ -356,6 +360,7 @@ async function saveSelections(next) {
   state.validation = contextState.validation;
   state.summary = contextState.summary;
   state.today = contextState.today;
+  state.addTarget = contextState.addTarget;
   renderAll();
 }
 
@@ -366,11 +371,159 @@ function renderSelectionSummary() {
     return;
   }
   const limitNote = count >= MAX_SELECTIONS ? `<span>（上限${MAX_SELECTIONS}件）</span>` : "";
+  const addControl = state.addTarget?.ok
+    ? `<button id="openAddForm" class="inline-flex items-center gap-1 font-bold text-action underline transition-colors hover:text-ink" type="button" aria-expanded="${addFormOpen}" aria-controls="addForm"><i class="ph ph-plus" aria-hidden="true"></i>ここに追加</button>`
+    : count > 1
+      ? `<span>追加するには1件だけ選ぶ</span>`
+      : "";
   els.selectionSummary.innerHTML = `
     <span class="font-bold text-action">AIに伝える: ${count}件</span>${limitNote}
     <button id="clearSelections" class="font-bold text-muted underline transition-colors hover:text-action" type="button">すべて解除</button>
+    ${addControl}
   `;
   document.querySelector("#clearSelections").addEventListener("click", () => saveSelections([]));
+  document.querySelector("#openAddForm")?.addEventListener("click", () => {
+    addFormOpen = !addFormOpen;
+    renderSelectionSummary();
+    renderAddForm();
+    if (addFormOpen) document.querySelector("#addTitle")?.focus();
+  });
+}
+
+// "Add to the selected context": the target comes from the server (state.addTarget),
+// the same rule the CLI uses for --in-context (docs/spec/current-context.md).
+
+function addTargetLabel(target) {
+  return target.parentId ? `${target.projectTitle} > ${plainText(target.parentTitle)}` : `${target.projectTitle}（Project直下）`;
+}
+
+function renderAddForm() {
+  const target = state.addTarget;
+  if (!addFormOpen || !target?.ok) {
+    addFormOpen = addFormOpen && Boolean(target?.ok);
+    els.addForm.hidden = true;
+    els.addForm.innerHTML = "";
+    delete els.addForm.dataset.targetKey;
+    return;
+  }
+  const targetKey = `${target.projectId}/${target.parentId || ""}`;
+  els.addForm.hidden = false;
+  if (els.addForm.dataset.targetKey === targetKey) return; // keep what the user is typing
+  els.addForm.dataset.targetKey = targetKey;
+  const fieldClass = "h-9 border-b border-line bg-white px-1 text-sm font-normal text-ink outline-none transition-colors focus:border-action";
+  els.addForm.innerHTML = `
+    <form id="addItemForm" class="grid gap-2 border-b border-line py-3" aria-label="選択中の場所に追加">
+      <p class="text-xs text-muted">追加先: <span class="font-bold text-ink">${escapeHtml(addTargetLabel(target))}</span></p>
+      <div class="grid gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_10rem_auto] sm:items-end">
+        <label class="grid gap-1 text-xs font-bold text-muted">タイトル
+          <input id="addTitle" name="title" class="${fieldClass}" autocomplete="off" maxlength="500" required>
+        </label>
+        <label class="grid gap-1 text-xs font-bold text-muted">種類
+          <select id="addKind" name="kind" class="${fieldClass}">
+            <option value="task">タスク</option>
+            <option value="note">メモ</option>
+          </select>
+        </label>
+        <label class="grid gap-1 text-xs font-bold text-muted">期限（任意）
+          <input id="addDue" name="due" type="date" class="${fieldClass} disabled:opacity-50">
+        </label>
+        <div class="flex gap-2">
+          <button id="addSubmit" class="h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50" type="submit">追加</button>
+          <button id="closeAddForm" class="h-9 rounded-md px-2 text-sm font-bold text-muted transition-colors hover:text-action" type="button">閉じる</button>
+        </div>
+      </div>
+      <p id="addError" class="text-xs font-bold text-warn" role="alert"></p>
+    </form>
+  `;
+  const form = document.querySelector("#addItemForm");
+  form.addEventListener("submit", submitAddForm);
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeAddForm();
+  });
+  document.querySelector("#closeAddForm").addEventListener("click", closeAddForm);
+  document.querySelector("#addKind").addEventListener("change", (event) => {
+    document.querySelector("#addDue").disabled = event.target.value !== "task";
+  });
+}
+
+function closeAddForm() {
+  addFormOpen = false;
+  renderAddForm();
+  renderSelectionSummary();
+  document.querySelector("#openAddForm")?.focus();
+}
+
+async function submitAddForm(event) {
+  event.preventDefault();
+  const target = state.addTarget;
+  const titleInput = document.querySelector("#addTitle");
+  const kind = document.querySelector("#addKind").value;
+  const dueInput = document.querySelector("#addDue");
+  const submit = document.querySelector("#addSubmit");
+  const errorBox = document.querySelector("#addError");
+  const title = titleInput.value.trim();
+  errorBox.textContent = "";
+  if (!target?.ok) return;
+  if (!title) {
+    errorBox.textContent = "タイトルを入力してください。";
+    titleInput.focus();
+    return;
+  }
+  const operation = { op: "add_item", project: target.projectId, title, kind };
+  if (target.parentId) operation.parent = target.parentId;
+  if (kind === "task" && dueInput.value) operation.due = dueInput.value;
+
+  submit.disabled = true;
+  let response;
+  try {
+    response = await postOperations([operation]);
+  } catch (error) {
+    errorBox.textContent = "サーバーに接続できませんでした。";
+    submit.disabled = false;
+    return;
+  }
+  if (response.status === 412) {
+    await loadState();
+    const box = document.querySelector("#addError");
+    if (box) box.textContent = "ほかの場所で更新されていたため、最新の内容を読み込みました。追加先を確かめて、もう一度「追加」を押してください。";
+    document.querySelector("#addSubmit")?.removeAttribute("disabled");
+    return;
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    errorBox.textContent = `追加できませんでした: ${body.message || response.status}`;
+    submit.disabled = false;
+    return;
+  }
+  const createdId = body.created?.[0];
+  if (createdId) recentlyToggled.add(createdId);
+  titleInput.value = "";
+  dueInput.value = "";
+  submit.disabled = false;
+  const where = addTargetLabel(target);
+  await loadState();
+  showStatus(`「${title}」を ${where} に追加しました。`, "ok", createdId ? () => removeAddedItem(createdId, title) : null);
+  document.querySelector("#addTitle")?.focus();
+}
+
+async function removeAddedItem(itemId, title) {
+  const response = await postOperations([{ op: "delete_item", id: itemId }]).catch(() => null);
+  if (!response || !response.ok) {
+    if (response?.status === 412) await loadState();
+    showStatus(`「${title}」の追加を取り消せませんでした。画面を確かめて、もう一度操作してください。`, "warn");
+    return;
+  }
+  recentlyToggled.delete(itemId);
+  await loadState();
+  showStatus(`「${title}」の追加を取り消しました。`, "ok");
+}
+
+function postOperations(operations) {
+  return fetch("/api/tasks/operations", {
+    method: "POST",
+    headers: { "content-type": "application/json", "If-Match": `"rev-${state.revision}"` },
+    body: JSON.stringify({ source: "web", operations })
+  });
 }
 
 function plainText(value) {
@@ -409,11 +562,7 @@ async function toggleCompletion(itemId, done, title) {
   recentlyToggled.add(itemId);
   let response;
   try {
-    response = await fetch("/api/tasks/operations", {
-      method: "POST",
-      headers: { "content-type": "application/json", "If-Match": `"rev-${state.revision}"` },
-      body: JSON.stringify({ source: "web", operations: [operation] })
-    });
+    response = await postOperations([operation]);
   } catch (error) {
     showStatus("サーバーに接続できませんでした。", "warn");
     renderTasks();

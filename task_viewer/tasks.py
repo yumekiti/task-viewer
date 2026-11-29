@@ -183,22 +183,20 @@ def tag_list(value: str) -> list[str]:
 
 def resolve_in_context(client: ApiClient) -> tuple[str, str | None]:
     """Where --in-context adds: docs/spec/task-cli.md (same rule as append-routing)."""
-    context = (client.get_context() or {}).get("context") or {}
-    selections = context.get("selections") or []
-    if not selections:
-        raise CliError(EXIT_VALIDATION, "nothing is selected in the viewer; pass --project (and --parent) instead")
-    if len(selections) > 1:
+    state = client.get_context() or {}
+    target = state.get("addTarget") or {}
+    if target.get("ok"):
+        return target["projectId"], target.get("parentId")
+    selections = (state.get("context") or {}).get("selections") or []
+    if target.get("reason") == "ambiguous":
         listed = ", ".join(f"{entry.get('projectId')}/{entry.get('itemId') or '-'}" for entry in selections)
         raise CliError(
             EXIT_VALIDATION,
             f"{len(selections)} items are selected ({listed}); pass --project (and --parent) to choose one",
             {"error": "ambiguous_context", "message": "several items are selected", "selections": selections},
         )
-    project_id = selections[0].get("projectId") or ""
-    item_id = selections[0].get("itemId") or ""
-    if item_id and context.get("scope") in {"item", "item-subtree"}:
-        return project_id, item_id
-    return project_id, None
+    message = target.get("message") or "nothing is selected"
+    raise CliError(EXIT_VALIDATION, f"{message} in the viewer; pass --project (and --parent) instead", {"error": "no_context", "message": message})
 
 
 def build_operation(args: argparse.Namespace, client: ApiClient) -> dict:

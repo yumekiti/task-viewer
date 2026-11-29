@@ -39,7 +39,7 @@
 
 Web UIは「Task Context Viewer」として、タスクを読む、探す、未完了を把握する、現在参照中のProject/Itemを選ぶところを担当する。チャット、自然言語分類、追記判断、更新提案はWeb UIの管轄外に置き、同じディレクトリで開いた外部AI/CLIセッションが現在Contextとタスク関係を読む。
 
-タスクの正本はSQLite（`data/tasks.db`）で、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。AIはCLI経由で読み書きする。Webビューでは、左側の状態ラベルを押してタスクを完了・再開できる。選択中のContextへの追加は次の段階で入れる。
+タスクの正本はSQLite（`data/tasks.db`）で、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。AIはCLI経由で読み書きする。Webビューでは、左側の状態ラベルを押してタスクを完了・再開でき、選択中の場所（1件選んでいるとき）に「ここに追加」でタスクやメモを追加できる。
 
 ## 想定する情報構造
 

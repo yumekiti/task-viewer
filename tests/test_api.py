@@ -151,3 +151,30 @@ def test_viewer_complete_and_reopen_round_trip(app_env):
     assert reopened.status_code == 200
     item = app_env["store"].export()["items"][0]
     assert item["status"] == "open" and item["completed"] is None and item["source"] == "test"
+
+
+def test_add_target_follows_the_single_selection(app_env):
+    seed(app_env["store"])
+    client = app_env["client"]
+    app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": "switch-install"}], scope="item-subtree")
+    target = client.get("/api/context").json()["addTarget"]
+    assert target == {
+        "ok": True,
+        "projectId": "switch-replacement",
+        "parentId": "switch-install",
+        "projectTitle": "Switch replacement",
+        "parentTitle": "Install switches",
+    }
+    app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": "switch-install"}], scope="project")
+    assert client.get("/api/context").json()["addTarget"]["parentId"] is None
+
+
+def test_add_target_refuses_instead_of_guessing(app_env):
+    seed(app_env["store"])
+    client = app_env["client"]
+    app_env["set_context"](selections=[])
+    assert client.get("/api/context").json()["addTarget"]["reason"] == "none"
+    app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": ""}, {"projectId": "switch-replacement", "itemId": "switch-install"}])
+    assert client.get("/api/task-state").json()["addTarget"]["reason"] == "ambiguous"
+    app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": "gone"}])
+    assert client.get("/api/context").json()["addTarget"]["reason"] == "missing"
