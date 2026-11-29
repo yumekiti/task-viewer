@@ -15,7 +15,7 @@
   - 親子関係が崩れて、AIが文脈を取り違える
 - タスク管理機能（一覧、追加、更新、完了）は、フォーカスを伝えるための土台として持つ。タスク管理だけが充実してフォーカスが伝わらない状態は目指さない。
 - AIとの対話はWeb UIの外（AI/CLIセッション）で行う。Web UIにはチャットや自然言語での更新提案を持たせない。
-- タスクデータは、WebビューとAIの両方で管理する。保存形式はSQLiteへ移し、JSONは書き出し用にする方針（[storage-direction.md](./storage-direction.md)）。
+- タスクデータは、WebビューとAIの両方で管理する。保存形式はSQLiteへ移す方針で、JSONは必要なときにエクスポートできるだけにする（[storage-direction.md](./storage-direction.md)）。
 
 ## 背景
 
@@ -39,7 +39,7 @@
 
 現在の実装では、Web UIは「Task Context Viewer」として、Markdownを読む、探す、未完了を把握する、現在参照中のProject/Itemを選ぶところまでを担当している。チャット、自然言語分類、追記判断、更新提案はWeb UIの管轄外に置き、同じディレクトリで開いた外部AI/CLIセッションが現在Contextとタスク関係を読む。
 
-今後は、保存形式をSQLiteへ移し（JSONは書き出し用）、Webビューでもタスクの追加・更新をできるようにして、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。切り替えるまでは、Markdownが正本でWeb UIは読み取り中心という現在の役割分担で運用する。
+今後は、保存形式をSQLiteへ移し、Webビューでもタスクの追加・更新をできるようにして、WebビューとAIの両方でデータを管理する（[storage-direction.md](./storage-direction.md)）。切り替えるまでは、Markdownが正本でWeb UIは読み取り中心という現在の役割分担で運用する。
 
 ## 想定する情報構造
 

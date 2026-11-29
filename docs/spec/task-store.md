@@ -2,7 +2,7 @@
 
 状態: 設計案（レビュー待ち）。実装・切り替えはまだ。切り替えるまでの現行仕様は [data-directory.md](./data-directory.md) と [markdown-task-format.md](./markdown-task-format.md)。方針の経緯は [../product/storage-direction.md](../product/storage-direction.md)。
 
-タスクの正本をSQLiteで持ち、読みやすいJSONを書き出す。DBを開くのは起動中のサーバーだけで、WebビューもCLI（AI）もサーバーのAPIを通して読み書きする（API: [task-api.md](./task-api.md)、CLI: [task-cli.md](./task-cli.md)）。
+タスクの正本をSQLiteで持つ。必要なときはJSONでエクスポートできる（JSONは普段の運用では使わない）。DBを開くのは起動中のサーバーだけで、WebビューもCLI（AI）もサーバーのAPIを通して読み書きする（API: [task-api.md](./task-api.md)、CLI: [task-cli.md](./task-cli.md)）。
 
 ## Files
 
@@ -11,7 +11,6 @@
 | ファイル | 役割 |
 | --- | --- |
 | `data/tasks.db` | タスクの正本（SQLite）。Workspace、Project、Item、変更履歴。 |
-| `data/tasks.json` | 書き出し（エクスポート）。更新が成功するたびにサーバーが書き直す。人間やAIが中身を確認するため、およびバックアップ用。**編集しても正本には反映されない。** |
 | `data/current-context.json` | 選択中のContext。今と同じ。 |
 | `data/current-context.md` | Contextスナップショット。今と同じ。 |
 | `data/context-history.jsonl` | Context選択の履歴。今と同じ。 |
@@ -26,7 +25,7 @@ Contextをデータベースに入れないのは、Context選択は頻繁に変
 - `PRAGMA foreign_keys = ON` を接続のたびに設定する。
 - サーバー内では書き込みを1つずつ処理する（スレッドロック）。
 
-確認が必要なリスク: 上の設定でも、Windowsホストと共有したフォルダでSQLiteが正しく動くかは、実装時に実環境で確認する。問題が出た場合は、DBをDockerの名前付きボリューム（Linux側のファイルシステム）に置き、`data/tasks.json` の書き出しだけをホストと共有したフォルダに置く構成に切り替える。
+確認が必要なリスク: 上の設定でも、Windowsホストと共有したフォルダでSQLiteが正しく動くかは、実装時に実環境で確認する。問題が出た場合は、DBをDockerの名前付きボリューム（Linux側のファイルシステム）に置く構成に切り替える。その場合、ホストからDBファイルは直接見えなくなるので、中身の確認やバックアップはCLIの `export` で行う。
 
 ## Schema
 
@@ -135,13 +134,15 @@ CREATE TABLE history (
 5. `meta.revision` を1増やし、`meta.updated_at` を更新する。
 6. `history` に1行追加する。
 7. `COMMIT` する。
-8. `data/tasks.json` を書き出す。
-
-書き出しは、同じディレクトリの一時ファイルに書いてから `os.replace` で置き換える。失敗しても正本（DB）の更新は取り消さず、警告を記録して、次の更新や `export` で書き直す。
 
 ## JSON export
 
-`data/tasks.json` と、CLIの `export` / APIの `GET /api/tasks` は同じ形式で出す。
+必要なときだけ、タスク全体をJSONで書き出せる。更新のたびに自動で書き出すことはしない。
+
+- CLI: `export [--output PATH]`（[task-cli.md](./task-cli.md)）。省略時は標準出力。
+- API: `GET /api/tasks`（[task-api.md](./task-api.md)）。CLIの `export` もこれを使う。
+
+形式:
 
 ```json
 {
@@ -176,8 +177,9 @@ CREATE TABLE history (
 ## Reading
 
 - WebビューとCLIはAPIから読む。
-- AIや人間が確認のために `data/tasks.json` を直接読むことは妨げない。直接読む場合、内容は最後に書き出した時点のもので、`revision` で新しさを確認できる。
-- `data/tasks.db` と `data/tasks.json` を直接書き換えてはいけない。
+- AIはDBを直接開かない。中身をまとめて確認したいときはCLIの `export` を使う。
+- `data/tasks.db` を直接書き換えてはいけない。
+- 書き出したJSONを編集しても、正本には反映されない。
 
 ## Migration from Markdown
 

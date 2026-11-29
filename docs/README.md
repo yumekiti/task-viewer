@@ -6,7 +6,7 @@
 
 - [product/concept.md](./product/concept.md): 文脈ごとに蓄積できる行動・知識管理の全体構想。
 - [product/prototype-ideas.md](./product/prototype-ideas.md): 試作案と現在のプロトタイプで試していること。
-- [product/storage-direction.md](./product/storage-direction.md): Markdownから、WebビューとAIで管理するSQLiteへ移す方針（JSONは書き出し）と設計の前提。
+- [product/storage-direction.md](./product/storage-direction.md): Markdownから、WebビューとAIで管理するSQLiteへ移す方針と設計の前提。
 
 ## spec: 振る舞いとデータ形式
 
@@ -14,7 +14,7 @@
 - [spec/metadata-design.md](./spec/metadata-design.md): `.meta.md` に保持するライフサイクル情報と同期ルール。
 - [spec/append-routing.md](./spec/append-routing.md): 曖昧な入力に対する追記先解決の方針。
 - [spec/data-directory.md](./spec/data-directory.md): `data/` に置くファイル、パス設定、サンプル、`tasks/` 廃止の記録。
-- [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONの書き出し形式（設計案）。
+- [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONのエクスポート形式（設計案）。
 - [spec/task-api.md](./spec/task-api.md): WebビューとCLIが共通で使う更新API（設計案）。
 - [spec/task-cli.md](./spec/task-cli.md): AIがタスクを読み書きするCLI（設計案）。
 

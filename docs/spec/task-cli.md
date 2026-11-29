@@ -42,7 +42,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 | `list [--project ID] [--status open\|done\|all] [--kind KIND]` | Itemの一覧。 |
 | `show <id>` | 1件の詳細。親、子、所属Projectも返す。 |
 | `projects` | Projectの一覧。 |
-| `export [--output PATH]` | タスク全体をJSONで書き出す（形式は [task-store.md](./task-store.md) の「JSON export」）。省略時は標準出力。`data/tasks.json` は更新のたびに自動で書き出されるので、別の場所に保存したいときに使う。 |
+| `export [--output PATH]` | タスク全体をJSONで書き出す（形式は [task-store.md](./task-store.md) の「JSON export」）。省略時は標準出力。自動では書き出さないので、中身をまとめて確認したいときやバックアップしたいときに使う。 |
 
 ### 書き込み
 
