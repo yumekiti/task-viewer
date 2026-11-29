@@ -152,3 +152,14 @@ def test_update_and_delete_project_from_cli(app_env, capsys):
     run(app_env, capsys, "add-project", "Spare", "--workspace", "infra")
     code, _ = run(app_env, capsys, "delete-project", "spare", "--json")
     assert code == 0 and [p["id"] for p in app_env["store"].export()["projects"]] == ["switch-replacement"]
+
+
+def test_history_command_summarizes_operations(app_env, capsys):
+    seed(app_env["store"])
+    run(app_env, capsys, "done", "switch-install")
+    run(app_env, capsys, "add", "Order cables", "--project", "switch-replacement")
+    code, out = run(app_env, capsys, "history", "--limit", "2")
+    lines = out.strip().splitlines()
+    assert code == 0 and len(lines) == 2
+    assert "cli  add_item switch-replacement title=Order cables" in lines[0]
+    assert "cli  complete_item switch-install" in lines[1]

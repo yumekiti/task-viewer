@@ -71,6 +71,12 @@ def post_task_import(payload: SnapshotPayload) -> JSONResponse:
     return JSONResponse(result, headers={"ETag": etag(result["revision"])})
 
 
+@app.get("/api/tasks/history")
+def get_task_history(limit: int = 20) -> dict:
+    """Recent task changes, newest first (docs/spec/task-api.md)."""
+    return {"revision": store.revision(), "entries": store.history(limit)}
+
+
 @app.get("/api/revision")
 def get_revision() -> dict:
     """Cheap change check for the viewer: polled to pick up edits made elsewhere (AI/CLI, other tabs)."""

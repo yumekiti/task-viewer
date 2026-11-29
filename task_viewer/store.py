@@ -233,6 +233,18 @@ class TaskStore:
         with self._lock:
             return self._export(self._connection())
 
+    def history(self, limit: int = 20) -> list[dict]:
+        """Most recent changes first: who (source) changed what (operations) and when."""
+        limit = max(1, min(int(limit), 200))
+        with self._lock:
+            rows = self._connection().execute(
+                "SELECT revision, changed_at, source, operations FROM history ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [
+            {"revision": row["revision"], "changedAt": row["changed_at"], "source": row["source"], "operations": json.loads(row["operations"])}
+            for row in rows
+        ]
+
     def is_empty(self) -> bool:
         with self._lock:
             conn = self._connection()

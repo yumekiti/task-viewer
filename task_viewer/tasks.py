@@ -42,6 +42,9 @@ class ApiClient:
     def get_tasks(self) -> dict:
         return self._request("GET", "/api/tasks")
 
+    def get_history(self, limit: int = 20) -> dict:
+        return self._request("GET", f"/api/tasks/history?limit={int(limit)}")
+
     def get_context(self, today: int | None = None) -> dict:
         return self._request("GET", "/api/context" + (f"?today={int(today)}" if today is not None else ""))
 
@@ -112,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("export", parents=[common], help="export all tasks as JSON")
     p.add_argument("--output", help="file path (inside the container); default is stdout")
+
+    p = sub.add_parser("history", parents=[common], help="show recent changes (newest first)")
+    p.add_argument("--limit", type=int, default=20)
 
     p = sub.add_parser("add", parents=[common, write], help="add an item")
     p.add_argument("title")
@@ -316,6 +322,14 @@ def run_read(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
     items = data["items"]
     projects = {project["id"]: project for project in data["projects"]}
 
+    if args.command == "history":
+        history = client.get_history(args.limit)
+        lines = [
+            f"rev {entry['revision']}  {entry['changedAt']}  {entry['source']}  " + "; ".join(describe_operation(op) for op in entry["operations"])
+            for entry in history["entries"]
+        ]
+        return history, "\n".join(lines) or "(no changes yet)"
+
     if args.command == "export":
         if args.output:
             Path(args.output).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -351,6 +365,19 @@ def run_read(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
     ]
     text = "\n".join(format_item(item) for item in selected)
     return {"revision": revision, "items": selected}, text or "(no items)"
+
+
+def describe_operation(op: dict) -> str:
+    """Short human summary of one history operation, e.g. "complete_item monitoring-alerts"."""
+    name = op.get("op", "?")
+    target = op.get("id") or op.get("project") or ""
+    if name == "add_item":
+        details = [f"title={op.get('title', '')}"] + ([f"parent={op['parent']}"] if op.get("parent") else [])
+    elif name == "load_snapshot":
+        details = [f"projects={op.get('projects')}", f"items={op.get('items')}"]
+    else:
+        details = [f"{key}={op[key]}" for key in ("status", "title", "due", "parent") if key in op]
+    return " ".join(part for part in [name, target, *details] if part)
 
 
 def is_open(item: dict) -> bool:
@@ -394,7 +421,7 @@ def run_write(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
     return result, "; ".join(parts)
 
 
-READ_COMMANDS = {"list", "show", "projects", "export"}
+READ_COMMANDS = {"list", "show", "projects", "export", "history"}
 
 
 def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:

@@ -231,3 +231,13 @@ def test_tree_projects_carry_status_and_period(app_env):
     app_env["store"].apply([{"op": "update_project", "id": "switch-replacement", "status": "closed", "period": "2026h2"}], base_revision=1, source="test")
     project = app_env["client"].get("/api/task-state").json()["projects"][0]
     assert project["status"] == "closed" and project["period"] == "2026h2"
+
+
+def test_history_lists_changes_newest_first(app_env):
+    seed(app_env["store"])
+    app_env["store"].apply([{"op": "complete_item", "id": "switch-install"}], base_revision=1, source="cli")
+    history = app_env["client"].get("/api/tasks/history?limit=5").json()
+    assert history["revision"] == 2
+    assert [(entry["revision"], entry["source"]) for entry in history["entries"]] == [(2, "cli"), (1, "test")]
+    assert history["entries"][0]["operations"] == [{"op": "complete_item", "id": "switch-install"}]
+    assert len(app_env["client"].get("/api/tasks/history?limit=1").json()["entries"]) == 1

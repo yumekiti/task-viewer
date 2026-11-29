@@ -24,6 +24,14 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 { "source": "import", "snapshot": { "workspaces": [], "projects": [], "items": [] } }
 ```
 
+### `GET /api/tasks/history`
+
+最近の変更を新しい順に返す。`?limit=N`（既定20、最大200）。WebビューとAIの両方が書き換えるので、誰が（`source`: `web` / `cli` / `import`）いつ何を変えたかを確かめるために使う。
+
+```json
+{ "revision": 3, "entries": [{ "revision": 3, "changedAt": "2026-11-29T23:30:05+09:00", "source": "web", "operations": [{ "op": "complete_item", "id": "switch-install" }] }] }
+```
+
 ### `GET /api/revision`
 
 変更の有無だけを軽く確かめるためのAPI。`{ "revision": <タスクの版番号>, "contextUpdatedAt": "<Contextの最終更新日時>" }` を返す。Webビューはこれを定期的に呼び、AI / CLI や別のタブでの変更を拾う（[../policies/ui-priority.md](../policies/ui-priority.md)）。
