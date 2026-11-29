@@ -216,3 +216,12 @@ def test_doing_is_an_open_action_status(store):
     store.apply([{"op": "update_item", "id": "install", "status": "doing"}], base_revision=1, source="test")
     item = items_by_id(store)["install"]
     assert item["status"] == "doing" and item["completed"] is None
+
+
+def test_board_style_status_moves_keep_completion_consistent(store):
+    seed(store)
+    store.apply([{"op": "update_item", "id": "install", "status": "done"}], base_revision=1, source="web")
+    assert items_by_id(store)["install"]["completed"] == TODAY
+    store.apply([{"op": "update_item", "id": "install", "status": "verify"}], base_revision=2, source="web")
+    item = items_by_id(store)["install"]
+    assert item["status"] == "verify" and item["completed"] is None

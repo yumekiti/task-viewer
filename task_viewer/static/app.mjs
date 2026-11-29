@@ -756,15 +756,82 @@ function renderBoard() {
   });
 
   els.boardRoot.innerHTML = `
+    <p class="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動先」で別の列に移せます。</p>
     <div class="grid snap-x auto-cols-[minmax(11rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
       ${columns.map(renderBoardColumn).join("")}
     </div>
   `;
   bindSelectBoxes();
+  bindBoardMoves();
   document.querySelector("#toggleDoneCards")?.addEventListener("click", () => {
     showAllDone = !showAllDone;
     renderBoard();
   });
+}
+
+function bindBoardMoves() {
+  document.querySelectorAll(".board-move").forEach((select) => {
+    select.addEventListener("change", () => {
+      const column = BOARD_COLUMNS.find((entry) => entry.id === select.value);
+      if (column) moveItem(select.dataset.itemId, select.dataset.status, column.statuses[0], select.dataset.title, column.label);
+    });
+  });
+  document.querySelectorAll(".board-card").forEach((card) => {
+    card.addEventListener("dragstart", (event) => {
+      event.dataTransfer.setData("text/plain", card.dataset.itemId);
+      event.dataTransfer.effectAllowed = "move";
+      card.classList.add("opacity-50");
+    });
+    card.addEventListener("dragend", () => card.classList.remove("opacity-50"));
+  });
+  document.querySelectorAll(".board-column").forEach((column) => {
+    column.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      column.classList.add("ring-2", "ring-action");
+    });
+    column.addEventListener("dragleave", (event) => {
+      if (!column.contains(event.relatedTarget)) column.classList.remove("ring-2", "ring-action");
+    });
+    column.addEventListener("drop", (event) => {
+      event.preventDefault();
+      column.classList.remove("ring-2", "ring-action");
+      const card = document.querySelector(`.board-card[data-item-id="${CSS.escape(event.dataTransfer.getData("text/plain"))}"]`);
+      const target = BOARD_COLUMNS.find((entry) => entry.id === column.dataset.column);
+      if (card && target) moveItem(card.dataset.itemId, card.dataset.status, target.statuses[0], card.dataset.title, target.label);
+    });
+  });
+}
+
+// Moving a card changes its status. The store applies the same rules as anywhere else
+// (completed date when entering done, cleared when leaving it).
+async function moveItem(itemId, fromStatus, toStatus, title, label) {
+  const sameColumn = BOARD_COLUMNS.some((column) => column.statuses.includes(fromStatus) && column.statuses.includes(toStatus));
+  if (fromStatus === toStatus || sameColumn) {
+    renderBoard();
+    return;
+  }
+  const response = await postOperations([{ op: "update_item", id: itemId, status: toStatus }]).catch(() => null);
+  if (!response) {
+    showStatus("サーバーに接続できませんでした。", "warn");
+    renderBoard();
+    return;
+  }
+  if (response.status === 412) {
+    await loadState();
+    showStatus("ほかの場所で更新されていたため、最新の内容を読み込みました。もう一度操作してください。", "warn");
+    return;
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    showStatus(`移動できませんでした: ${body.message || response.status}`, "warn");
+    renderBoard();
+    return;
+  }
+  await loadState();
+  const fromLabel = STATUS_LABELS[fromStatus] || fromStatus;
+  showStatus(`「${title}」を「${label}」に移しました。`, "ok", () => moveItem(itemId, toStatus, fromStatus, title, fromLabel));
+  document.querySelector(`.board-move[data-item-id="${CSS.escape(itemId)}"]`)?.focus();
 }
 
 function renderBoardColumn({ column, cards }) {
@@ -775,7 +842,7 @@ function renderBoardColumn({ column, cards }) {
     ? `<button id="toggleDoneCards" class="px-1 py-1 text-left text-xs font-bold text-muted underline transition-colors hover:text-action" type="button">${showAllDone ? "最近のものだけ表示" : `ほか${hidden}件を表示`}</button>`
     : "";
   return `
-    <section class="flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2" aria-labelledby="column-${column.id}">
+    <section class="board-column flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2" data-column="${column.id}" aria-labelledby="column-${column.id}">
       <h3 id="column-${column.id}" class="flex items-center justify-between px-1 text-xs font-bold text-muted">
         <span>${escapeHtml(column.label)}</span><span>${cards.length}</span>
       </h3>
@@ -797,12 +864,21 @@ function renderBoardCard({ project, item, parent, openChildren, totalChildren })
   const children = totalChildren
     ? `<span class="inline-flex items-center gap-1 text-xs text-muted"><i class="ph ph-list-checks" aria-hidden="true"></i>子 ${totalChildren - openChildren}/${totalChildren}</span>`
     : "";
+  const columnId = BOARD_COLUMNS.find((column) => column.statuses.includes(item.status))?.id || "open";
+  const title = plainText(item.title);
+  const moveOptions = BOARD_COLUMNS.map(
+    (column) => `<option value="${column.id}" ${column.id === columnId ? "selected" : ""}>${escapeHtml(column.label)}</option>`
+  ).join("");
   return `
-    <li class="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 ${done ? "text-done" : "text-ink"}">
+    <li class="board-card grid min-w-0 cursor-grab grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 active:cursor-grabbing ${done ? "text-done" : "text-ink"}" draggable="true" data-item-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}" data-title="${escapeHtml(title)}">
       <div class="min-w-0">
         <p class="truncate text-xs text-muted" title="${escapeHtml(path)}">${escapeHtml(path)}</p>
         <p class="mt-0.5 text-sm font-bold leading-snug [overflow-wrap:anywhere]">${renderTitle(item, { stripDue: Boolean(item.due) })}</p>
         ${subStatus || due || children ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">${subStatus}${due}${children}</div>` : ""}
+        <label class="mt-1.5 flex items-center gap-1 text-xs text-muted">
+          <span class="shrink-0">移動先</span>
+          <select class="board-move h-7 min-w-0 flex-1 cursor-pointer border-b border-line bg-white text-xs text-ink outline-none transition-colors focus:border-action" data-item-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}" data-title="${escapeHtml(title)}" aria-label="移動先: ${escapeHtml(title)}">${moveOptions}</select>
+        </label>
       </div>
       ${renderSelectBox(project.id, item.id, item.title)}
     </li>
