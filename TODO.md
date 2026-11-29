@@ -10,10 +10,6 @@
 
 ## 第2弾（2026-11-29 追加）
 
-- [ ] **14. DBのバックアップを取れるようにする**
-  - 今のバックアップは手動の `export` か、サーバーを止めての複写だけ。SQLiteの正しい方法（オンラインバックアップ）で、サーバーを止めずに複写できるようにする。
-  - CLIの `backup` で `data/backups/` に日時付きで保存する。古いものを消す仕組みも入れる。
-
 - [ ] **15. 近いもの（Today Queue）からも完了・編集できるようにする**
   - 近いものは期限の近いタスクを一番上に出しているのに、そこからは選択しかできず、操作するにはツリーで探し直す必要がある。
 
@@ -40,3 +36,4 @@
 - [x] **11. docs と README の整合**（f5087fa）: `AGENTS.md` の参照docs一覧と、docsポリシーの「主な正本」を今の仕様（task-store / task-api / task-cli / current-context / board / editing）に合わせた。旧Markdown仕様の古い作業メモに切り替え済みと明記。README に画面でできることの節を追加。docs内の相対リンクと `AGENTS.md` のパスがすべて実在することを確認。
 - [x] **12. 画面の自動テストを足す**（4876bff）: Playwrightのブラウザテスト9件を `e2e/` に追加し、`docker compose run --rm --build e2e` で実行できるようにした（各テストが専用サーバーとサンプルデータを立てる）。UIを変えたら通すことを `ui-priority.md` と `AGENTS.md` に記録。古くなっていた `AGENTS.md` のコマンド一覧も実際のコマンドに直した。
 - [x] **13. 変更履歴を見られるようにする**（0049dc7）: `GET /api/tasks/history` と CLIの `history` を追加。誰が（web / cli / import）いつ何を変えたかを新しい順に出す。AIが作業前に確かめるよう `AGENTS.md` に記載。画面には常設していない。
+- [x] **14. DBのバックアップを取れるようにする**（bf61dda）: SQLiteのオンラインバックアップで `data/backups/` に日時付きで複写し、新しいものからN件だけ残す。`POST /api/tasks/backup` と CLIの `backup`。Windowsと共有した `data/` 上でも、複写が整合性チェックを通ることを確認。戻し方は `task-store.md` に記載。
