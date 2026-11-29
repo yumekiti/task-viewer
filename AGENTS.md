@@ -156,6 +156,10 @@ Before deleting, check references with `rg` or an equivalent search and update d
 
 When deleting the last file from a directory, remove the empty directory too. If a replacement changes the directory structure, verify references first and clean up the obsolete directory tree as part of the same change.
 
+## TODO List Policy
+
+When a request contains several work items, or one request will take more than one commit, write the items to the root `TODO.md` before starting instead of tracking them only in chat. Work through them one at a time (implement, test, verify, update docs, commit, then check the item off and move it to the done section with its commit ID), add newly found follow-up work there too, and report any unchecked items as unfinished. `TODO.md` holds progress only: specs go to `docs/`, and the user's own tasks live in `data/tasks.db`, not in `TODO.md`. Details: `docs/policies/todo-list.md`.
+
 ## Commit & Pull Request Guidelines
 
 When this project is managed as a git repository, make commits at reasonable milestones without waiting for the user to ask every time. Commit after cohesive units of work, such as a concept change, UI improvement, specification update, documentation update, or cleanup.

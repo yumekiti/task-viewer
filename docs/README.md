@@ -37,6 +37,7 @@
 - [policies/ui-priority.md](./policies/ui-priority.md): UI変更時の優先順位。
 - [policies/cleanup.md](./policies/cleanup.md): 不要ファイルの整理。
 - [policies/commit.md](./policies/commit.md): コミットの単位と手順。
+- [policies/todo-list.md](./policies/todo-list.md): やることが複数あるときは `TODO.md` に書き出して進める。
 - [policies/local-environment.md](./policies/local-environment.md): コンテナ優先のローカル環境運用。
 - [policies/information-completeness.md](./policies/information-completeness.md): 情報の完全性・省略防止。
 - [policies/language.md](./policies/language.md): ユーザーへの回答は日本語で書く。
