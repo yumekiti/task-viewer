@@ -6,7 +6,7 @@
 
 - [product/concept.md](./product/concept.md): 文脈ごとに蓄積できる行動・知識管理の全体構想。
 - [product/prototype-ideas.md](./product/prototype-ideas.md): 試作案と現在のプロトタイプで試していること。
-- [product/storage-direction.md](./product/storage-direction.md): Markdownから、WebビューとAIで管理するSQLiteへ移す方向性と未決事項。
+- [product/storage-direction.md](./product/storage-direction.md): Markdownから、WebビューとAIで管理するJSONへ移す方針と設計の前提。
 
 ## spec: 振る舞いとデータ形式
 

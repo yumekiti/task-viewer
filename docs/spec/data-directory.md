@@ -45,4 +45,4 @@ Composeはリポジトリ全体を `/app` にマウントするので、ホス�
 
 ## 今後の保存形式
 
-タスクの正本はMarkdownファイルからSQLiteへ移し、WebビューとAIの両方で管理する方針である（設計・実装は未着手）。DBファイルは `data/` に置き、パスは `task_viewer/paths.py` で解決する。方針と未決事項は [../product/storage-direction.md](../product/storage-direction.md) にまとめる。切り替えるまでは、この文書のMarkdown構成が現行仕様である。
+タスクの正本はMarkdownファイルからJSONファイルへ移し、WebビューとAIの両方で管理する方針である（設計・実装は未着手）。JSONファイルも `data/` に置き、パスは `task_viewer/paths.py` で解決する。方針と設計の前提は [../product/storage-direction.md](../product/storage-direction.md) にまとめる。切り替えるまでは、この文書のMarkdown構成が現行仕様である。
