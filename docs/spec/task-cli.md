@@ -2,7 +2,7 @@
 
 状態: 設計案（レビュー待ち）。実装はまだ。API は [task-api.md](./task-api.md)、保存形式は [task-store.md](./task-store.md)。
 
-AIがタスクを読み書きする窓口。書き込みはサーバーのAPIに依頼し、`data/tasks.json` を直接書き換えない。
+AIがタスクを読み書きする窓口。読み書きともサーバーのAPIを通し、`data/tasks.db` を直接開かない。
 
 ## Running
 
@@ -42,6 +42,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 | `list [--project ID] [--status open\|done\|all] [--kind KIND]` | Itemの一覧。 |
 | `show <id>` | 1件の詳細。親、子、所属Projectも返す。 |
 | `projects` | Projectの一覧。 |
+| `export [--output PATH]` | タスク全体をJSONで書き出す（形式は [task-store.md](./task-store.md) の「JSON export」）。省略時は標準出力。`data/tasks.json` は更新のたびに自動で書き出されるので、別の場所に保存したいときに使う。 |
 
 ### 書き込み
 

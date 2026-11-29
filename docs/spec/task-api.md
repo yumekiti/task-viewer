@@ -2,7 +2,7 @@
 
 状態: 設計案（レビュー待ち）。実装はまだ。保存形式は [task-store.md](./task-store.md)。
 
-Webビューと CLI（AI）が共通で使うHTTP API。`data/tasks.json` に書き込むのはこのAPIを提供するサーバーだけである。
+Webビューと CLI（AI）が共通で使うHTTP API。正本のSQLite（`data/tasks.db`）を開くのは、このAPIを提供するサーバーだけである。
 
 ## Concurrency
 
@@ -18,7 +18,7 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 
 ### `GET /api/tasks`
 
-`tasks.json` の内容をそのまま返す。`ETag` 付き。
+タスク全体を、[task-store.md](./task-store.md) の「JSON export」と同じ形式で返す。`ETag` 付き。CLIの `export` もこれを使う。
 
 ### `POST /api/tasks/operations`
 
@@ -48,7 +48,7 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 
 ### 既存のエンドポイント
 
-- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: そのまま残す。切り替え後は `tasks.json` から作る。Contextは `tasks.json` とは別ファイルなので、`If-Match` は不要。
+- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: そのまま残す。切り替え後はDBから作る。ContextはDBとは別ファイルなので、`If-Match` は不要。
 - `GET /api/task-markdown`: Markdownを正本でなくすときに廃止する。Webビューの「Markdown」画面をどうするかは未決事項。
 
 ## Operations
@@ -77,4 +77,4 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 | `412` | 版番号が古い（他から更新された）。 |
 | `422` | 検証エラー。 |
 | `428` | `If-Match` が無い。 |
-| `503` | ファイルの置き換えに再試行しても失敗した。 |
+| `503` | DBを開けない、または書き込めない。 |
