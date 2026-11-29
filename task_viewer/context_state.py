@@ -11,7 +11,8 @@ from .model import build_current_context, compact_item, summarize_projects, toda
 DEFAULT_MODE = "focus"
 DEFAULT_SCOPE = "item-subtree"
 DEFAULT_SOURCE = "task-viewer"
-CONTEXT_VERSION = 1
+CONTEXT_VERSION = 2
+MAX_SELECTIONS = 20
 
 ALLOWED_MODES = {"focus", "review", "append", "plan", "handoff"}
 ALLOWED_SCOPES = {"project", "item", "item-subtree"}
@@ -37,37 +38,44 @@ def normalize_context(raw_context: dict) -> dict:
     if scope not in ALLOWED_SCOPES:
         scope = DEFAULT_SCOPE
 
+    raw_selections = raw_context.get("selections")
+    if raw_selections is None:
+        # Version 1 had one primary selection (projectId/itemId) plus reference pins (refs).
+        raw_selections = []
+        if raw_context.get("projectId"):
+            raw_selections.append({"projectId": raw_context.get("projectId"), "itemId": raw_context.get("itemId", "")})
+        if isinstance(raw_context.get("refs"), list):
+            raw_selections.extend(raw_context["refs"])
+
     return {
         "version": CONTEXT_VERSION,
-        "projectId": str(raw_context.get("projectId", "")).strip(),
-        "itemId": str(raw_context.get("itemId", "")).strip(),
+        "selections": normalize_selections(raw_selections),
         "mode": mode,
         "scope": scope,
-        "refs": normalize_refs(raw_context.get("refs", [])),
         "updatedAt": str(raw_context.get("updatedAt", "")).strip(),
         "source": str(raw_context.get("source", DEFAULT_SOURCE)).strip() or DEFAULT_SOURCE,
     }
 
 
-def normalize_refs(raw_refs: object) -> list[dict]:
-    if not isinstance(raw_refs, list):
+def normalize_selections(raw_selections: object) -> list[dict]:
+    if not isinstance(raw_selections, list):
         return []
 
-    refs: list[dict] = []
+    selections: list[dict] = []
     seen = set()
-    for raw_ref in raw_refs:
-        if not isinstance(raw_ref, dict):
+    for raw in raw_selections:
+        if not isinstance(raw, dict):
             continue
-        ref = {
-            "projectId": str(raw_ref.get("projectId", "")).strip(),
-            "itemId": str(raw_ref.get("itemId", "")).strip(),
+        selection = {
+            "projectId": str(raw.get("projectId", "")).strip(),
+            "itemId": str(raw.get("itemId", "") or "").strip(),
         }
-        key = (ref["projectId"], ref["itemId"])
-        if not ref["projectId"] or key in seen:
+        key = (selection["projectId"], selection["itemId"])
+        if not selection["projectId"] or key in seen:
             continue
         seen.add(key)
-        refs.append(ref)
-    return refs[:12]
+        selections.append(selection)
+    return selections[:MAX_SELECTIONS]
 
 
 def write_context_file(context_file: Path, context: dict) -> dict:
@@ -94,78 +102,57 @@ def append_context_history(history_file: Path, previous: dict, current: dict) ->
 def summarize_context_pointer(context: dict) -> dict:
     normalized = normalize_context(context)
     return {
-        "projectId": normalized["projectId"],
-        "itemId": normalized["itemId"],
+        "selections": normalized["selections"],
         "mode": normalized["mode"],
         "scope": normalized["scope"],
-        "refs": normalized["refs"],
     }
 
 
 def read_context_state(projects: list[dict], context_file: Path, root: Path, *, source: str, today_limit: int = 5) -> dict:
     """Combine the task tree (from the task store) with the selected context file."""
     context = read_context_file(context_file)
-    current = build_current_context(projects, context)
     state = {
         "source": source,
         "contextFile": relative_path(context_file, root),
         "context": context,
         "summary": summarize_projects(projects),
-        "current": current,
-        "refs": build_reference_contexts(projects, context),
+        "selections": [build_selection(projects, selection) for selection in context["selections"]],
         "today": [compact_item(row["project"], row["item"]) for row in today_queue(projects, today_limit)],
     }
     state["validation"] = validate_context_state(state)
     return state
 
 
-def build_reference_contexts(projects: list[dict], context: dict) -> list[dict]:
-    references = []
-    for ref in context.get("refs", []):
-        ref_context = build_current_context(projects, ref)
-        references.append(
-            {
-                "projectId": ref.get("projectId", ""),
-                "itemId": ref.get("itemId", ""),
-                "current": ref_context,
-                "missing": ref_context.get("project") is None or bool(ref.get("itemId")) and ref_context.get("item") is None,
-            }
-        )
-    return references
+def build_selection(projects: list[dict], selection: dict) -> dict:
+    current = build_current_context(projects, selection)
+    return {
+        "projectId": selection["projectId"],
+        "itemId": selection["itemId"],
+        "current": current,
+        "missing": current.get("project") is None or bool(selection["itemId"]) and current.get("item") is None,
+    }
 
 
 def validate_context_state(state: dict) -> list[dict]:
     warnings = []
-    context = state["context"]
-    current = state["current"]
-    project_id = context.get("projectId", "")
-    item_id = context.get("itemId", "")
-
-    if project_id and not current.get("project"):
-        warnings.append({"code": "missing-project", "message": f"Selected project is not found: {project_id}"})
-    if project_id and item_id and current.get("project") and not current.get("item"):
-        warnings.append({"code": "missing-item", "message": f"Selected item is not found: {item_id}"})
-
-    item = current.get("item")
-    if item and item.get("type") == "done":
-        open_children = [child for child in flatten_items(item.get("children", [])) if child.get("type") == "open"]
-        if open_children:
-            warnings.append(
-                {
-                    "code": "done-item-open-children",
-                    "message": f"Selected item is done but has {len(open_children)} open child item(s).",
-                }
-            )
-
-    for ref in state.get("refs", []):
-        if ref.get("missing"):
-            warnings.append(
-                {
-                    "code": "missing-ref",
-                    "message": f"Reference pin is not found: {ref.get('projectId', '')} / {ref.get('itemId', '')}",
-                }
-            )
-
+    for selection in state["selections"]:
+        current = selection["current"]
+        if not current.get("project"):
+            warnings.append({"code": "missing-project", "message": f"Selected project is not found: {selection['projectId']}"})
+            continue
+        if selection["itemId"] and not current.get("item"):
+            warnings.append({"code": "missing-item", "message": f"Selected item is not found: {selection['itemId']}"})
+            continue
+        item = current.get("item")
+        if item and item.get("type") == "done":
+            open_children = [child for child in flatten_items(item.get("children", [])) if child.get("type") == "open"]
+            if open_children:
+                warnings.append(
+                    {
+                        "code": "done-item-open-children",
+                        "message": f"Selected item {item['id']} is done but has {len(open_children)} open child item(s).",
+                    }
+                )
     return warnings
 
 
@@ -175,6 +162,19 @@ def flatten_items(items: list[dict]) -> list[dict]:
         rows.append(item)
         rows.extend(flatten_items(item.get("children", [])))
     return rows
+
+
+def selection_heading(selection: dict) -> str:
+    current = selection["current"]
+    project = current.get("project")
+    item = current.get("item")
+    if not project:
+        return f"missing: {selection['projectId']} / {selection['itemId'] or '-'}"
+    if selection["itemId"] and not item:
+        return f"{project['workspace']} / {project['title']} > missing item {selection['itemId']}"
+    if item:
+        return f"{project['workspace']} / {project['title']} ({project['id']}) > [{item['type']}] {display_title(item)} ({item['id']})"
+    return f"{project['workspace']} / {project['title']} ({project['id']}) > project scope"
 
 
 def format_context_state(state: dict) -> str:
@@ -188,40 +188,20 @@ def format_context_state(state: dict) -> str:
     if updated_at:
         lines.append(f"Updated: {updated_at}")
 
-    current = state["current"]
-    project = current.get("project")
-    item = current.get("item")
-    if not project:
-        lines.append("")
-        lines.append("Current context: not selected")
+    lines.append("")
+    if not state["selections"]:
+        lines.append("Selected: none")
     else:
-        lines.append("")
-        lines.append(f"Project: {project['workspace']} / {project['title']} ({project['id']})")
-        if item:
-            lines.append(f"Item: [{item['type']}] {display_title(item)} ({item['id']})")
-            if current.get("path"):
-                lines.append("Path:")
-                for row in current["path"]:
-                    lines.append(f"- [{row['type']}] {display_title(row)}")
-            if item.get("children"):
-                lines.append("Children:")
+        lines.append(f"Selected ({len(state['selections'])}):")
+        for selection in state["selections"]:
+            lines.append(f"- {selection_heading(selection)}")
+            current = selection["current"]
+            item = current.get("item")
+            if item and current.get("path") and len(current["path"]) > 1:
+                lines.append("  Path: " + " > ".join(f"[{row['type']}] {display_title(row)}" for row in current["path"]))
+            if item and item.get("children"):
                 for child in item["children"][:8]:
-                    lines.append(f"- [{child['type']}] {display_title(child)}")
-        else:
-            lines.append("Item: project scope")
-
-    if state.get("refs"):
-        lines.append("")
-        lines.append("Reference pins:")
-        for ref in state["refs"]:
-            ref_project = ref["current"].get("project")
-            ref_item = ref["current"].get("item")
-            if not ref_project:
-                lines.append(f"- missing: {ref['projectId']} / {ref['itemId']}")
-            elif ref_item:
-                lines.append(f"- {ref_project['workspace']} / {ref_project['title']}: [{ref_item['type']}] {display_title(ref_item)}")
-            else:
-                lines.append(f"- {ref_project['workspace']} / {ref_project['title']}: project scope")
+                    lines.append(f"  - [{child['type']}] {display_title(child)}")
 
     if state.get("validation"):
         lines.append("")
@@ -240,43 +220,23 @@ def format_context_state(state: dict) -> str:
 
 
 def format_prompt(state: dict) -> str:
-    current = state["current"]
-    project = current.get("project")
-    item = current.get("item")
     lines = [
         "Current task context:",
         f"- Mode: {state['context']['mode']}",
         f"- Scope: {state['context']['scope']}",
         f"- Source: {state['source']}",
     ]
-
-    if not project:
+    if not state["selections"]:
         lines.append("- Selected: none")
-    else:
-        lines.append(f"- Project: {project['workspace']} / {project['title']} ({project['id']})")
-        if item:
-            lines.append(f"- Item: [{item['type']}] {display_title(item)} ({item['id']})")
-        else:
-            lines.append("- Item: project scope")
-
-    if current.get("path"):
-        lines.append("- Path: " + " > ".join(f"[{row['type']}] {display_title(row)}" for row in current["path"]))
-
-    if item and item.get("children"):
-        child_rows = [f"[{child['type']}] {display_title(child)}" for child in item["children"][:8]]
-        lines.append("- Children: " + "; ".join(child_rows))
-
-    if state.get("refs"):
-        ref_rows = []
-        for ref in state["refs"][:6]:
-            ref_project = ref["current"].get("project")
-            ref_item = ref["current"].get("item")
-            if ref_project and ref_item:
-                ref_rows.append(f"{ref_project['title']} > [{ref_item['type']}] {display_title(ref_item)}")
-            elif ref_project:
-                ref_rows.append(f"{ref_project['title']} > project scope")
-        if ref_rows:
-            lines.append("- Reference pins: " + "; ".join(ref_rows))
+    for index, selection in enumerate(state["selections"], start=1):
+        lines.append(f"- Selected {index}: {selection_heading(selection)}")
+        current = selection["current"]
+        item = current.get("item")
+        if item and current.get("path") and len(current["path"]) > 1:
+            lines.append("  - Path: " + " > ".join(f"[{row['type']}] {display_title(row)}" for row in current["path"]))
+        if item and item.get("children"):
+            child_rows = [f"[{child['type']}] {display_title(child)}" for child in item["children"][:8]]
+            lines.append("  - Children: " + "; ".join(child_rows))
 
     if state.get("validation"):
         lines.append("- Warnings: " + "; ".join(warning["message"] for warning in state["validation"]))
@@ -296,40 +256,34 @@ def format_context_markdown(state: dict) -> str:
     if state["context"].get("updatedAt"):
         lines.append(f"- Updated: `{state['context']['updatedAt']}`")
 
-    lines.extend(["", "## Selected"])
-    current = state["current"]
-    project = current.get("project")
-    item = current.get("item")
-    if not project:
-        lines.append("No project selected.")
-    else:
-        lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
+    lines.extend(["", f"## Selected ({len(state['selections'])})"])
+    if not state["selections"]:
+        lines.append("Nothing is selected.")
+    for selection in state["selections"]:
+        current = selection["current"]
+        project = current.get("project")
+        item = current.get("item")
+        lines.append("")
+        if not project:
+            lines.append(f"### Missing: `{selection['projectId']}` / `{selection['itemId'] or '-'}`")
+            continue
         if item:
-            lines.append(f"- Item: `{item['type']}` **{display_title(item)}** (`{item['id']}`)")
+            lines.append(f"### `{item['type']}` {display_title(item)}")
+            lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
+            lines.append(f"- Item: `{item['id']}`")
+        elif selection["itemId"]:
+            lines.append(f"### Missing item `{selection['itemId']}`")
+            lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
+            continue
         else:
-            lines.append("- Item: project scope")
-
-    if current.get("path"):
-        lines.extend(["", "## Path"])
-        for row in current["path"]:
-            lines.append(f"- `{row['type']}` {display_title(row)}")
-
-    if item and item.get("children"):
-        lines.extend(["", "## Children"])
-        for child in item["children"]:
-            lines.append(f"- `{child['type']}` {display_title(child)}")
-
-    if state.get("refs"):
-        lines.extend(["", "## Reference Pins"])
-        for ref in state["refs"]:
-            ref_project = ref["current"].get("project")
-            ref_item = ref["current"].get("item")
-            if not ref_project:
-                lines.append(f"- Missing: `{ref['projectId']}` / `{ref['itemId']}`")
-            elif ref_item:
-                lines.append(f"- `{ref_project['workspace']}` / **{ref_project['title']}**: `{ref_item['type']}` {display_title(ref_item)}")
-            else:
-                lines.append(f"- `{ref_project['workspace']}` / **{ref_project['title']}**: project scope")
+            lines.append(f"### {project['title']} (project scope)")
+            lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
+        if item and current.get("path") and len(current["path"]) > 1:
+            lines.append("- Path: " + " > ".join(f"`{row['type']}` {display_title(row)}" for row in current["path"]))
+        if item and item.get("children"):
+            lines.append("- Children:")
+            for child in item["children"]:
+                lines.append(f"  - `{child['type']}` {display_title(child)}")
 
     if state.get("validation"):
         lines.extend(["", "## Validation Warnings"])

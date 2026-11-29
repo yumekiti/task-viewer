@@ -56,7 +56,7 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 
 ### 既存のエンドポイント
 
-- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: タスクはDBから作る。`GET /api/context` は `?today=N` で今日候補の件数を指定できる。`POST /api/context` は `source`（既定 `task-viewer`）を受け取る。ContextはDBとは別ファイルなので、`If-Match` は不要。
+- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: タスクはDBから作る。`GET /api/context` は `?today=N` で今日候補の件数を指定できる。`POST /api/context` は選択の一覧 `selections` 全体（[current-context.md](./current-context.md)）と `mode`、`scope`、`source`（既定 `task-viewer`）を受け取り、前の選択を置き換える。ContextはDBとは別ファイルなので、`If-Match` は不要。
 - `GET /api/task-markdown`: 廃止した（2026-11-29、正本の切り替えとWebビューの「Markdown」画面の廃止に合わせて）。
 
 ## Operations

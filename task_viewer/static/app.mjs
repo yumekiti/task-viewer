@@ -14,7 +14,8 @@ const els = {
   workspaceSelect: document.querySelector("#workspaceSelect"),
   projectSelect: document.querySelector("#projectSelect"),
   projectRoot: document.querySelector("#projectRoot"),
-  sourceLabel: document.querySelector("#sourceLabel")
+  sourceLabel: document.querySelector("#sourceLabel"),
+  selectionSummary: document.querySelector("#selectionSummary")
 };
 
 async function init() {
@@ -71,6 +72,7 @@ async function loadState() {
 function renderAll() {
   renderToday();
   renderTasks();
+  renderSelectionSummary();
 }
 
 function populateWorkspaces() {
@@ -151,11 +153,11 @@ function renderToday() {
           <span class="mt-0.5 block break-all text-sm leading-snug">${renderTitle(item, { stripDue: true })}</span>
           ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))} (${escapeHtml(relativeDueLabel(item.due))})</span>` : ""}
         </div>
-        ${renderFocusButton(item.projectId, item.id)}
+        ${renderSelectBox(item.projectId, item.id, item.title)}
       </div>
     `;
   }).join("");
-  bindFocusButtons();
+  bindSelectBoxes();
 }
 
 function renderTasks() {
@@ -176,7 +178,7 @@ function renderTasks() {
   }
 
   els.projectRoot.innerHTML = visibleProjects.map(renderProject).join("");
-  bindFocusButtons();
+  bindSelectBoxes();
 }
 
 function updateFilterButtons() {
@@ -189,7 +191,7 @@ function updateFilterButtons() {
 }
 
 function renderProject(project) {
-  const projectActive = state.context.projectId === project.id;
+  const projectActive = currentSelections().some((entry) => entry.projectId === project.id);
   const actions = project.items.filter((item) => item.type !== "note");
   const notes = project.items.filter((item) => item.type === "note");
 
@@ -202,7 +204,7 @@ function renderProject(project) {
             <h2 id="project-${escapeHtml(project.id)}" class="mt-0.5 break-all text-base font-bold">${escapeHtml(project.title)}</h2>
             ${project.related ? `<p class="mt-1 break-all text-xs text-muted">${renderInlineMarkdown(project.related)}</p>` : ""}
           </div>
-          ${renderFocusButton(project.id, "")}
+          ${renderSelectBox(project.id, "", project.title)}
         </div>
       </header>
       <div class="grid gap-3 py-1">
@@ -236,7 +238,7 @@ function renderActionItem(project, item) {
             <span class="block break-all font-bold leading-relaxed">${renderTitle(item, { stripDue: item.type === "open" && Boolean(item.due) })}</span>
           </span>
         </span>
-        ${renderFocusButton(project.id, item.id)}
+        ${renderSelectBox(project.id, item.id, item.title)}
       </div>
       ${item.children?.length ? renderChildNodes(project, item.children) : ""}
     </div>
@@ -270,7 +272,7 @@ function renderChildNode(project, item) {
             ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
           </span>
         </span>
-        ${renderFocusButton(project.id, item.id)}
+        ${renderSelectBox(project.id, item.id, item.title)}
       </div>
       ${item.children?.length ? renderChildNodes(project, item.children) : ""}
     </div>
@@ -286,74 +288,89 @@ function renderProjectNote(project, item) {
           <span class="block break-all leading-relaxed">${renderTitle(item)}</span>
         </span>
       </div>
-      ${renderFocusButton(project.id, item.id)}
+      ${renderSelectBox(project.id, item.id, item.title)}
     </div>
   `;
 }
 
-function renderFocusButton(projectId, itemId) {
-  const activeClass = selectedContextClass(projectId, itemId, "border-action text-action", "border-transparent text-muted hover:border-line hover:text-action");
+// Selections are the Projects/Items the user checks to tell AI sessions where they are focused.
+const MAX_SELECTIONS = 20;
+
+function currentSelections() {
+  return state.context?.selections || [];
+}
+
+function sameSelection(entry, projectId, itemId) {
+  return entry.projectId === projectId && (entry.itemId || "") === (itemId || "");
+}
+
+function isSelected(projectId, itemId = "") {
+  return currentSelections().some((entry) => sameSelection(entry, projectId, itemId));
+}
+
+function renderSelectBox(projectId, itemId, label) {
+  const checked = isSelected(projectId, itemId);
+  const atLimit = !checked && currentSelections().length >= MAX_SELECTIONS;
   return `
-    <button class="focus-context ${activeClass} inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-md border bg-white transition-colors" type="button" ${selectedContextAttributes(projectId, itemId)} data-project-id="${escapeHtml(projectId)}" data-item-id="${escapeHtml(itemId)}" aria-label="Focus this item">
-      <i class="ph ph-target"></i>
-    </button>
+    <label class="inline-flex h-8 w-8 cursor-pointer items-center justify-center justify-self-end rounded-md transition-colors hover:bg-actionSoft" title="AIに伝える">
+      <input class="context-select h-4 w-4 cursor-pointer accent-action" type="checkbox" ${checked ? "checked" : ""} ${atLimit ? "disabled" : ""} data-project-id="${escapeHtml(projectId)}" data-item-id="${escapeHtml(itemId)}" aria-label="AIに伝える: ${escapeHtml(plainText(label))}">
+    </label>
   `;
 }
 
-function isSelectedContext(projectId, itemId = "") {
-  return state.context.projectId === projectId && (state.context.itemId || "") === (itemId || "");
-}
-
-function selectedContextClass(projectId, itemId, activeClass, inactiveClass = "") {
-  return isSelectedContext(projectId, itemId) ? activeClass : inactiveClass;
-}
-
-function selectedContextAttributes(projectId, itemId) {
-  return isSelectedContext(projectId, itemId) ? 'aria-current="true"' : "";
-}
-
-function bindFocusButtons() {
-  document.querySelectorAll(".focus-context").forEach((button) => {
-    if (button.dataset.bound) return;
-    button.dataset.bound = "true";
-    button.addEventListener("click", () => setContext(button.dataset.projectId, button.dataset.itemId));
+function bindSelectBoxes() {
+  document.querySelectorAll(".context-select").forEach((input) => {
+    if (input.dataset.bound) return;
+    input.dataset.bound = "true";
+    input.addEventListener("change", () => toggleSelection(input.dataset.projectId, input.dataset.itemId, input.checked));
   });
 }
 
-async function setContext(projectId, itemId = "", overrides = {}) {
-  const refs = overrides.refs ?? state.context.refs ?? [];
+function toggleSelection(projectId, itemId, checked) {
+  const others = currentSelections().filter((entry) => !sameSelection(entry, projectId, itemId));
+  const next = checked ? [...others, { projectId, itemId }] : others;
+  saveSelections(next.slice(0, MAX_SELECTIONS));
+}
+
+async function saveSelections(next) {
   const previousContext = state.context;
-  if (!Object.keys(overrides).length || "refs" in overrides) {
-    state.context = { ...state.context, projectId, itemId };
-    renderToday();
-    renderTasks();
-  }
+  state.context = { ...state.context, selections: next };
+  renderAll();
   const response = await fetch("/api/context", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      projectId,
-      itemId,
-      mode: overrides.mode ?? contextMode(),
-      scope: overrides.scope ?? contextScope(),
-      refs
-    })
+    body: JSON.stringify({ selections: next, mode: contextMode(), scope: contextScope() })
   });
   if (!response.ok) {
     state.context = previousContext;
-    renderToday();
-    renderTasks();
+    renderAll();
     return;
   }
   const contextState = await response.json();
   state.context = contextState.context;
-  state.current = contextState.current;
-  state.refs = contextState.refs;
+  state.selections = contextState.selections;
   state.validation = contextState.validation;
   state.summary = contextState.summary;
   state.today = contextState.today;
-  renderToday();
-  renderTasks();
+  renderAll();
+}
+
+function renderSelectionSummary() {
+  const count = currentSelections().length;
+  if (!count) {
+    els.selectionSummary.innerHTML = `<span>AIに伝える: 未選択（右端のチェックで選ぶ）</span>`;
+    return;
+  }
+  const limitNote = count >= MAX_SELECTIONS ? `<span>（上限${MAX_SELECTIONS}件）</span>` : "";
+  els.selectionSummary.innerHTML = `
+    <span class="font-bold text-action">AIに伝える: ${count}件</span>${limitNote}
+    <button id="clearSelections" class="font-bold text-muted underline transition-colors hover:text-action" type="button">すべて解除</button>
+  `;
+  document.querySelector("#clearSelections").addEventListener("click", () => saveSelections([]));
+}
+
+function plainText(value) {
+  return String(value || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
 }
 
 function filterItemTree(project, items, includeAll = false) {

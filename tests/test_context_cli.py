@@ -22,3 +22,16 @@ def test_unreachable_server_exits_4(capsys):
     from task_viewer.tasks import ApiClient
 
     assert context.main(["--prompt"], client=ApiClient("http://127.0.0.1:9")) == 4
+
+
+def test_prompt_lists_every_selection(app_env, capsys):
+    seed(app_env["store"])
+    app_env["set_context"](
+        selections=[
+            {"projectId": "switch-replacement", "itemId": "switch-install"},
+            {"projectId": "switch-replacement", "itemId": ""},
+        ]
+    )
+    assert context.main(["--prompt"], client=InProcessApi(app_env["client"])) == 0
+    out = capsys.readouterr().out
+    assert "Selected 1:" in out and "Selected 2:" in out and "project scope" in out

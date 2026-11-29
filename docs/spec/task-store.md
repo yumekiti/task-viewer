@@ -11,7 +11,7 @@
 | ファイル | 役割 |
 | --- | --- |
 | `data/tasks.db` | タスクの正本（SQLite）。Workspace、Project、Item、変更履歴。 |
-| `data/current-context.json` | 選択中のContext。今と同じ。 |
+| `data/current-context.json` | 選択中のContext（[current-context.md](./current-context.md)）。 |
 | `data/current-context.md` | Contextスナップショット。今と同じ。 |
 | `data/context-history.jsonl` | Context選択の履歴。今と同じ。 |
 

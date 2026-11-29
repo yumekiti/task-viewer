@@ -86,11 +86,11 @@ def post_task_operations(payload: OperationsPayload, if_match: str | None = Head
 
 
 class ContextPayload(BaseModel):
-    projectId: str = ""
-    itemId: str = ""
+    """The full list of selected Projects/Items. It replaces the previous selection."""
+
+    selections: list[dict] = []
     mode: str = ""
     scope: str = ""
-    refs: list[dict] | None = None
     source: str = "task-viewer"
 
 
@@ -120,11 +120,9 @@ def get_context(today: int = 8) -> dict:
 def set_context(payload: ContextPayload) -> dict:
     previous_context = read_context_file(CONTEXT_FILE)
     context = {
-        "projectId": payload.projectId.strip(),
-        "itemId": payload.itemId.strip(),
+        "selections": payload.selections,
         "mode": payload.mode.strip() or previous_context["mode"],
         "scope": payload.scope.strip() or previous_context["scope"],
-        "refs": payload.refs if payload.refs is not None else previous_context["refs"],
         "source": payload.source.strip() or "task-viewer",
     }
     current_context = write_context_file(CONTEXT_FILE, context)

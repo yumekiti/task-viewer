@@ -14,6 +14,7 @@ import re
 import sys
 from pathlib import Path
 
+from .context_state import normalize_context
 from .model import parse_markdown, projects_from_export, strip_markdown
 from .paths import CONTEXT_FILE, TASK_FILE
 from .store import (
@@ -281,30 +282,18 @@ def snapshot_counts(snapshot: dict) -> dict:
 def remap_context(report: dict, context: dict) -> dict | None:
     """The selected context with renamed IDs replaced, or None when nothing points to a renamed ID."""
     remapped = {entry["from"]: entry["to"] for entry in report["remapped"]}
-
-    def mapped(value: str) -> str:
-        return remapped.get(value, value) if value else value
-
-    refs = [
-        {"projectId": mapped(ref.get("projectId", "")), "itemId": mapped(ref.get("itemId", ""))}
-        for ref in context.get("refs") or []
-        if isinstance(ref, dict)
+    normalized = normalize_context(context)
+    selections = [
+        {"projectId": remapped.get(entry["projectId"], entry["projectId"]), "itemId": remapped.get(entry["itemId"], entry["itemId"])}
+        for entry in normalized["selections"]
     ]
-    updated = {
-        "projectId": mapped(context.get("projectId", "")),
-        "itemId": mapped(context.get("itemId", "")),
-        "mode": context.get("mode", ""),
-        "scope": context.get("scope", ""),
-        "refs": refs,
-        "source": "import",
-    }
-    original_refs = [{"projectId": ref.get("projectId", ""), "itemId": ref.get("itemId", "")} for ref in context.get("refs") or [] if isinstance(ref, dict)]
-    unchanged = (
-        updated["projectId"] == context.get("projectId", "")
-        and updated["itemId"] == context.get("itemId", "")
-        and refs == original_refs
-    )
-    return None if unchanged else updated
+    if selections == normalized["selections"]:
+        return None
+    return {"selections": selections, "mode": normalized["mode"], "scope": normalized["scope"], "source": "import"}
+
+
+def describe_selections(selections: list[dict]) -> str:
+    return ", ".join(f"{entry['projectId']} / {entry['itemId'] or '-'}" for entry in selections)
 
 
 def read_context_pointer(context_file: Path) -> dict:
@@ -350,7 +339,7 @@ def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
     if planned_context:
         print(
             "the selected context points to renamed IDs and will be carried over on import: "
-            f"{planned_context['projectId']} / {planned_context['itemId'] or '-'}"
+            + describe_selections(planned_context["selections"])
         )
 
     if differences:
@@ -385,7 +374,7 @@ def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
         updated_context = remap_context(report, client.get_context().get("context") or {})
         if updated_context:
             client.set_context(updated_context)
-            print(f"carried the selected context over to the new IDs: {updated_context['projectId']} / {updated_context['itemId'] or '-'}")
+            print("carried the selected context over to the new IDs: " + describe_selections(updated_context["selections"]))
     except CliError as error:
         print(f"warning: could not carry over the selected context ({error.message}); reselect it in the viewer", file=sys.stderr)
     return EXIT_OK

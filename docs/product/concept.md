@@ -56,7 +56,7 @@ Web UIは「Task Context Viewer」として、タスクを読む、探す、未�
 
 Web UIは、タスクを見やすく、安全に管理し、AIが参照しやすい形へ橋渡しするための管理サイトである。ユーザーから見る主役は、今どのProject/Itemを見ているか、親子関係の中でどの位置にいるかを迷わず把握できることに置く。
 
-UI/UXでは、タスクの素朴な一覧をそのまま飾るのではなく、作業判断に必要な面へ変換する。Current ContextはProject/Item右側の小さなフォーカスボタンで選ぶ。画面はTasksの1つだけにする。Today Queueは短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。体験の中心は「文脈を選ぶ、関係を見る、外部AIが同じ状態を読む」に置く。
+UI/UXでは、タスクの素朴な一覧をそのまま飾るのではなく、作業判断に必要な面へ変換する。Current ContextはProject/Item右端のチェックボックスで選び、複数を同時に選べる。画面はTasksの1つだけにする。Today Queueは短い常時表示リストとして扱い、常設sidebarやCurrent Context専用カードは使わない。体験の中心は「文脈を選ぶ、関係を見る、外部AIが同じ状態を読む」に置く。
 
 Tasks画面は、タスクとメモを同列に敷き詰める場所ではない。親子関係は Workspace > Project > Action item > detail / related note / follow-up の順で見える必要がある。表現はインデント固定ではなく、ツリー軸、余白、区切り、セクション名など、その画面で最も読みやすい方法を選ぶ。Project直下のNoteはProject notesとして別レーンにまとめ、個別タスクに紐づくNoteや待ちタスクはメタデータの `related_item` / `parent` に従ってタスク配下へ表示する。
 
@@ -64,9 +64,9 @@ Tasks画面は、タスクとメモを同列に敷き詰める場所ではない
 
 ### 1. 現在Contextを選ぶ
 
-ユーザーはTasks画面でProjectやItemを選ぶ。選択したProject/Itemは `data/current-context.json` に保存され、同じディレクトリで開いたAI/CLIセッションから読める。
+ユーザーはTasks画面でProjectやItemをチェックボックスで選ぶ。複数を同時に選べる。選択したProject/Itemは `data/current-context.json` に保存され、同じディレクトリで開いたAI/CLIセッションから読める。
 
-`current-context.json` はタスク本文ではなく、今どこを見ているかを示す小さな状態ファイルとして扱う。選択中のProject/Itemに加えて、作業意図を表す `mode`、参照範囲を表す `scope`、補助的に同時参照したい `refs` を持つ。AIが読むときは、JSONそのものだけでなく `data/current-context.md` の生成済みスナップショットや `python3 -m task_viewer.context --prompt` の短い出力を優先できる。選択変更の履歴は `data/context-history.jsonl` にappend-onlyで残し、最近触った文脈や次回セッションの手がかりに使う。
+`current-context.json` はタスク本文ではなく、今どこを見ているかを示す小さな状態ファイルとして扱う。選択中のProject/Itemの一覧に加えて、作業意図を表す `mode`、参照範囲を表す `scope` を持つ（形式は [../spec/current-context.md](../spec/current-context.md)）。AIが読むときは、JSONそのものだけでなく `data/current-context.md` の生成済みスナップショットや `python3 -m task_viewer.context --prompt` の短い出力を優先できる。選択変更の履歴は `data/context-history.jsonl` にappend-onlyで残し、最近触った文脈や次回セッションの手がかりに使う。
 
 例:
 

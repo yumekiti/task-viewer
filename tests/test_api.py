@@ -76,7 +76,7 @@ def test_task_state_and_context_come_from_the_store(app_env):
     assert state["source"] == "data/tasks.db"
     assert [project["id"] for project in state["projects"]] == ["switch-replacement"]
     assert state["projects"][0]["items"][0]["type"] == "open"
-    assert state["current"]["item"]["id"] == "switch-install"
+    assert state["selections"][0]["current"]["item"]["id"] == "switch-install"
     assert state["validation"] == []
 
 
@@ -89,3 +89,37 @@ def test_context_reports_missing_item_after_store_change(app_env):
 
 def test_markdown_endpoint_is_gone(app_env):
     assert app_env["client"].get("/api/task-markdown").status_code == 404
+
+
+def test_post_context_replaces_the_selection_list(app_env):
+    seed(app_env["store"])
+    app_env["store"].apply(
+        [{"op": "add_item", "project": "switch-replacement", "id": "switch-order", "title": "Order switches"}],
+        base_revision=1,
+        source="test",
+    )
+    selections = [
+        {"projectId": "switch-replacement", "itemId": "switch-install"},
+        {"projectId": "switch-replacement", "itemId": "switch-order"},
+        {"projectId": "switch-replacement", "itemId": "switch-install"},
+    ]
+    state = app_env["client"].post("/api/context", json={"selections": selections}).json()
+    assert state["context"]["version"] == 2
+    assert [entry["itemId"] for entry in state["context"]["selections"]] == ["switch-install", "switch-order"]
+    assert [entry["current"]["item"]["id"] for entry in state["selections"]] == ["switch-install", "switch-order"]
+    cleared = app_env["client"].post("/api/context", json={"selections": []}).json()
+    assert cleared["context"]["selections"] == [] and cleared["selections"] == []
+
+
+def test_version_1_context_file_is_read_as_selections(app_env):
+    seed(app_env["store"])
+    app_env["set_context"](
+        projectId="switch-replacement",
+        itemId="switch-install",
+        refs=[{"projectId": "switch-replacement", "itemId": ""}, {"projectId": "switch-replacement", "itemId": "switch-install"}],
+    )
+    state = app_env["client"].get("/api/context").json()
+    assert state["context"]["selections"] == [
+        {"projectId": "switch-replacement", "itemId": "switch-install"},
+        {"projectId": "switch-replacement", "itemId": ""},
+    ]

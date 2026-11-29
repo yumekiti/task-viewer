@@ -9,7 +9,7 @@
 | ファイル | 役割 | 書く人 |
 | --- | --- | --- |
 | `data/tasks.db` | タスクの正本（SQLite）。形式と規則は [task-store.md](./task-store.md)。 | サーバーだけ（WebビューとCLIはAPI経由） |
-| `data/current-context.json` | Webビューで選択中のProject/Item、mode、scope、参照ピン。タスクの正本ではない。 | サーバー（`POST /api/context`） |
+| `data/current-context.json` | Webビューで選択中のProject/Item（複数）、mode、scope。形式は [current-context.md](./current-context.md)。タスクの正本ではない。 | サーバー（`POST /api/context`） |
 | `data/current-context.md` | `current-context.json` とタスクから生成する、人間/AI向けの現在Contextスナップショット。サーバーが止まっていても読める。 | サーバー、`python3 -m task_viewer.context --write-md` |
 | `data/context-history.jsonl` | Context選択変更のappend-only履歴。 | サーバー |
 | `data/2026h2.md`、`data/2026h2.meta.md` | 以前の正本（Markdown）。SQLiteへの取り込み元として、また万一のときの控えとして残している。**編集しても画面やAIには反映されない。** | なし（読み取り専用の控え） |

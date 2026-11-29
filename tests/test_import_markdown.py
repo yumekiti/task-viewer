@@ -134,6 +134,5 @@ def test_import_carries_selected_context_over_to_renamed_ids(app_env, tmp_path, 
     assert import_markdown.main(["--task-file", str(task_file)], client=InProcessApi(app_env["client"])) == 0
     assert "carried the selected context over" in capsys.readouterr().out
     state = app_env["client"].get("/api/context").json()
-    assert state["context"]["itemId"] == "hkt-trip-note"
-    assert state["context"]["refs"] == [{"projectId": "hkt-power", "itemId": "hkt-trip-note"}]
+    assert state["context"]["selections"] == [{"projectId": "hkt-power", "itemId": "hkt-trip-note"}]
     assert state["validation"] == []
