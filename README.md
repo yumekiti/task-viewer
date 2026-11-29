@@ -52,7 +52,7 @@ After changing Tailwind classes, theme tokens, icon assets, or font assets, rebu
 docker compose run --rm assets
 ```
 
-This runs `npm ci` and `npm run build:assets` in `task_viewer/static` and writes `task_viewer/static/assets/`. Tailwind only generates classes that appear in `index.html` and `app.mjs`, so rebuild whenever you use a class that was not used before. Commit the regenerated files under `assets/`.
+This runs `npm ci` and `npm run build:assets` in `task_viewer/static` and writes `task_viewer/static/assets/`. After changing `app.mjs` or the CSS, bump the `?v=` keys on `app.css` and `app.mjs` in `task_viewer/static/index.html` so browsers do not keep the old cached files. Tailwind only generates classes that appear in `index.html` and `app.mjs`, so rebuild whenever you use a class that was not used before. Commit the regenerated files under `assets/`.
 
 ## Local AI Context and Tasks
 

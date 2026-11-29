@@ -7,6 +7,11 @@ let projectFilter = "all";
 const recentlyToggled = new Set();
 // Whether the "add to the selected context" form is open.
 let addFormOpen = false;
+// "tasks" (tree) or "board" (kanban). Kept in the URL hash (#tasks / #board).
+const VIEWS = ["tasks", "board"];
+let activeView = "tasks";
+// Whether the done column shows every card instead of the most recent ones.
+let showAllDone = false;
 
 const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
@@ -21,16 +26,43 @@ const els = {
   sourceLabel: document.querySelector("#sourceLabel"),
   selectionSummary: document.querySelector("#selectionSummary"),
   statusMessage: document.querySelector("#statusMessage"),
-  addForm: document.querySelector("#addForm")
+  addForm: document.querySelector("#addForm"),
+  viewTabs: document.querySelectorAll(".view-tab"),
+  typeFilters: document.querySelector("#typeFilters"),
+  boardRoot: document.querySelector("#boardRoot"),
+  page: document.querySelector("#page")
 };
 
 async function init() {
   restoreFilters();
+  activeView = viewFromHash();
   bindEvents();
   await loadState();
 }
 
+function viewFromHash() {
+  const view = location.hash.replace("#", "");
+  return VIEWS.includes(view) ? view : "tasks";
+}
+
+function setView(view) {
+  activeView = VIEWS.includes(view) ? view : "tasks";
+  if (location.hash !== `#${activeView}`) history.replaceState(null, "", `#${activeView}`);
+  renderTasks();
+}
+
 function bindEvents() {
+  els.viewTabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => setView(tab.dataset.view));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const next = els.viewTabs[(index + (event.key === "ArrowRight" ? 1 : -1) + els.viewTabs.length) % els.viewTabs.length];
+      setView(next.dataset.view);
+      next.focus();
+    });
+  });
+  window.addEventListener("hashchange", () => setView(viewFromHash()));
+
   els.filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       filter = button.dataset.filter;
@@ -167,12 +199,39 @@ function renderToday() {
   bindSelectBoxes();
 }
 
+function renderTabs() {
+  els.viewTabs.forEach((tab) => {
+    const active = tab.dataset.view === activeView;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    tab.className = active
+      ? "view-tab -mb-px border-b-2 border-action px-1 py-2 text-action"
+      : "view-tab -mb-px border-b-2 border-transparent px-1 py-2 text-muted transition-colors hover:text-action";
+  });
+  els.projectRoot.hidden = activeView !== "tasks";
+  els.boardRoot.hidden = activeView !== "board";
+  // Open / All / Done / Notes only applies to the tree; the board shows every status as columns.
+  els.typeFilters.hidden = activeView !== "tasks";
+  // Five columns need more room than the 960px reading width used for the tree.
+  els.page.classList.toggle("max-w-[960px]", activeView !== "board");
+  els.page.classList.toggle("max-w-[1280px]", activeView === "board");
+}
+
+function projectsInScope() {
+  return state.projects
+    .filter((project) => workspace === "all" || project.workspace === workspace)
+    .filter((project) => projectFilter === "all" || project.id === projectFilter);
+}
+
 function renderTasks() {
+  renderTabs();
+  if (activeView === "board") {
+    renderBoard();
+    return;
+  }
   updateFilterButtons();
 
-  const visibleProjects = state.projects
-    .filter((project) => workspace === "all" || project.workspace === workspace)
-    .filter((project) => projectFilter === "all" || project.id === projectFilter)
+  const visibleProjects = projectsInScope()
     .map((project) => ({
       ...project,
       items: filterItemTree(project, project.items)
@@ -622,7 +681,10 @@ function shouldShow(project, item) {
   if (filter === "open" && item.type !== "open") return false;
   if (filter === "done" && item.type !== "done") return false;
   if (filter === "notes" && item.type !== "note") return false;
+  return matchesQuery(project, item);
+}
 
+function matchesQuery(project, item) {
   const normalizedQuery = query.trim().toLowerCase();
   if (!normalizedQuery) return true;
   return [project.workspace, project.title, project.id, item.title, item.due, item.id, item.parentId]
@@ -630,6 +692,121 @@ function shouldShow(project, item) {
     .join(" ")
     .toLowerCase()
     .includes(normalizedQuery);
+}
+
+// ---------------------------------------------------------------- board (kanban)
+// Column rules are specified in docs/spec/board.md.
+const BOARD_COLUMNS = [
+  { id: "open", label: "未着手", statuses: ["open"] },
+  { id: "doing", label: "着手中", statuses: ["doing"] },
+  { id: "waiting", label: "待ち・ブロック", statuses: ["waiting", "blocked", "delegated"] },
+  { id: "verify", label: "確認", statuses: ["verify"] },
+  { id: "done", label: "完了", statuses: ["done", "closed"] }
+];
+const STATUS_LABELS = {
+  open: "未着手",
+  doing: "着手中",
+  waiting: "待ち",
+  blocked: "ブロック",
+  delegated: "委任",
+  verify: "確認",
+  done: "完了",
+  closed: "クローズ"
+};
+const ACTION_KINDS = new Set(["task", "schedule"]);
+const DONE_COLUMN_LIMIT = 8;
+
+function boardCards() {
+  const cards = [];
+  const walk = (project, items, parent) => {
+    items.forEach((item) => {
+      if (ACTION_KINDS.has(item.kind) && matchesQuery(project, item)) {
+        const actionChildren = (item.children || []).filter((child) => ACTION_KINDS.has(child.kind));
+        cards.push({
+          project,
+          item,
+          parent,
+          openChildren: actionChildren.filter((child) => child.type === "open").length,
+          totalChildren: actionChildren.length
+        });
+      }
+      walk(project, item.children || [], item);
+    });
+  };
+  projectsInScope().forEach((project) => walk(project, project.items, null));
+  return cards;
+}
+
+function compareByDue(a, b) {
+  const dueA = a.item.due || "9999-99-99";
+  const dueB = b.item.due || "9999-99-99";
+  return dueA.localeCompare(dueB);
+}
+
+function renderBoard() {
+  const cards = boardCards();
+  const columns = BOARD_COLUMNS.map((column) => {
+    const inColumn = cards.filter((card) => column.statuses.includes(card.item.status));
+    if (column.id === "done") {
+      inColumn.sort((a, b) => (b.item.completed || "").localeCompare(a.item.completed || ""));
+    } else {
+      inColumn.sort(compareByDue);
+    }
+    return { column, cards: inColumn };
+  });
+
+  els.boardRoot.innerHTML = `
+    <div class="grid snap-x auto-cols-[minmax(11rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
+      ${columns.map(renderBoardColumn).join("")}
+    </div>
+  `;
+  bindSelectBoxes();
+  document.querySelector("#toggleDoneCards")?.addEventListener("click", () => {
+    showAllDone = !showAllDone;
+    renderBoard();
+  });
+}
+
+function renderBoardColumn({ column, cards }) {
+  const isDone = column.id === "done";
+  const visible = isDone && !showAllDone ? cards.slice(0, DONE_COLUMN_LIMIT) : cards;
+  const hidden = cards.length - visible.length;
+  const more = isDone && cards.length > DONE_COLUMN_LIMIT
+    ? `<button id="toggleDoneCards" class="px-1 py-1 text-left text-xs font-bold text-muted underline transition-colors hover:text-action" type="button">${showAllDone ? "最近のものだけ表示" : `ほか${hidden}件を表示`}</button>`
+    : "";
+  return `
+    <section class="flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2" aria-labelledby="column-${column.id}">
+      <h3 id="column-${column.id}" class="flex items-center justify-between px-1 text-xs font-bold text-muted">
+        <span>${escapeHtml(column.label)}</span><span>${cards.length}</span>
+      </h3>
+      <ul class="grid gap-2" role="list">
+        ${visible.length ? visible.map(renderBoardCard).join("") : `<li class="px-1 py-2 text-xs text-muted">なし</li>`}
+      </ul>
+      ${more}
+    </section>
+  `;
+}
+
+function renderBoardCard({ project, item, parent, openChildren, totalChildren }) {
+  const done = item.type === "done";
+  const path = parent ? `${project.title} > ${plainText(parent.title)}` : project.title;
+  const subStatus = ["waiting", "blocked", "delegated", "closed"].includes(item.status)
+    ? `<span class="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">${escapeHtml(STATUS_LABELS[item.status])}</span>`
+    : "";
+  const due = item.due ? `<span class="${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : "";
+  const children = totalChildren
+    ? `<span class="inline-flex items-center gap-1 text-xs text-muted"><i class="ph ph-list-checks" aria-hidden="true"></i>子 ${totalChildren - openChildren}/${totalChildren}</span>`
+    : "";
+  return `
+    <li class="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 ${done ? "text-done" : "text-ink"}">
+      <div class="min-w-0">
+        <p class="truncate text-xs text-muted" title="${escapeHtml(path)}">${escapeHtml(path)}</p>
+        <p class="mt-0.5 text-sm font-bold leading-snug [overflow-wrap:anywhere]">${renderTitle(item, { stripDue: Boolean(item.due) })}</p>
+        ${subStatus || due || children ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">${subStatus}${due}${children}</div>` : ""}
+      </div>
+      ${renderSelectBox(project.id, item.id, item.title)}
+    </li>
+  `;
 }
 
 
@@ -649,6 +826,7 @@ function statusLabel(item) {
 
 function duePillClass(item) {
   if (!item.due) return "";
+  if (item.type === "done") return "rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done";
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
   if (item.due < today) return "rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700";
   if (item.due === today) return "rounded-full bg-actionSoft px-2 py-0.5 text-xs font-bold text-action";

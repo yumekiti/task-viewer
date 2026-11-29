@@ -15,7 +15,7 @@ AI/CLI ────HTTP──┘                                        └─> 
 
 ## Modules
 
-- `task_viewer/static/index.html`: タスク閲覧用のWebビュー（Tasks画面のみ）。
+- `task_viewer/static/index.html`: Webビュー。「Tasks」（ツリー）と「看板」（[../spec/board.md](../spec/board.md)）の2つのタブを持つ。
 - `task_viewer/static/app.mjs`: Webビューの実装。Tailwind CSSとPhosphor Iconsを使う。
 - `task_viewer/api.py`: FastAPIサービス。`/api/task-state`、`/api/context`、タスクを読み書きする `/api/tasks`、`/api/tasks/operations`、`/api/tasks/import`（[../spec/task-api.md](../spec/task-api.md)）を提供し、`/task-viewer/` で静的ファイルを配信する。
 - `task_viewer/store.py`: SQLiteのタスクストア。読み書きと更新の規則・検証をここだけに実装する（[../spec/task-store.md](../spec/task-store.md)）。

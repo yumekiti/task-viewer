@@ -15,6 +15,7 @@
 - [spec/append-routing.md](./spec/append-routing.md): 曖昧な入力に対する追記先解決の方針。
 - [spec/data-directory.md](./spec/data-directory.md): `data/` に置くファイル、パス設定、サンプル、`tasks/` 廃止の記録。
 - [spec/current-context.md](./spec/current-context.md): AIに伝える選択（複数選択）の形式、選び方、`--in-context` の規則。
+- [spec/board.md](./spec/board.md): 看板タブの列、カード、絞り込み、カードの移動。
 - [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONのエクスポート形式。
 - [spec/task-api.md](./spec/task-api.md): WebビューとCLIが共通で使う更新API。
 - [spec/task-cli.md](./spec/task-cli.md): AIがタスクを読み書きするCLI。

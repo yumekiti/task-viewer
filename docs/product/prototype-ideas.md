@@ -42,7 +42,7 @@
 
 `task_viewer/static/index.html` にWebビューを置く。未完了タスクはWeb側で強調表示する。
 
-このビューはTasks画面だけを持つ。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m task_viewer.context --prompt` から同じ選択状態を読み、`python3 -m task_viewer.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
+このビューは「Tasks」と「看板」の2つのタブを持つ（看板の仕様は [../spec/board.md](../spec/board.md)）。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m task_viewer.context --prompt` から同じ選択状態を読み、`python3 -m task_viewer.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
 
 実装は `task_viewer/static/app.mjs` をES moduleとして読み込み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う。タスクは `task_viewer/store.py` から読み、`task_viewer/model.py` でツリーにして、FastAPIの `/api/task-state` からUIへ渡す。
 
