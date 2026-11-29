@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 
 from fastapi import FastAPI, Header, Request
@@ -27,6 +28,7 @@ from .paths import (
 from .store import StoreError, TaskStore
 
 app = FastAPI(title="Task Context Viewer")
+logger = logging.getLogger(__name__)
 
 # The server process is the only one that opens the task database (docs/spec/task-store.md).
 store = TaskStore(DB_FILE)
@@ -36,6 +38,14 @@ ETAG_PATTERN = re.compile(r'^"rev-(\d+)"$')
 
 def etag(revision: int) -> str:
     return f'"rev-{revision}"'
+
+
+def refresh_context_snapshot() -> None:
+    """Rewrite data/current-context.md after task changes so AI sessions never read a stale snapshot."""
+    try:
+        write_context_markdown(CONTEXT_MARKDOWN_FILE, context_state(projects_from_export(store.export()), 8))
+    except OSError as error:  # the task change itself already succeeded
+        logger.warning("could not refresh %s: %s", CONTEXT_MARKDOWN_FILE, error)
 
 
 @app.exception_handler(StoreError)
@@ -57,6 +67,7 @@ class SnapshotPayload(BaseModel):
 def post_task_import(payload: SnapshotPayload) -> JSONResponse:
     """Load a full snapshot into an empty database (Markdown import / export restore)."""
     result = store.load_snapshot(payload.snapshot, source=payload.source)
+    refresh_context_snapshot()
     return JSONResponse(result, headers={"ETag": etag(result["revision"])})
 
 
@@ -88,6 +99,7 @@ def post_task_operations(payload: OperationsPayload, if_match: str | None = Head
             headers={"ETag": etag(current)},
         )
     result = store.apply(payload.operations, base_revision=int(match.group(1)), source=payload.source)
+    refresh_context_snapshot()
     return JSONResponse(result, headers={"ETag": etag(result["revision"])})
 
 

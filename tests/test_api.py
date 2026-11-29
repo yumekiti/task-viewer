@@ -196,3 +196,31 @@ def test_revision_endpoint_tracks_task_and_context_changes(app_env):
     assert client.get("/api/revision").json()["revision"] == 2
     client.post("/api/context", json={"selections": [{"projectId": "switch-replacement", "itemId": ""}]})
     assert client.get("/api/revision").json()["contextUpdatedAt"] != first["contextUpdatedAt"]
+
+
+def test_task_changes_rewrite_the_context_snapshot(app_env, tmp_path):
+    seed(app_env["store"])
+    client = app_env["client"]
+    client.post("/api/context", json={"selections": [{"projectId": "switch-replacement", "itemId": "switch-install"}]})
+    snapshot = tmp_path / "current-context.md"
+    assert "`open` Install switches" in snapshot.read_text(encoding="utf-8")
+    client.post(
+        "/api/tasks/operations",
+        json={"source": "cli", "operations": [{"op": "complete_item", "id": "switch-install"}]},
+        headers={"If-Match": '"rev-1"'},
+    )
+    assert "`done` Install switches" in snapshot.read_text(encoding="utf-8")
+
+
+def test_failed_task_write_leaves_the_snapshot_alone(app_env, tmp_path):
+    seed(app_env["store"])
+    client = app_env["client"]
+    client.post("/api/context", json={"selections": [{"projectId": "switch-replacement", "itemId": "switch-install"}]})
+    snapshot = tmp_path / "current-context.md"
+    before = snapshot.read_text(encoding="utf-8")
+    client.post(
+        "/api/tasks/operations",
+        json={"operations": [{"op": "complete_item", "id": "switch-install"}]},
+        headers={"If-Match": '"rev-0"'},
+    )
+    assert snapshot.read_text(encoding="utf-8") == before
