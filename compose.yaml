@@ -1,3 +1,5 @@
+name: task-context
+
 services:
   task-viewer:
     build: .
