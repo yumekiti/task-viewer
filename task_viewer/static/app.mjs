@@ -5,6 +5,8 @@ let workspace = "all";
 let projectFilter = "all";
 // Items toggled in this view stay visible until the filters change, so rows do not shift under the cursor.
 const recentlyToggled = new Set();
+// Nearby-list rows toggled in place: id -> { item, index } (see todayRows).
+const todayKept = new Map();
 // Whether the "add to the selected context" form is open.
 let addFormOpen = false;
 // "tasks" (tree) or "board" (kanban). Kept in the URL hash (#tasks / #board).
@@ -216,8 +218,23 @@ function readSavedFilters() {
   }
 }
 
+// The nearby list only holds open tasks, so a task completed from it would vanish and shift the
+// rows under the cursor. Completed rows stay in place (as done) until the filters change.
+function todayRows() {
+  const rows = state.today.filter((item) => item.due);
+  [...todayKept.entries()]
+    .sort((a, b) => a[1].index - b[1].index)
+    .forEach(([itemId, kept]) => {
+      if (rows.some((row) => row.id === itemId)) return;
+      const node = findNode(itemId);
+      if (!node) return;
+      rows.splice(Math.min(kept.index, rows.length), 0, { ...kept.item, type: node.item.type, status: node.item.status });
+    });
+  return rows;
+}
+
 function renderToday() {
-  const datedItems = state.today.filter((item) => item.due);
+  const datedItems = todayRows();
 
   if (!datedItems.length) {
     els.todayPanel.innerHTML = `<div class="px-4 py-4 text-sm font-bold text-muted">日付つきOpen itemなし</div>`;
@@ -225,18 +242,25 @@ function renderToday() {
   }
 
   els.todayPanel.innerHTML = datedItems.map((item) => {
+    const done = item.type === "done";
     return `
-      <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md border border-transparent px-2 py-2 transition-colors hover:bg-white">
+      <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden rounded-md border border-transparent px-2 py-2 transition-colors hover:bg-white ${done ? "text-done" : ""}">
         <div class="min-w-0">
-          <span class="block truncate text-xs font-bold text-muted">${escapeHtml(item.workspace)} / ${escapeHtml(item.projectTitle)}</span>
+          <div class="flex min-w-0 items-center gap-2">
+            ${renderStatusControl(item, statusLabel(item, "open"))}
+            <span class="truncate text-xs font-bold text-muted">${escapeHtml(item.workspace)} / ${escapeHtml(item.projectTitle)}</span>
+          </div>
           <span class="mt-0.5 block [overflow-wrap:anywhere] text-sm leading-snug">${renderTitle(item, { stripDue: true })}</span>
-          ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))} (${escapeHtml(relativeDueLabel(item.due))})</span>` : ""}
+          ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}${done ? "" : ` (${escapeHtml(relativeDueLabel(item.due))})`}</span>` : ""}
         </div>
+        ${renderEditButton(item)}
         ${renderSelectBox(item.projectId, item.id, item.title)}
       </div>
     `;
   }).join("");
   bindSelectBoxes();
+  bindStatusToggles();
+  bindEditButtons();
 }
 
 function renderTabs() {
@@ -685,6 +709,8 @@ function bindStatusToggles() {
 async function toggleCompletion(itemId, done, title) {
   const operation = done ? { op: "reopen_item", id: itemId } : { op: "complete_item", id: itemId };
   recentlyToggled.add(itemId);
+  const todayIndex = state.today.findIndex((entry) => entry.id === itemId);
+  if (todayIndex >= 0 && !todayKept.has(itemId)) todayKept.set(itemId, { item: { ...state.today[todayIndex] }, index: todayIndex });
   let response;
   try {
     response = await postOperations([operation]);
@@ -739,6 +765,7 @@ function filterItemTree(project, items, includeAll = false) {
 
 function filtersChanged() {
   recentlyToggled.clear();
+  todayKept.clear();
   saveFilters();
 }
 

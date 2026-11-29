@@ -47,7 +47,7 @@ def test_selection_checkbox_reaches_the_context(page, server):
 
 def test_complete_and_undo(page, server):
     open_viewer(page, server)
-    page.get_by_role("button", name="完了にする: Tune alert thresholds").click()
+    page.locator("#projectRoot").get_by_role("button", name="完了にする: Tune alert thresholds").click()
     expect(page.locator("#statusMessage")).to_contain_text("完了にしました")
     assert server.item("monitoring-alerts")["status"] == "done"
     page.locator("#undoStatus").click()
@@ -64,13 +64,13 @@ def test_board_move_select_changes_status(page, server):
 
 def test_edit_title_and_delete_with_undo(page, server):
     open_viewer(page, server)
-    page.get_by_role("button", name="編集: Tune alert thresholds").click()
+    page.locator("#projectRoot").get_by_role("button", name="編集: Tune alert thresholds").click()
     page.locator("#editTitle").fill("Tune alert thresholds v2")
     page.locator('#editForm button[type="submit"]').click()
     expect(page.locator("#statusMessage")).to_contain_text("更新しました")
     assert server.item("monitoring-alerts")["title"] == "Tune alert thresholds v2"
 
-    page.get_by_role("button", name=re.compile("^編集: .*Submit year-end paperwork")).click()
+    page.locator("#projectRoot").get_by_role("button", name=re.compile("^編集: .*Submit year-end paperwork")).click()
     page.locator("#editDelete").click()
     expect(page.locator("#statusMessage")).to_contain_text("削除しました")
     page.locator("#undoStatus").click()
@@ -99,3 +99,26 @@ def test_empty_database_explains_how_to_start(page, empty_server):
     page.goto(f"{empty_server.base_url}/task-viewer/#tasks")
     expect(page.locator("#projectRoot")).to_contain_text("タスクがまだ登録されていません")
     assert page.errors == []
+
+
+def test_complete_from_nearby_list_keeps_the_row_in_place(page, server):
+    open_viewer(page, server)
+    nearby = page.locator("#todayPanel")
+    first_before = nearby.locator(".status-toggle").first.get_attribute("data-item-id")
+    nearby.locator(f'.status-toggle[data-item-id="{first_before}"]').click()
+    expect(page.locator("#statusMessage")).to_contain_text("完了にしました")
+    assert server.item(first_before)["status"] == "done"
+    # The completed row is still the first row, now showing "done", so nothing shifted under the cursor.
+    expect(nearby.locator(".status-toggle").first).to_have_attribute("data-item-id", first_before)
+    expect(nearby.locator(".status-toggle").first).to_contain_text("done")
+    page.locator("#undoStatus").click()
+    expect(page.locator("#statusMessage")).to_contain_text("未完了に戻しました")
+    assert server.item(first_before)["status"] == "open"
+
+
+def test_edit_from_nearby_list(page, server):
+    open_viewer(page, server)
+    page.locator("#todayPanel .edit-item").first.click()
+    expect(page.locator("#editDialog")).to_be_visible()
+    page.locator("#editCancel").click()
+    expect(page.locator("#editDialog")).not_to_be_visible()
