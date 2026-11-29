@@ -8,3 +8,15 @@ services:
     volumes:
       - ./:/app
     restart: unless-stopped
+
+  test:
+    build:
+      context: .
+      args:
+        INSTALL_DEV: "true"
+    working_dir: /app
+    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q"]
+    volumes:
+      - ./:/app
+    profiles:
+      - tools

@@ -35,6 +35,14 @@ docker compose down
 
 The FastAPI service reads `data/2026h2.md`, exposes read APIs for the viewer, stores the current context, writes an AI-readable context snapshot, and appends context selection history.
 
+## Test
+
+テストはコンテナで実行する。pytest などの開発用依存は `test` サービスのイメージにだけ入り、本番用のイメージには入らない。
+
+```sh
+docker compose run --rm --build test
+```
+
 ## Frontend Assets
 
 Tailwind CSS, Phosphor Icons, and Noto Sans JP are built into local static assets. Do not load them from a CDN.

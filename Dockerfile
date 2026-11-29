@@ -5,8 +5,11 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY requirements.txt /tmp/requirements.txt
-RUN python3 -m pip install --no-cache-dir -r /tmp/requirements.txt
+ARG INSTALL_DEV=false
+
+COPY requirements.txt requirements-dev.txt /tmp/
+RUN python3 -m pip install --no-cache-dir -r /tmp/requirements.txt \
+    && if [ "$INSTALL_DEV" = "true" ]; then python3 -m pip install --no-cache-dir -r /tmp/requirements-dev.txt; fi
 
 COPY . /app
 
