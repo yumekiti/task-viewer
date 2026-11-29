@@ -24,7 +24,7 @@ Webビューはタスクを `/api/task-state` で受け取る。`data/` を静�
 
 ## Path variables
 
-既定値のままで動く。別の場所を使う場合だけ `.env` またはシェルで指定する。
+既定値のままで動く。変える必要があるときは、`compose.yaml` の該当サービスに `environment:` を追加するか、`docker compose run -e 変数=値 ...` で渡す。アプリはコンテナの中で動くので、ホストのシェルで設定した値や `.env` は届かない（Composeは `.env` を `compose.yaml` 内の変数の置き換えにしか使わない）。
 
 | 変数 | 既定値 | 用途 |
 | --- | --- | --- |
