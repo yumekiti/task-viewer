@@ -132,3 +132,28 @@ def test_board_warns_when_too_many_tasks_are_in_progress(page, server):
         for item_id in ("switch-install", "switch-install-review", "monitoring-alerts", "year-end-submit")
     ])
     expect(page.locator(".board-wip-note")).to_contain_text("着手中が4件あります", timeout=10000)
+
+
+def box(page, selector):
+    return page.locator(selector).bounding_box()
+
+
+def test_nearby_list_sits_right_of_the_tree_on_wide_screens(page, server):
+    open_viewer(page, server)
+    nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
+    assert nearby["x"] >= surface["x"] + surface["width"]
+    assert abs(nearby["y"] - surface["y"]) < 2
+
+    # The board needs the full width, so the nearby list goes back above the tabs.
+    page.get_by_role("tab", name="看板").click()
+    nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
+    assert nearby["y"] + nearby["height"] <= surface["y"]
+    assert surface["width"] > 1000
+
+
+def test_nearby_list_stays_above_the_tabs_on_phones(page, server):
+    page.set_viewport_size({"width": 375, "height": 800})
+    open_viewer(page, server)
+    nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
+    assert nearby["y"] + nearby["height"] <= surface["y"]
+    assert page.evaluate("document.documentElement.scrollWidth") <= 375

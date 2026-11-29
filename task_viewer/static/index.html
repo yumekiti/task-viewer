@@ -7,11 +7,11 @@
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-400.css" />
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-700.css" />
     <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-900.css" />
-    <link rel="stylesheet" href="./assets/app.css?v=20261129-wip" />
+    <link rel="stylesheet" href="./assets/app.css?v=20261130-layout2" />
     <link rel="stylesheet" href="./assets/phosphor/style.css" />
   </head>
   <body class="min-h-screen overflow-x-hidden bg-white text-ink antialiased">
-    <div id="page" class="mx-auto flex min-h-screen w-full max-w-[960px] flex-col px-4 py-3 sm:px-5 lg:px-6">
+    <div id="page" class="mx-auto flex min-h-screen w-full max-w-[1280px] flex-col px-4 py-3 sm:px-5 lg:px-6">
       <header class="flex flex-col gap-2 border-b border-line pb-3 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 class="block text-base font-bold">Task Context</h1>
@@ -25,15 +25,15 @@
 
       <section id="addForm" hidden aria-label="選択中の場所に追加"></section>
 
-      <main class="grid min-h-0 min-w-0 flex-1 content-start gap-3 py-3">
-        <section class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
+      <main id="mainLayout" class="grid min-h-0 min-w-0 flex-1 content-start gap-3 py-3">
+        <section id="nearbySection" class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
           <div class="grid gap-2">
             <h2 class="text-xs font-bold text-muted">近いもの</h2>
             <div id="todayPanel" class="grid gap-1"></div>
           </div>
         </section>
 
-        <div class="min-w-0">
+        <div id="mainSurface" class="min-w-0">
           <section aria-label="tasks">
             <div class="mb-2 flex items-end justify-between gap-4 border-b border-line">
             <div class="flex gap-4 text-sm font-bold" role="tablist" aria-label="表示の切り替え">
@@ -79,6 +79,6 @@
 
     <dialog id="editDialog" class="w-[min(32rem,calc(100vw-2rem))] rounded-md border border-line p-0 text-ink shadow-panel backdrop:bg-black/30" aria-labelledby="editDialogTitle"></dialog>
 
-    <script type="module" src="./app.mjs?v=20261129-wip"></script>
+    <script type="module" src="./app.mjs?v=20261130-layout2"></script>
   </body>
 </html>

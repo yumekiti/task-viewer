@@ -57,7 +57,7 @@ SQLiteを正本にしたことで次の前提が変わり、切り替えと同�
 - [../spec/data-directory.md](../spec/data-directory.md): `data/` に置くファイル一覧。
 - `AGENTS.md` の Task Context Policy: 「正本は `data/2026h2.md` とメタ情報」。
 - Web UIは読み取り中心で、タスクの書き換えを担当しない、という役割分担（[../policies/ui-priority.md](../policies/ui-priority.md)、[../spec/metadata-design.md](../spec/metadata-design.md) の「Keep the Web viewer read-oriented」）。
-- Webビューの画面構成。編集操作を足しても、1カラム、Current Contextの示し方、親子関係の見やすさは崩さない（[../design/design-prompt.md](../design/design-prompt.md) でレビューする）。
+- Webビューの画面構成。編集操作を足しても、レイアウト（[../policies/ui-priority.md](../policies/ui-priority.md)）、Current Contextの示し方、親子関係の見やすさは崩さない（[../design/design-prompt.md](../design/design-prompt.md) でレビューする）。
 
 ## 設計（実装済み）
 

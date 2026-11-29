@@ -39,7 +39,9 @@ const els = {
   typeFilters: document.querySelector("#typeFilters"),
   boardRoot: document.querySelector("#boardRoot"),
   editDialog: document.querySelector("#editDialog"),
-  page: document.querySelector("#page")
+  mainLayout: document.querySelector("#mainLayout"),
+  nearbySection: document.querySelector("#nearbySection"),
+  mainSurface: document.querySelector("#mainSurface")
 };
 
 async function init() {
@@ -246,9 +248,9 @@ function renderToday() {
     return `
       <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden rounded-md border border-transparent px-2 py-2 transition-colors hover:bg-white ${done ? "text-done" : ""}">
         <div class="min-w-0">
-          <div class="flex min-w-0 items-center gap-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-x-2">
             ${renderStatusControl(item, statusLabel(item, "open"))}
-            <span class="truncate text-xs font-bold text-muted">${escapeHtml(item.workspace)} / ${escapeHtml(item.projectTitle)}</span>
+            <span class="min-w-0 [overflow-wrap:anywhere] text-xs font-bold text-muted">${escapeHtml(item.workspace)} / ${escapeHtml(item.projectTitle)}</span>
           </div>
           <span class="mt-0.5 block [overflow-wrap:anywhere] text-sm leading-snug">${renderTitle(item, { stripDue: true })}</span>
           ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}${done ? "" : ` (${escapeHtml(relativeDueLabel(item.due))})`}</span>` : ""}
@@ -276,10 +278,25 @@ function renderTabs() {
   els.boardRoot.hidden = activeView !== "board";
   // Open / All / Done / Notes only applies to the tree; the board shows every status as columns.
   els.typeFilters.hidden = activeView !== "tasks";
-  // Five columns need more room than the 960px reading width used for the tree.
-  els.page.classList.toggle("max-w-[960px]", activeView !== "board");
-  els.page.classList.toggle("max-w-[1280px]", activeView === "board");
+  // On wide screens the tree gets a right-hand column for the nearby list, so it stays in view
+  // while scrolling the tree. The board needs the whole width for its five columns, and narrow
+  // screens have no room for two columns, so there the nearby list stays above the tabs.
+  const twoColumns = activeView === "tasks";
+  NEARBY_COLUMN_LAYOUT.main.forEach((name) => els.mainLayout.classList.toggle(name, twoColumns));
+  NEARBY_COLUMN_LAYOUT.nearby.forEach((name) => els.nearbySection.classList.toggle(name, twoColumns));
+  NEARBY_COLUMN_LAYOUT.surface.forEach((name) => els.mainSurface.classList.toggle(name, twoColumns));
 }
+
+// Kept as full literals so Tailwind finds them when building app.css.
+const NEARBY_COLUMN_LAYOUT = {
+  main: ["lg:grid-cols-[minmax(0,1fr)_20rem]", "lg:items-start", "lg:gap-6"],
+  nearby: [
+    "lg:col-start-2", "lg:row-start-1", "lg:sticky", "lg:top-3",
+    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto",
+    "lg:border-b-0", "lg:border-l", "lg:pb-0", "lg:pl-4"
+  ],
+  surface: ["lg:col-start-1", "lg:row-start-1"]
+};
 
 function projectsInScope() {
   return state.projects
