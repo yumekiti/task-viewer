@@ -13,10 +13,6 @@
 
 ## P2: 仕上げ
 
-- [ ] **11. docs と README の整合**
-  - `AGENTS.md` の「画面はTasksだけ」という記述を、看板タブに合わせて更新する。
-  - `README.md`、`docs/product/prototype-ideas.md`、`docs/policies/ui-priority.md`、`docs/spec/current-context.md` を最終的な画面に合わせる。
-
 ## 完了した項目
 
 （チェックを付けた項目は、コミットのIDと一緒にここへ移す）
@@ -31,3 +27,4 @@
 - [x] **8. 空の状態とエラーの状態**（0581d25）: DBが空のときの始め方の案内、タスクの無いProjectの表示、絞り込み0件の解除ボタン、読み込み失敗と接続切れの表示と自動復帰。見直しで、空のDBからCLIでProjectを作れない問題（Workspaceが作れない）が見つかったので、`add-project` が無いWorkspaceを同時に作るようにした。
 - [x] **9. Projectの追加とクローズを画面で行う**（2f61e0b）: 「＋ Project」で追加（新しいWorkspaceも可）、見出しの「Projectを編集」でタイトル・状態・期・Workspaceの変更、クローズ、空のProjectの削除。どれも「元に戻す」付き。ストアに `delete_project`、CLIに `update-project` / `delete-project` を追加。見直しで、サンプル取り込み時の期が `2026h2.example` になる問題を直した。
 - [x] **10. 見直しと修正**（d93af4c）: 375px幅で横のはみ出しが無いこと、主要な操作にキーボードのフォーカス表示があることを確認。直したのは、期限切れが赤色だけで伝わっていたこと（「期限切れ」と書くようにした）、状態ラベルの押せる範囲が20pxしかなかったこと、ツリーのタイトルが単語の途中で折り返していたこと。決まりは `docs/policies/ui-priority.md` に記録。
+- [x] **11. docs と README の整合**（f5087fa）: `AGENTS.md` の参照docs一覧と、docsポリシーの「主な正本」を今の仕様（task-store / task-api / task-cli / current-context / board / editing）に合わせた。旧Markdown仕様の古い作業メモに切り替え済みと明記。README に画面でできることの節を追加。docs内の相対リンクと `AGENTS.md` のパスがすべて実在することを確認。
