@@ -24,6 +24,10 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 { "source": "import", "snapshot": { "workspaces": [], "projects": [], "items": [] } }
 ```
 
+### `GET /api/revision`
+
+変更の有無だけを軽く確かめるためのAPI。`{ "revision": <タスクの版番号>, "contextUpdatedAt": "<Contextの最終更新日時>" }` を返す。Webビューはこれを定期的に呼び、AI / CLI や別のタブでの変更を拾う（[../policies/ui-priority.md](../policies/ui-priority.md)）。
+
 ### `GET /api/tasks`
 
 タスク全体を、[task-store.md](./task-store.md) の「JSON export」と同じ形式で返す。`ETag` 付き。CLIの `export` もこれを使う。
