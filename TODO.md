@@ -9,12 +9,6 @@
 
 ## P0: 必須
 
-- [ ] **1. 状態に「着手中（`doing`）」を追加する**
-  - 看板の列「着手中」を作るため。今の状態（open / waiting / blocked / delegated / verify / done / closed）には、着手中が無い。
-  - ストアの許可値、CLIのヘルプ、`docs/spec/task-store.md`、`docs/spec/metadata-design.md` の値の一覧を更新する。
-  - 画面とContextのツリーに、各Itemの `kind` と `status` を含める（今は open / done / note に潰れていて、看板が作れない）。
-  - 完了条件: `update_item` で `doing` にでき、ツリーとCLIの出力に状態が出る。テストがある。
-
 - [ ] **2. 看板タブを追加する**
   - ヘッダーの下に「Tasks」「看板」のタブ。選んだタブはURL（`#tasks` / `#board`）に残し、リロードしても戻る。
   - 列は5つ: 未着手（open）/ 着手中（doing）/ 待ち・ブロック（waiting・blocked・delegated）/ 確認（verify）/ 完了（done・closed）。
@@ -70,3 +64,5 @@
 ## 完了した項目
 
 （チェックを付けた項目は、コミットのIDと一緒にここへ移す）
+
+- [x] **1. 状態に「着手中（`doing`）」を追加する**（d06913d）: ストアに `doing` を追加し、画面とContextのツリーに `kind`・`status`・`completed` を含めた。CLIの `list` は既定以外の状態を表示する。
