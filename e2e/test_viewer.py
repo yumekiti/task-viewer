@@ -122,3 +122,13 @@ def test_edit_from_nearby_list(page, server):
     expect(page.locator("#editDialog")).to_be_visible()
     page.locator("#editCancel").click()
     expect(page.locator("#editDialog")).not_to_be_visible()
+
+
+def test_board_warns_when_too_many_tasks_are_in_progress(page, server):
+    open_viewer(page, server, "board")
+    expect(page.locator(".board-wip-note")).to_have_count(0)
+    server.operate([
+        {"op": "update_item", "id": item_id, "status": "doing"}
+        for item_id in ("switch-install", "switch-install-review", "monitoring-alerts", "year-end-submit")
+    ])
+    expect(page.locator(".board-wip-note")).to_contain_text("着手中が4件あります", timeout=10000)

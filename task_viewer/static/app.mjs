@@ -808,6 +808,8 @@ const STATUS_LABELS = {
 };
 const ACTION_KINDS = new Set(["task", "schedule"]);
 const DONE_COLUMN_LIMIT = 8;
+// Soft work-in-progress guide for the doing column (docs/spec/board.md). Never blocks a move.
+const DOING_SOFT_LIMIT = 4;
 
 function boardCards() {
   const cards = [];
@@ -954,6 +956,7 @@ function renderBoardColumn({ column, cards }) {
       <h3 id="column-${column.id}" class="flex items-center justify-between px-1 text-xs font-bold text-muted">
         <span>${escapeHtml(column.label)}</span><span>${cards.length}</span>
       </h3>
+      ${column.id === "doing" && cards.length >= DOING_SOFT_LIMIT ? `<p class="board-wip-note rounded bg-warnSoft px-2 py-1 text-xs font-bold text-warn" role="note">着手中が${cards.length}件あります。終わらせるか「待ち・ブロック」に移すと、次に進めやすくなります。</p>` : ""}
       <ul class="grid gap-2" role="list">
         ${visible.length ? visible.map(renderBoardCard).join("") : `<li class="px-1 py-2 text-xs text-muted">なし</li>`}
       </ul>
