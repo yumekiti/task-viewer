@@ -1,0 +1,11 @@
+# Browser tests for the viewer (docs: README "Test"). The image ships browsers; the Python package is installed to match.
+FROM mcr.microsoft.com/playwright/python:v1.57.0-noble
+
+WORKDIR /app
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_BREAK_SYSTEM_PACKAGES=1
+
+COPY requirements.txt requirements-e2e.txt /tmp/
+RUN python3 -m pip install --no-cache-dir -r /tmp/requirements.txt -r /tmp/requirements-e2e.txt

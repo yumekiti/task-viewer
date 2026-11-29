@@ -51,6 +51,12 @@ The FastAPI service is the only process that opens `data/tasks.db`. It serves th
 docker compose run --rm --build test
 ```
 
+画面の主な操作（読み込み、タブ、選択、完了・再開、看板の移動、編集・削除、ここに追加、自動反映、空の状態）は、ブラウザを動かすテスト（Playwright）で確かめる。テストごとにサンプルデータの入った専用サーバーを立てるので、実データには触れない。初回はブラウザ入りのイメージを取得するため時間がかかる。
+
+```sh
+docker compose run --rm --build e2e
+```
+
 ## Frontend Assets
 
 Tailwind CSS, Phosphor Icons, and Noto Sans JP are built into local static assets. Do not load them from a CDN.

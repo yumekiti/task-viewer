@@ -17,7 +17,7 @@ services:
       args:
         INSTALL_DEV: "true"
     working_dir: /app
-    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q"]
+    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests"]
     volumes:
       - ./:/app
     profiles:
@@ -31,5 +31,16 @@ services:
       - ./task_viewer/static:/work
       # Keep node_modules inside the container instead of on the host.
       - /work/node_modules
+    profiles:
+      - tools
+
+  e2e:
+    build:
+      context: .
+      dockerfile: Dockerfile.e2e
+    working_dir: /app
+    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q", "e2e"]
+    volumes:
+      - ./:/app
     profiles:
       - tools

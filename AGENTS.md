@@ -18,14 +18,12 @@ When source code is added, prefer a predictable layout:
 
 ## Build, Test, and Development Commands
 
-No build or test tooling is defined yet. When adding tooling, document the canonical commands in `README.md` and keep this guide aligned.
+Everything runs in containers; `README.md` is the source of truth for these commands. Keep this list aligned with it.
 
-Suggested command patterns:
-
-- `make test` or the package manager equivalent: run the full test suite.
-- `make lint`: run formatting and static checks.
-- `make build`: produce distributable artifacts.
-- `make dev`: start a local development server or watcher.
+- `docker compose up -d task-viewer`: start the server (viewer, API, and the only process that opens `data/tasks.db`).
+- `docker compose run --rm --build test`: unit and API tests (`tests/`).
+- `docker compose run --rm --build e2e`: browser tests of the viewer (`e2e/`, Playwright). Run them after any UI change and add a test for each new UI operation.
+- `docker compose run --rm assets`: rebuild Tailwind CSS, fonts, and icons after using a new Tailwind class; then bump the `?v=` keys in `task_viewer/static/index.html`.
 
 Prefer adding repeatable commands over relying on editor-specific workflows.
 

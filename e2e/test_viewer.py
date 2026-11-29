@@ -1,0 +1,101 @@
+"""End-to-end checks of the main viewer flows (docs/spec/board.md, editing.md, current-context.md)."""
+
+import re
+import time
+
+from playwright.sync_api import expect
+
+
+def open_viewer(page, server, view="tasks"):
+    page.goto(f"{server.base_url}/task-viewer/#{view}")
+    page.wait_for_selector("#projectRoot section, #boardRoot section", timeout=5000)
+
+
+def wait_until(check, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if check():
+            return True
+        time.sleep(0.1)
+    return check()
+
+
+def test_tree_loads_without_errors(page, server):
+    open_viewer(page, server)
+    expect(page.get_by_role("heading", name="Network switch replacement")).to_be_visible()
+    expect(page.get_by_role("tab", name="Tasks")).to_have_attribute("aria-selected", "true")
+    assert page.errors == []
+
+
+def test_board_tab_shows_five_columns(page, server):
+    open_viewer(page, server)
+    page.get_by_role("tab", name="看板").click()
+    expect(page).to_have_url(re.compile(r"#board$"))
+    headings = page.locator("#boardRoot .board-column h3")
+    expect(headings).to_have_count(5)
+    expect(page.locator('#boardRoot .board-column[data-column="open"] .board-card')).not_to_have_count(0)
+    assert page.errors == []
+
+
+def test_selection_checkbox_reaches_the_context(page, server):
+    open_viewer(page, server)
+    page.locator('#projectRoot .context-select[data-item-id="monitoring-alerts"]').check()
+    expect(page.locator("#selectionSummary")).to_contain_text("AIに伝える: 1件")
+    expected = [{"projectId": "monitoring", "itemId": "monitoring-alerts"}]
+    assert wait_until(lambda: server.get("/api/context")["context"]["selections"] == expected)
+
+
+def test_complete_and_undo(page, server):
+    open_viewer(page, server)
+    page.get_by_role("button", name="完了にする: Tune alert thresholds").click()
+    expect(page.locator("#statusMessage")).to_contain_text("完了にしました")
+    assert server.item("monitoring-alerts")["status"] == "done"
+    page.locator("#undoStatus").click()
+    expect(page.locator("#statusMessage")).to_contain_text("未完了に戻しました")
+    assert server.item("monitoring-alerts")["status"] == "open"
+
+
+def test_board_move_select_changes_status(page, server):
+    open_viewer(page, server, "board")
+    page.get_by_label("移動先: Tune alert thresholds").select_option("doing")
+    expect(page.locator('#boardRoot .board-column[data-column="doing"] .board-card[data-item-id="monitoring-alerts"]')).to_be_visible()
+    assert server.item("monitoring-alerts")["status"] == "doing"
+
+
+def test_edit_title_and_delete_with_undo(page, server):
+    open_viewer(page, server)
+    page.get_by_role("button", name="編集: Tune alert thresholds").click()
+    page.locator("#editTitle").fill("Tune alert thresholds v2")
+    page.locator('#editForm button[type="submit"]').click()
+    expect(page.locator("#statusMessage")).to_contain_text("更新しました")
+    assert server.item("monitoring-alerts")["title"] == "Tune alert thresholds v2"
+
+    page.get_by_role("button", name=re.compile("^編集: .*Submit year-end paperwork")).click()
+    page.locator("#editDelete").click()
+    expect(page.locator("#statusMessage")).to_contain_text("削除しました")
+    page.locator("#undoStatus").click()
+    expect(page.locator("#statusMessage")).to_contain_text("元に戻しました")
+    assert server.item("year-end-submit")["due"] == "2026-12-20"
+
+
+def test_add_here_creates_a_child(page, server):
+    open_viewer(page, server)
+    page.locator('#projectRoot .context-select[data-item-id="monitoring-alerts"]').check()
+    page.locator("#openAddForm").click()
+    page.locator("#addTitle").fill("Raise threshold to 90%")
+    page.locator("#addTitle").press("Enter")
+    expect(page.locator("#statusMessage")).to_contain_text("追加しました")
+    added = [item for item in server.get("/api/tasks")["items"] if item["title"] == "Raise threshold to 90%"]
+    assert len(added) == 1 and added[0]["parent"] == "monitoring-alerts"
+
+
+def test_changes_made_elsewhere_appear_automatically(page, server):
+    open_viewer(page, server, "board")
+    server.operate([{"op": "update_item", "id": "monitoring-alerts", "status": "verify"}])
+    expect(page.locator('#boardRoot .board-column[data-column="verify"] .board-card[data-item-id="monitoring-alerts"]')).to_be_visible(timeout=10000)
+
+
+def test_empty_database_explains_how_to_start(page, empty_server):
+    page.goto(f"{empty_server.base_url}/task-viewer/#tasks")
+    expect(page.locator("#projectRoot")).to_contain_text("タスクがまだ登録されていません")
+    assert page.errors == []

@@ -26,5 +26,5 @@ UI、レイアウト、導線、表示密度、アクセシビリティ、ビジ
 - Projectの追加はタブ右の「＋ Project」、編集・クローズ・削除は見出しの「Projectを編集」から行う（[../spec/editing.md](../spec/editing.md) の Projects）。
 - 編集と削除は各行・各カードの「編集」ボタンから、標準の `<dialog>` で行う。削除は確認ダイアログの代わりに「元に戻す」で取り消せるようにする（[../spec/editing.md](../spec/editing.md)）。
 - 選択中の場所への追加は、選択がちょうど1件のときだけヘッダーの「ここに追加」から行う。フォームには追加先を必ず表示し、自然文を解釈する入力欄にはしない（[../spec/current-context.md](../spec/current-context.md)）。
-- UIを変更したら、Tasks画面でCurrent Contextが確認・更新できるか確認する。
+- UIを変更したら、ブラウザテスト（`docker compose run --rm --build e2e`）を通し、Tasks画面と看板でCurrent Contextが確認・更新できるか確かめる。新しい操作を足したら、ブラウザテストにも足す。
 - docsに古い「チャットが主機能」という記述が残っている場合、Context Viewer方針へ更新する。
