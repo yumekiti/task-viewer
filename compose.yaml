@@ -20,3 +20,14 @@ services:
       - ./:/app
     profiles:
       - tools
+
+  assets:
+    image: node:22-slim
+    working_dir: /work
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run build:assets"]
+    volumes:
+      - ./task_viewer/static:/work
+      # Keep node_modules inside the container instead of on the host.
+      - /work/node_modules
+    profiles:
+      - tools

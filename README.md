@@ -46,13 +46,13 @@ docker compose run --rm --build test
 
 Tailwind CSS, Phosphor Icons, and Noto Sans JP are built into local static assets. Do not load them from a CDN.
 
-After changing Tailwind classes, theme tokens, icon assets, or font assets, rebuild:
+After changing Tailwind classes, theme tokens, icon assets, or font assets, rebuild in a Node container (nothing is installed on the host; packages stay inside the container, and Docker only leaves an empty, gitignored `task_viewer/static/node_modules` folder as the mount point):
 
 ```sh
-cd task_viewer/static
-npm install --cache /private/tmp/npm-cache
-npm run build:assets
+docker compose run --rm assets
 ```
+
+This runs `npm ci` and `npm run build:assets` in `task_viewer/static` and writes `task_viewer/static/assets/`. Tailwind only generates classes that appear in `index.html` and `app.mjs`, so rebuild whenever you use a class that was not used before. Commit the regenerated files under `assets/`.
 
 ## Local AI Context and Tasks
 
