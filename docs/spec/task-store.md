@@ -55,6 +55,7 @@ CREATE TABLE projects (
   closed       TEXT,
   keywords     TEXT NOT NULL DEFAULT '[]',   -- JSON array of strings
   links        TEXT NOT NULL DEFAULT '[]',   -- JSON array of {title, url}
+  period       TEXT,                         -- e.g. '2026h2', or NULL
   position     INTEGER NOT NULL
 );
 
@@ -110,7 +111,7 @@ CREATE TABLE history (
 - 親をたどっても自分に戻らない（循環しない）。
 - `status` が `kind` に合った値である。
 - 日付が `YYYY-MM-DD` か `NULL` である。
-- `task` / `schedule` が `done` / `closed` なら `completed` が入っている。それ以外の状態なら `completed` は `NULL`。
+- `task` / `schedule` が `done` / `closed` 以外の状態なら `completed` は `NULL`。`done` / `closed` で `completed` が `NULL` なのは「完了日が分からない」ことを表す（Markdownから取り込んだ過去の完了タスク）。新しく完了にした場合は必ず操作日が入る。
 
 ## Update rules
 
@@ -123,7 +124,7 @@ CREATE TABLE history (
 - **子の追加**: 親子関係は明示的に指定したときだけ作る。タイトルが似ているだけで既存Itemの子にしない（[append-routing.md](./append-routing.md)）。
 - **削除**: 子を持つItemは削除できない。先に子を移動するか削除する。
 - **移動**: 別Projectへ移す場合、子も一緒に移る。親を変える場合、循環しないことを確認する。
-- **Projectの自動クローズ**: 今の `metadata-design.md` には「行動が必要なItemが無くなったらProjectを `closed` にする」規則がある。引き継ぐかは未決（[../product/storage-direction.md](../product/storage-direction.md) の未決事項）。
+- **Projectのクローズ**: 自動では閉じない（今の `metadata-design.md` にある「行動が必要なItemが無くなったら `closed` にする」規則は引き継がない）。Projectの `status` を `closed` にしたときに `closed` を操作日にし、`closed` 以外に戻したときに `closed` を `NULL` にする。
 
 ## Writing
 
@@ -154,7 +155,7 @@ CREATE TABLE history (
     {
       "id": "switch-replacement", "workspace": "infra", "title": "Network switch replacement",
       "status": "active", "owner": null, "created": null, "updated": "2026-11-29", "closed": null,
-      "keywords": ["switch", "cutover"],
+      "keywords": ["switch", "cutover"], "period": "2026h2",
       "links": [{ "title": "Replacement plan", "url": "https://example.com/switch-plan" }]
     }
   ],
@@ -187,6 +188,9 @@ CREATE TABLE history (
 
 - 構造（Workspace、Project、Itemの親子関係、表示順）は今のパーサー（`task_viewer/model.py`）の結果から作る。
 - 状態、日付、担当などは `.meta.md` の表から補う。`unknown` は `NULL` にする。
-- 期（2026h2）の扱いは未決事項。
-- 既に `data/tasks.db` がある場合は上書きしない。
+- 期はProjectの `period` に入れる。値はファイル名（`2026h2.md` なら `2026h2`）から取る。
+- IDの規則（`^[a-z0-9][a-z0-9-]*$`）に合わないIDは作り直す。今のパーサーはHTMLコメントの無いNoteや補足行に、日本語のタイトルからIDを作っているためである。作り直したIDは `<親のID>-note-<番号>` の形にし、変換時に一覧を表示する。
+- 構造はパーサーの結果（今の画面に表示されている親子関係）を優先する。`.meta.md` の `parent` / `related_item` は使わない。
+- 期限は、今の画面と同じくタイトルの日付から取る。タイトルに日付が無い場合だけ `.meta.md` の `due` を使う。
+- DBに既にProjectが1件でもある場合は取り込まない。二重に取り込まないためである。
 - 変換後、変換前後で `/api/task-state` 相当の出力（Project数、未完了・完了・Note数、親子関係、今日候補）を比べ、一致することを確認する。

@@ -49,15 +49,15 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 ### 既存のエンドポイント
 
 - `GET /api/task-state`、`GET /api/context`、`POST /api/context`: そのまま残す。切り替え後はDBから作る。ContextはDBとは別ファイルなので、`If-Match` は不要。
-- `GET /api/task-markdown`: Markdownを正本でなくすときに廃止する。Webビューの「Markdown」画面をどうするかは未決事項。
+- `GET /api/task-markdown`: 正本をSQLiteに切り替えるときに、Webビューの「Markdown」画面と一緒に廃止する。
 
 ## Operations
 
 | op | 必須 | 任意 | 内容 |
 | --- | --- | --- | --- |
 | `add_workspace` | `id`, `label` | `note` | Workspaceを作る。 |
-| `add_project` | `workspace`, `title` | `id`, `status`, `keywords`, `links` | Projectを作る。`id` 省略時はタイトルから作る。 |
-| `update_project` | `id` | `title`, `status`, `owner`, `keywords`, `links`, `workspace` | Projectを変更する。 |
+| `add_project` | `workspace`, `title` | `id`, `status`, `owner`, `keywords`, `links`, `period` | Projectを作る。`id` 省略時はタイトルから作る。 |
+| `update_project` | `id` | `title`, `status`, `owner`, `keywords`, `links`, `period`, `workspace` | Projectを変更する。`status` を `closed` にすると `closed` に操作日が入る（自動では閉じない）。 |
 | `add_item` | `project`, `title` | `id`, `parent`, `kind`（既定 `task`）, `status`, `due`, `start`, `priority`, `owner`, `assignee`, `tags`, `position` | Itemを作る。`id` 省略時はタイトルから作り、重複したら番号を付ける。 |
 | `update_item` | `id` | `title`, `kind`, `status`, `due`, `start`, `priority`, `owner`, `assignee`, `blockedBy`, `recurrence`, `tags` | 指定したフィールドだけ変える。 |
 | `complete_item` | `id` | | 完了にする（[task-store.md](./task-store.md) の完了の規則）。 |
