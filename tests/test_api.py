@@ -185,3 +185,14 @@ def test_tree_items_carry_kind_status_and_completed(app_env):
     app_env["store"].apply([{"op": "update_item", "id": "switch-install", "status": "doing"}], base_revision=1, source="test")
     item = app_env["client"].get("/api/task-state").json()["projects"][0]["items"][0]
     assert item["type"] == "open" and item["kind"] == "task" and item["status"] == "doing" and item["completed"] == ""
+
+
+def test_revision_endpoint_tracks_task_and_context_changes(app_env):
+    seed(app_env["store"])
+    client = app_env["client"]
+    first = client.get("/api/revision").json()
+    assert first["revision"] == 1
+    app_env["store"].apply([{"op": "complete_item", "id": "switch-install"}], base_revision=1, source="cli")
+    assert client.get("/api/revision").json()["revision"] == 2
+    client.post("/api/context", json={"selections": [{"projectId": "switch-replacement", "itemId": ""}]})
+    assert client.get("/api/revision").json()["contextUpdatedAt"] != first["contextUpdatedAt"]

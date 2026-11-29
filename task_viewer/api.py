@@ -60,6 +60,12 @@ def post_task_import(payload: SnapshotPayload) -> JSONResponse:
     return JSONResponse(result, headers={"ETag": etag(result["revision"])})
 
 
+@app.get("/api/revision")
+def get_revision() -> dict:
+    """Cheap change check for the viewer: polled to pick up edits made elsewhere (AI/CLI, other tabs)."""
+    return {"revision": store.revision(), "contextUpdatedAt": read_context_file(CONTEXT_FILE)["updatedAt"]}
+
+
 @app.get("/api/tasks")
 def get_tasks() -> JSONResponse:
     exported = store.export()

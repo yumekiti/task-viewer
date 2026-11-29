@@ -12,6 +12,7 @@ AI/CLI ────HTTP──┘                                        └─> 
 
 - DBを開くのはサーバーのプロセスだけ。WebビューもCLIも、読み書きはサーバーのAPIを通す（理由は [../spec/task-store.md](../spec/task-store.md) の SQLite settings）。
 - 更新の規則と検証は `store.py` だけに実装し、WebビューとCLIのどちらから更新しても同じ結果にする。
+- Webビューは `GET /api/revision` を5秒ごとに確かめ、AI / CLI での変更を自動で読み直す。
 
 ## Modules
 

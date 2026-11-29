@@ -12,6 +12,10 @@ const VIEWS = ["tasks", "board"];
 let activeView = "tasks";
 // Whether the done column shows every card instead of the most recent ones.
 let showAllDone = false;
+// Auto-refresh: picks up changes made elsewhere (AI/CLI, other tabs). See docs/spec/board.md and ui-priority.
+const REFRESH_INTERVAL_MS = 5000;
+let writesInFlight = 0;
+let dragging = false;
 
 const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
@@ -38,6 +42,7 @@ async function init() {
   activeView = viewFromHash();
   bindEvents();
   await loadState();
+  startAutoRefresh();
 }
 
 function viewFromHash() {
@@ -403,11 +408,13 @@ async function saveSelections(next) {
   const previousContext = state.context;
   state.context = { ...state.context, selections: next };
   renderAll();
-  const response = await fetch("/api/context", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ selections: next, mode: contextMode(), scope: contextScope() })
-  });
+  const response = await trackWrite(
+    fetch("/api/context", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ selections: next, mode: contextMode(), scope: contextScope() })
+    })
+  );
   if (!response.ok) {
     state.context = previousContext;
     renderAll();
@@ -578,11 +585,22 @@ async function removeAddedItem(itemId, title) {
 }
 
 function postOperations(operations) {
-  return fetch("/api/tasks/operations", {
-    method: "POST",
-    headers: { "content-type": "application/json", "If-Match": `"rev-${state.revision}"` },
-    body: JSON.stringify({ source: "web", operations })
-  });
+  return trackWrite(
+    fetch("/api/tasks/operations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "If-Match": `"rev-${state.revision}"` },
+      body: JSON.stringify({ source: "web", operations })
+    })
+  );
+}
+
+async function trackWrite(request) {
+  writesInFlight += 1;
+  try {
+    return await request;
+  } finally {
+    writesInFlight -= 1;
+  }
 }
 
 function plainText(value) {
@@ -780,9 +798,13 @@ function bindBoardMoves() {
     card.addEventListener("dragstart", (event) => {
       event.dataTransfer.setData("text/plain", card.dataset.itemId);
       event.dataTransfer.effectAllowed = "move";
+      dragging = true;
       card.classList.add("opacity-50");
     });
-    card.addEventListener("dragend", () => card.classList.remove("opacity-50"));
+    card.addEventListener("dragend", () => {
+      dragging = false;
+      card.classList.remove("opacity-50");
+    });
   });
   document.querySelectorAll(".board-column").forEach((column) => {
     column.addEventListener("dragover", (event) => {
@@ -981,6 +1003,59 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
+}
+
+
+// ------------------------------------------------------------- auto-refresh
+function startAutoRefresh() {
+  setInterval(checkForUpdates, REFRESH_INTERVAL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkForUpdates();
+  });
+}
+
+async function checkForUpdates() {
+  if (document.hidden || !state || writesInFlight > 0 || dragging) return;
+  // Re-rendering would close an open select, so wait while one has focus.
+  if (document.activeElement?.matches?.("select")) return;
+  // Do not risk rebuilding the add form while the user is typing in it.
+  if (document.querySelector("#addTitle")?.value) return;
+  const latest = await fetch("/api/revision", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .catch(() => null);
+  if (!latest || writesInFlight > 0) return;
+  const sameTasks = latest.revision === state.revision;
+  const sameContext = (latest.contextUpdatedAt || "") === (state.context?.updatedAt || "");
+  if (sameTasks && sameContext) return;
+  const focus = captureFocus();
+  await loadState();
+  restoreFocus(focus);
+}
+
+const FOCUS_CLASSES = ["context-select", "status-toggle", "board-move"];
+
+function captureFocus() {
+  const active = document.activeElement;
+  if (!active || active === document.body) return null;
+  const className = FOCUS_CLASSES.find((name) => active.classList?.contains(name));
+  if (!className) return active.id ? { id: active.id } : null;
+  return {
+    className,
+    region: active.closest("#todayPanel, #projectRoot, #boardRoot")?.id || "",
+    itemId: active.dataset.itemId ?? "",
+    projectId: active.dataset.projectId
+  };
+}
+
+function restoreFocus(target) {
+  if (!target) return;
+  if (target.id) {
+    document.getElementById(target.id)?.focus({ preventScroll: true });
+    return;
+  }
+  const scope = (target.region && document.getElementById(target.region)) || document;
+  const projectFilter = target.projectId === undefined ? "" : `[data-project-id="${CSS.escape(target.projectId)}"]`;
+  scope.querySelector(`.${target.className}[data-item-id="${CSS.escape(target.itemId)}"]${projectFilter}`)?.focus({ preventScroll: true });
 }
 
 init();
