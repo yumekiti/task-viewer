@@ -104,11 +104,14 @@ def context_state(projects: list[dict], today_limit: int) -> dict:
 
 
 @app.get("/api/task-state")
-def get_task_state() -> dict:
-    projects = projects_from_export(store.export())
+def get_task_state() -> JSONResponse:
+    exported = store.export()
+    projects = projects_from_export(exported)
     state = context_state(projects, 8)
     state["projects"] = projects
-    return state
+    # The viewer sends this revision back in If-Match when it changes tasks.
+    state["revision"] = exported["revision"]
+    return JSONResponse(state, headers={"ETag": etag(exported["revision"])})
 
 
 @app.get("/api/context")

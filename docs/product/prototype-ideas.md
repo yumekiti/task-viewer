@@ -72,7 +72,8 @@
 - Project単位でEntryを見る。
 - Workspace、Project、状態、検索語で絞り込む。
 - 中身をまとめて確認したいときは、CLIの `export` でJSONに書き出す（Web UIには元データの表示画面を置かない）。
-- 参照中のProject/Itemを選び、外部AIが読めるContextとして保存する。
+- 参照中のProject/Itemを選び（複数可）、外部AIが読めるContextとして保存する。
+- 左側の状態ラベルを押してタスクを完了・再開する。操作後は「元に戻す」で取り消せる。
 - 同じディレクトリで開いた外部AI/CLIセッションから現在Context、Task tree、Today queueを読む。
 
 ## 追記先解決の方針

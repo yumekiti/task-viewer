@@ -3,6 +3,8 @@ let filter = "open";
 let query = "";
 let workspace = "all";
 let projectFilter = "all";
+// Items toggled in this view stay visible until the filters change, so rows do not shift under the cursor.
+const recentlyToggled = new Set();
 
 const PERSISTED_FILTERS_KEY = "task-viewer.filters.v1";
 const FILTER_VALUES = new Set(["open", "all", "done", "notes"]);
@@ -15,7 +17,8 @@ const els = {
   projectSelect: document.querySelector("#projectSelect"),
   projectRoot: document.querySelector("#projectRoot"),
   sourceLabel: document.querySelector("#sourceLabel"),
-  selectionSummary: document.querySelector("#selectionSummary")
+  selectionSummary: document.querySelector("#selectionSummary"),
+  statusMessage: document.querySelector("#statusMessage")
 };
 
 async function init() {
@@ -28,14 +31,14 @@ function bindEvents() {
   els.filterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       filter = button.dataset.filter;
-      saveFilters();
+      filtersChanged();
       renderTasks();
     });
   });
 
   els.searchInput.addEventListener("input", (event) => {
     query = event.target.value;
-    saveFilters();
+    filtersChanged();
     renderTasks();
   });
 
@@ -43,13 +46,13 @@ function bindEvents() {
     workspace = event.target.value;
     ensureProjectFilterMatchesWorkspace();
     populateProjects();
-    saveFilters();
+    filtersChanged();
     renderTasks();
   });
 
   els.projectSelect.addEventListener("change", (event) => {
     projectFilter = event.target.value;
-    saveFilters();
+    filtersChanged();
     renderTasks();
   });
 }
@@ -179,6 +182,7 @@ function renderTasks() {
 
   els.projectRoot.innerHTML = visibleProjects.map(renderProject).join("");
   bindSelectBoxes();
+  bindStatusToggles();
 }
 
 function updateFilterButtons() {
@@ -233,7 +237,7 @@ function renderActionItem(project, item) {
     <div class="relative last:mb-0">
       <div class="${lineClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors hover:bg-actionSoft/40">
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
-          <span class="whitespace-nowrap text-xs font-bold text-muted">${escapeHtml(item.type === "done" ? "done" : statusLabel(item))}</span>
+          ${renderStatusControl(item, item.type === "done" ? "done" : statusLabel(item))}
           <span class="min-w-0">
             <span class="block break-all font-bold leading-relaxed">${renderTitle(item, { stripDue: item.type === "open" && Boolean(item.due) })}</span>
           </span>
@@ -266,7 +270,7 @@ function renderChildNode(project, item) {
     <div>
       <div class="${stateClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-actionSoft/40">
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
-          <span class="whitespace-nowrap text-xs font-bold text-muted">${escapeHtml(label)}</span>
+          ${renderStatusControl(item, label)}
           <span class="min-w-0">
             <span class="block break-all text-sm ${item.type === "note" ? "" : "font-bold"} leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
             ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
@@ -373,6 +377,79 @@ function plainText(value) {
   return String(value || "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").trim();
 }
 
+// Completion is toggled from the status label on the left. The checkbox on the right is
+// reserved for the AI selection, so the two are never confused (docs/spec/current-context.md).
+function renderStatusControl(item, label) {
+  if (item.type === "note") {
+    return `<span class="whitespace-nowrap text-xs font-bold text-muted">${escapeHtml(label)}</span>`;
+  }
+  const done = item.type === "done";
+  const action = done ? "未完了に戻す" : "完了にする";
+  const icon = done ? "ph-arrow-counter-clockwise" : "ph-check-circle";
+  return `
+    <button class="status-toggle inline-flex items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold text-muted transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50" type="button" data-item-id="${escapeHtml(item.id)}" data-done="${done}" data-title="${escapeHtml(plainText(item.title))}" aria-label="${action}: ${escapeHtml(plainText(item.title))}" title="${action}">
+      <i class="ph ${icon} text-sm" aria-hidden="true"></i>${escapeHtml(label)}
+    </button>
+  `;
+}
+
+function bindStatusToggles() {
+  document.querySelectorAll(".status-toggle").forEach((button) => {
+    if (button.dataset.bound) return;
+    button.dataset.bound = "true";
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      toggleCompletion(button.dataset.itemId, button.dataset.done === "true", button.dataset.title);
+    });
+  });
+}
+
+async function toggleCompletion(itemId, done, title) {
+  const operation = done ? { op: "reopen_item", id: itemId } : { op: "complete_item", id: itemId };
+  recentlyToggled.add(itemId);
+  let response;
+  try {
+    response = await fetch("/api/tasks/operations", {
+      method: "POST",
+      headers: { "content-type": "application/json", "If-Match": `"rev-${state.revision}"` },
+      body: JSON.stringify({ source: "web", operations: [operation] })
+    });
+  } catch (error) {
+    showStatus("サーバーに接続できませんでした。", "warn");
+    renderTasks();
+    return;
+  }
+  if (response.status === 412) {
+    await loadState();
+    showStatus("ほかの場所で更新されていたため、最新の内容を読み込みました。もう一度操作してください。", "warn");
+    return;
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    showStatus(`更新できませんでした: ${body.message || response.status}`, "warn");
+    renderTasks();
+    return;
+  }
+  await loadState();
+  showStatus(done ? `「${title}」を未完了に戻しました。` : `「${title}」を完了にしました。`, "ok", () => toggleCompletion(itemId, !done, title));
+  const sameButton = document.querySelector(`.status-toggle[data-item-id="${CSS.escape(itemId)}"]`);
+  (sameButton || document.querySelector("#undoStatus"))?.focus();
+}
+
+function showStatus(text, tone, undo) {
+  const toneClass = tone === "warn" ? "text-warn" : "text-action";
+  els.statusMessage.innerHTML = `
+    <span class="font-bold ${toneClass}">${escapeHtml(text)}</span>
+    ${undo ? `<button id="undoStatus" class="font-bold text-muted underline transition-colors hover:text-action" type="button">元に戻す</button>` : ""}
+  `;
+  if (undo) {
+    document.querySelector("#undoStatus").addEventListener("click", (event) => {
+      event.currentTarget.disabled = true;
+      undo();
+    });
+  }
+}
+
 function filterItemTree(project, items, includeAll = false) {
   return items
     .map((item) => {
@@ -386,7 +463,13 @@ function filterItemTree(project, items, includeAll = false) {
     .filter(Boolean);
 }
 
+function filtersChanged() {
+  recentlyToggled.clear();
+  saveFilters();
+}
+
 function shouldShow(project, item) {
+  if (recentlyToggled.has(item.id)) return true;
   if (filter === "open" && item.type !== "open") return false;
   if (filter === "done" && item.type !== "done") return false;
   if (filter === "notes" && item.type !== "note") return false;

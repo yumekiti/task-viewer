@@ -123,3 +123,31 @@ def test_version_1_context_file_is_read_as_selections(app_env):
         {"projectId": "switch-replacement", "itemId": "switch-install"},
         {"projectId": "switch-replacement", "itemId": ""},
     ]
+
+
+def test_task_state_includes_revision_for_viewer_writes(app_env):
+    seed(app_env["store"])
+    response = app_env["client"].get("/api/task-state")
+    assert response.json()["revision"] == 1
+    assert response.headers["etag"] == '"rev-1"'
+
+
+def test_viewer_complete_and_reopen_round_trip(app_env):
+    seed(app_env["store"])
+    client = app_env["client"]
+    done = client.post(
+        "/api/tasks/operations",
+        json={"source": "web", "operations": [{"op": "complete_item", "id": "switch-install"}]},
+        headers={"If-Match": '"rev-1"'},
+    )
+    assert done.status_code == 200
+    state = client.get("/api/task-state").json()
+    assert state["projects"][0]["items"][0]["type"] == "done" and state["revision"] == 2
+    reopened = client.post(
+        "/api/tasks/operations",
+        json={"source": "web", "operations": [{"op": "reopen_item", "id": "switch-install"}]},
+        headers={"If-Match": '"rev-2"'},
+    )
+    assert reopened.status_code == 200
+    item = app_env["store"].export()["items"][0]
+    assert item["status"] == "open" and item["completed"] is None and item["source"] == "test"

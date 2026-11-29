@@ -1,6 +1,6 @@
 # 保存形式の方向性: Markdown から SQLite へ
 
-状態: 正本はSQLiteに切り替え済み（2026-11-29）。残りはWebビューへの編集操作の追加（進め方の6）。現行の仕様は [../spec/task-store.md](../spec/task-store.md)、[../spec/task-api.md](../spec/task-api.md)、[../spec/task-cli.md](../spec/task-cli.md)、[../spec/data-directory.md](../spec/data-directory.md)。
+状態: 正本はSQLiteに切り替え済み（2026-11-29）。Webビューの完了・再開は実装済み。残りは選択中のContextへの追加（進め方の6）。現行の仕様は [../spec/task-store.md](../spec/task-store.md)、[../spec/task-api.md](../spec/task-api.md)、[../spec/task-cli.md](../spec/task-cli.md)、[../spec/data-directory.md](../spec/data-directory.md)。
 
 ## 方向性（ユーザー決定 2026-11-29）
 
@@ -49,7 +49,7 @@
 
 ## 切り替えで更新したdocs
 
-SQLiteを正本にしたことで次の前提が変わり、切り替えと同じ変更で更新した。最後の2項目（Web UIの役割分担と画面構成）は、Webビューに編集操作を入れる段階（進め方の6）で更新する。
+SQLiteを正本にしたことで次の前提が変わり、切り替えと同じ変更で更新した。最後の2項目（Web UIの役割分担と画面構成）は、完了・再開を入れたときに [../policies/ui-priority.md](../policies/ui-priority.md) と [../spec/current-context.md](../spec/current-context.md) で更新した。
 
 - [concept.md](./concept.md): 「Markdownはデータと編集の基盤として残す」「Web UIはMarkdownの置き換えではない」。
 - [prototype-ideas.md](./prototype-ideas.md): 「視認性が良い `.md` 管理を裏側に持つContext Viewer」、Markdownビュー。
@@ -81,4 +81,4 @@ SQLiteを正本にしたことで次の前提が変わり、切り替えと同�
 3. 更新API（`task_viewer/api.py`）とCLI（`task_viewer/tasks.py`）を作る。実環境で、ホストと共有した `data/` でSQLiteが正しく動くかを確認する。（完了）
 4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。（完了）
 5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。（完了。16 Project・未完了23・完了12・メモ97を取り込み、取り込み後も今の画面と一致することを確認した。IDの作り直し104件、`.meta.md` から補った期限1件）
-6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。
+6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。（完了・再開は実装済み 2026-11-29。残り: 選択中のContextへの追加）
