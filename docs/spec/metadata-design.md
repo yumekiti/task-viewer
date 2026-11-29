@@ -222,12 +222,7 @@ When only a note is added:
 
 `data/2026h2.meta.md` uses the expanded table headers for Projects, Action Required Items, and Reference Items. Historical lifecycle dates that cannot be proven stay as `unknown`; visible dates are only backfilled as `due` when they clearly represent a due or scheduled date.
 
-Remaining work:
-
-1. Backfill `created`, `updated`, `completed`, `owner`, and `assignee` only when there is evidence.
-2. Update future task-editing paths so completion updates set `updated` and `completed` at the same time as the human checkbox.
-3. Keep the Web viewer read-oriented; it should persist Current Context but not own broad task mutation.
-4. Add tests before relying on expanded metadata for UI behavior.
+This section is a record from before the switch to SQLite (2026-11-29). The remaining work listed here no longer applies: lifecycle fields, editing, and tests now live in the task store (see [task-store.md](./task-store.md) and [editing.md](./editing.md)).
 
 ## Known Current Gap
 
