@@ -127,7 +127,7 @@ The current trial files are:
 
 - `data/2026h2.md`
 - `data/2026h2.meta.md`
-- `assets/samples/2026h2.example.md` and `assets/samples/2026h2.example.meta.md` (committed sample data; the real files above are gitignored)
+- `data/samples/2026h2.example.md` and `data/samples/2026h2.example.meta.md` (committed sample data; the real files above are gitignored)
 - `task_viewer/static/index.html`
 - `task_viewer/static/app.mjs`
 - `task_viewer/api.py`

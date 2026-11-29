@@ -22,7 +22,7 @@ Webビューはタスク本文を `/api/task-markdown` 経由で読む。`data/`
 
 ## Samples
 
-初回セットアップ用のサンプルは `assets/samples/` に置く。架空のデータのみを置き、実データをサンプルへコピーしない。コピー手順は [README.md](../../README.md) の Run に書く。
+初回セットアップ用のサンプルは `data/samples/` に置く。`data/` の中でこのディレクトリだけはgitで管理する（`.gitignore` で除外の対象外にしている）。架空のデータのみを置き、実データをサンプルへコピーしない。実データを誤って `data/samples/` に保存するとコミットされるので注意する。コピー手順は [README.md](../../README.md) の Run に書く。
 
 ## Path variables
 
@@ -41,7 +41,7 @@ Composeはリポジトリ全体を `/app` にマウントするので、ホス�
 
 ## tasks/ の廃止（完了 2026-11-29）
 
-以前はこれらのファイルを `tasks/` に置いていた。`tasks/` は廃止し、実データは `data/`、サンプルは `assets/samples/` に移した。新しいデータ、コード、docsで `tasks/` を参照しない。
+以前はこれらのファイルを `tasks/` に置いていた。`tasks/` は廃止し、実データは `data/`、サンプルは `data/samples/` に移した。新しいデータ、コード、docsで `tasks/` を参照しない。
 
 ## 今後の保存形式
 

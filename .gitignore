@@ -1,5 +1,7 @@
-# Local task data and context state (see docs/spec/data-directory.md)
-data/
+# Local task data and context state (see docs/spec/data-directory.md).
+# data/samples/ holds fictional samples only and stays tracked.
+data/*
+!data/samples/
 .env
 __pycache__/
 .pytest_cache/

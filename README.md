@@ -11,9 +11,8 @@ Markdownで管理しているタスクを、親子関係を崩さず読むため
 タスク本文 `data/2026h2.md` と `data/2026h2.meta.md` は社内リンクなどを含む個人データのため、gitで管理しない（詳細は [docs/spec/data-directory.md](docs/spec/data-directory.md)）。初回はサンプルからコピーする。
 
 ```sh
-mkdir -p data
-cp assets/samples/2026h2.example.md data/2026h2.md
-cp assets/samples/2026h2.example.meta.md data/2026h2.meta.md
+cp data/samples/2026h2.example.md data/2026h2.md
+cp data/samples/2026h2.example.meta.md data/2026h2.meta.md
 ```
 
 ローカル環境を汚さないため、サービス起動はComposeを使う。

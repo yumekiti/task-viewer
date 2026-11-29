@@ -12,7 +12,8 @@ When source code is added, prefer a predictable layout:
 
 - `src/` for application or library code.
 - `tests/` for automated tests that mirror `src/` structure.
-- `assets/` for static files such as images, fixtures, or sample data.
+- `assets/` for static files such as images or fixtures, when needed.
+- `data/` for local task data (gitignored); only the fictional samples in `data/samples/` are committed.
 - `docs/` for design notes, usage guides, and architecture decisions.
 
 ## Build, Test, and Development Commands
