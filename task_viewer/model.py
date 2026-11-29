@@ -310,7 +310,7 @@ def build_current_context(projects: list[dict], context: dict) -> dict:
         "project": compact_project(project),
         "item": compact_item(project, item) if item else None,
         "path": [
-            {"id": row["id"], "type": row["type"], "title": strip_markdown(row["title"]), "due": row["due"]}
+            {"id": row["id"], "type": row["type"], "status": row.get("status", ""), "title": strip_markdown(row["title"]), "due": row["due"]}
             for row in current["path"]
         ],
     }

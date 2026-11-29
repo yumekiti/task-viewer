@@ -35,3 +35,12 @@ def test_prompt_lists_every_selection(app_env, capsys):
     assert context.main(["--prompt"], client=InProcessApi(app_env["client"])) == 0
     out = capsys.readouterr().out
     assert "Selected 1:" in out and "Selected 2:" in out and "project scope" in out
+
+
+def test_prompt_names_statuses_other_than_open(app_env, capsys):
+    seed(app_env["store"])
+    app_env["store"].apply([{"op": "update_item", "id": "switch-install", "status": "blocked"}], base_revision=1, source="test")
+    app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": "switch-install"}])
+    assert context.main(["--prompt"], client=InProcessApi(app_env["client"])) == 0
+    out = capsys.readouterr().out
+    assert "[blocked] Install switches" in out and "[open] Install switches" not in out

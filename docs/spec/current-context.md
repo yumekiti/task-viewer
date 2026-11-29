@@ -39,7 +39,7 @@ AIに「今どこにフォーカスしているか」を伝えるための選択
 
 ## AIからの見え方
 
-- `python3 -m task_viewer.context`（`--prompt`、`--json`、`--markdown`）と `data/current-context.md` は、選択をすべて列挙する。各選択について、Project、Item、親までの経路、子を出す。
+- `python3 -m task_viewer.context`（`--prompt`、`--json`、`--markdown`）と `data/current-context.md` は、選択をすべて列挙する。各選択について、Project、Item、親までの経路、子を出す。各Itemの種類は `open` / `done` / `note` で出し、それ以外の状態（`doing`、`waiting`、`blocked`、`delegated`、`verify`、`closed`）のときは状態名で出す。
 - サーバーは `data/current-context.md` を、選択を変えたときと、タスクを変えたとき（画面・CLIのどちらからでも）に作り直す。AIがファイルを直接読んでも、古いタスク状態が残らないようにするためである。作り直しに失敗しても、タスクの変更そのものは取り消さない。
 - `--validate` は、選択ごとに次を警告する。
   - Projectが無い（`missing-project`）

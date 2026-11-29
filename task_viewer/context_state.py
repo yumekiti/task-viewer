@@ -190,6 +190,14 @@ def flatten_items(items: list[dict]) -> list[dict]:
     return rows
 
 
+def item_label(item: dict) -> str:
+    """open / done / note, or the named status (doing, waiting, blocked, ...) when it says more."""
+    status = item.get("status") or ""
+    if item.get("type") != "note" and status and status not in {"open", "done"}:
+        return status
+    return item.get("type", "")
+
+
 def selection_heading(selection: dict) -> str:
     current = selection["current"]
     project = current.get("project")
@@ -199,7 +207,7 @@ def selection_heading(selection: dict) -> str:
     if selection["itemId"] and not item:
         return f"{project['workspace']} / {project['title']} > missing item {selection['itemId']}"
     if item:
-        return f"{project['workspace']} / {project['title']} ({project['id']}) > [{item['type']}] {display_title(item)} ({item['id']})"
+        return f"{project['workspace']} / {project['title']} ({project['id']}) > [{item_label(item)}] {display_title(item)} ({item['id']})"
     return f"{project['workspace']} / {project['title']} ({project['id']}) > project scope"
 
 
@@ -224,10 +232,10 @@ def format_context_state(state: dict) -> str:
             current = selection["current"]
             item = current.get("item")
             if item and current.get("path") and len(current["path"]) > 1:
-                lines.append("  Path: " + " > ".join(f"[{row['type']}] {display_title(row)}" for row in current["path"]))
+                lines.append("  Path: " + " > ".join(f"[{item_label(row)}] {display_title(row)}" for row in current["path"]))
             if item and item.get("children"):
                 for child in item["children"][:8]:
-                    lines.append(f"  - [{child['type']}] {display_title(child)}")
+                    lines.append(f"  - [{item_label(child)}] {display_title(child)}")
 
     if state.get("validation"):
         lines.append("")
@@ -259,9 +267,9 @@ def format_prompt(state: dict) -> str:
         current = selection["current"]
         item = current.get("item")
         if item and current.get("path") and len(current["path"]) > 1:
-            lines.append("  - Path: " + " > ".join(f"[{row['type']}] {display_title(row)}" for row in current["path"]))
+            lines.append("  - Path: " + " > ".join(f"[{item_label(row)}] {display_title(row)}" for row in current["path"]))
         if item and item.get("children"):
-            child_rows = [f"[{child['type']}] {display_title(child)}" for child in item["children"][:8]]
+            child_rows = [f"[{item_label(child)}] {display_title(child)}" for child in item["children"][:8]]
             lines.append("  - Children: " + "; ".join(child_rows))
 
     if state.get("validation"):
@@ -294,7 +302,7 @@ def format_context_markdown(state: dict) -> str:
             lines.append(f"### Missing: `{selection['projectId']}` / `{selection['itemId'] or '-'}`")
             continue
         if item:
-            lines.append(f"### `{item['type']}` {display_title(item)}")
+            lines.append(f"### `{item_label(item)}` {display_title(item)}")
             lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
             lines.append(f"- Item: `{item['id']}`")
         elif selection["itemId"]:
@@ -305,11 +313,11 @@ def format_context_markdown(state: dict) -> str:
             lines.append(f"### {project['title']} (project scope)")
             lines.append(f"- Project: `{project['workspace']}` / **{project['title']}** (`{project['id']}`)")
         if item and current.get("path") and len(current["path"]) > 1:
-            lines.append("- Path: " + " > ".join(f"`{row['type']}` {display_title(row)}" for row in current["path"]))
+            lines.append("- Path: " + " > ".join(f"`{item_label(row)}` {display_title(row)}" for row in current["path"]))
         if item and item.get("children"):
             lines.append("- Children:")
             for child in item["children"]:
-                lines.append(f"  - `{child['type']}` {display_title(child)}")
+                lines.append(f"  - `{item_label(child)}` {display_title(child)}")
 
     if state.get("validation"):
         lines.extend(["", "## Validation Warnings"])

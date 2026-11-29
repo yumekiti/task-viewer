@@ -305,9 +305,10 @@ function renderActionItem(project, item) {
     <div class="relative last:mb-0">
       <div class="${lineClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors hover:bg-actionSoft/40">
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
-          ${renderStatusControl(item, item.type === "done" ? "done" : statusLabel(item))}
+          ${renderStatusControl(item, statusLabel(item))}
           <span class="min-w-0">
-            <span class="block break-all font-bold leading-relaxed">${renderTitle(item, { stripDue: item.type === "open" && Boolean(item.due) })}</span>
+            <span class="block break-all font-bold leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
+            ${item.due && (hasNamedStatus(item) || item.type === "done") ? `<span class="mt-1 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
           </span>
         </span>
         ${renderSelectBox(project.id, item.id, item.title)}
@@ -333,7 +334,7 @@ function renderChildNode(project, item) {
     done: "text-done",
     note: "text-muted"
   }[item.type];
-  const label = item.type === "note" ? "note" : item.type === "open" ? "follow" : "done";
+  const label = statusLabel(item, "follow");
   return `
     <div>
       <div class="${stateClass} grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md py-1.5 transition-colors hover:bg-actionSoft/40">
@@ -614,10 +615,11 @@ function renderStatusControl(item, label) {
     return `<span class="whitespace-nowrap text-xs font-bold text-muted">${escapeHtml(label)}</span>`;
   }
   const done = item.type === "done";
+  const tone = ["waiting", "blocked", "delegated"].includes(item.status) ? "text-warn" : "text-muted";
   const action = done ? "未完了に戻す" : "完了にする";
   const icon = done ? "ph-arrow-counter-clockwise" : "ph-check-circle";
   return `
-    <button class="status-toggle inline-flex items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold text-muted transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50" type="button" data-item-id="${escapeHtml(item.id)}" data-done="${done}" data-title="${escapeHtml(plainText(item.title))}" aria-label="${action}: ${escapeHtml(plainText(item.title))}" title="${action}">
+    <button class="status-toggle inline-flex items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold ${tone} transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50" type="button" data-item-id="${escapeHtml(item.id)}" data-done="${done}" data-title="${escapeHtml(plainText(item.title))}" aria-label="${action}: ${escapeHtml(plainText(item.title))}" title="${action}">
       <i class="ph ${icon} text-sm" aria-hidden="true"></i>${escapeHtml(label)}
     </button>
   `;
@@ -916,10 +918,16 @@ function contextScope() {
   return state.context?.scope || "item-subtree";
 }
 
-function statusLabel(item) {
-  if (item.type === "open") return item.due ? formatDate(item.due) : "open";
+// A status other than plain open/done is shown by name, so waiting or blocked work is not hidden as "open".
+function hasNamedStatus(item) {
+  return item.type !== "note" && Boolean(item.status) && !["open", "done"].includes(item.status);
+}
+
+function statusLabel(item, openLabel) {
+  if (item.type === "note") return "note";
+  if (hasNamedStatus(item)) return STATUS_LABELS[item.status] || item.status;
   if (item.type === "done") return "done";
-  return "note";
+  return openLabel ?? (item.due ? formatDate(item.due) : "open");
 }
 
 function duePillClass(item) {
