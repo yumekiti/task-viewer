@@ -13,10 +13,6 @@
 
 ## P2: 仕上げ
 
-- [ ] **10. 見直しと修正**
-  - `docs/design/design-prompt.md` の観点で、全体を見直す。
-  - スマホ幅でも崩れないこと、キーボードだけで主要な操作ができること、色だけで意味を伝えていないことを確認する。
-
 - [ ] **11. docs と README の整合**
   - `AGENTS.md` の「画面はTasksだけ」という記述を、看板タブに合わせて更新する。
   - `README.md`、`docs/product/prototype-ideas.md`、`docs/policies/ui-priority.md`、`docs/spec/current-context.md` を最終的な画面に合わせる。
@@ -34,3 +30,4 @@
 - [x] **7. タイトル・期限・状態を画面で編集する**（ccaccda）: 各行・各カードの「編集」から `<dialog>` で編集・削除。削除は「元に戻す」で同じIDと位置に作り直す。子があれば削除を無効にして理由を表示。仕様は `docs/spec/editing.md`。
 - [x] **8. 空の状態とエラーの状態**（0581d25）: DBが空のときの始め方の案内、タスクの無いProjectの表示、絞り込み0件の解除ボタン、読み込み失敗と接続切れの表示と自動復帰。見直しで、空のDBからCLIでProjectを作れない問題（Workspaceが作れない）が見つかったので、`add-project` が無いWorkspaceを同時に作るようにした。
 - [x] **9. Projectの追加とクローズを画面で行う**（2f61e0b）: 「＋ Project」で追加（新しいWorkspaceも可）、見出しの「Projectを編集」でタイトル・状態・期・Workspaceの変更、クローズ、空のProjectの削除。どれも「元に戻す」付き。ストアに `delete_project`、CLIに `update-project` / `delete-project` を追加。見直しで、サンプル取り込み時の期が `2026h2.example` になる問題を直した。
+- [x] **10. 見直しと修正**（d93af4c）: 375px幅で横のはみ出しが無いこと、主要な操作にキーボードのフォーカス表示があることを確認。直したのは、期限切れが赤色だけで伝わっていたこと（「期限切れ」と書くようにした）、状態ラベルの押せる範囲が20pxしかなかったこと、ツリーのタイトルが単語の途中で折り返していたこと。決まりは `docs/policies/ui-priority.md` に記録。
