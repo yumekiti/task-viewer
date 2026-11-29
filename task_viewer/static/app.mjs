@@ -229,7 +229,7 @@ function renderToday() {
       <div class="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 overflow-hidden rounded-md border border-transparent px-2 py-2 transition-colors hover:bg-white">
         <div class="min-w-0">
           <span class="block truncate text-xs font-bold text-muted">${escapeHtml(item.workspace)} / ${escapeHtml(item.projectTitle)}</span>
-          <span class="mt-0.5 block break-all text-sm leading-snug">${renderTitle(item, { stripDue: true })}</span>
+          <span class="mt-0.5 block [overflow-wrap:anywhere] text-sm leading-snug">${renderTitle(item, { stripDue: true })}</span>
           ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))} (${escapeHtml(relativeDueLabel(item.due))})</span>` : ""}
         </div>
         ${renderSelectBox(item.projectId, item.id, item.title)}
@@ -314,8 +314,8 @@ function renderProject(project) {
         <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-start gap-2 rounded-md transition-colors">
           <div class="min-w-0">
             <p class="text-xs font-bold text-muted">${escapeHtml(project.workspace)} / ${escapeHtml(project.id || "no-id")}${project.period ? ` · ${escapeHtml(project.period)}` : ""}</p>
-            <h2 id="project-${escapeHtml(project.id)}" class="mt-0.5 break-all text-base font-bold">${escapeHtml(project.title)}${project.status && project.status !== "active" ? ` <span class="ml-1 align-middle rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done">${escapeHtml(PROJECT_STATUS_LABELS[project.status] || project.status)}</span>` : ""}</h2>
-            ${project.related ? `<p class="mt-1 break-all text-xs text-muted">${renderInlineMarkdown(project.related)}</p>` : ""}
+            <h2 id="project-${escapeHtml(project.id)}" class="mt-0.5 [overflow-wrap:anywhere] text-base font-bold">${escapeHtml(project.title)}${project.status && project.status !== "active" ? ` <span class="ml-1 align-middle rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done">${escapeHtml(PROJECT_STATUS_LABELS[project.status] || project.status)}</span>` : ""}</h2>
+            ${project.related ? `<p class="mt-1 [overflow-wrap:anywhere] text-xs text-muted">${renderInlineMarkdown(project.related)}</p>` : ""}
           </div>
           ${renderProjectEditButton(project)}
           ${renderSelectBox(project.id, "", project.title)}
@@ -350,8 +350,8 @@ function renderActionItem(project, item) {
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           ${renderStatusControl(item, statusLabel(item))}
           <span class="min-w-0">
-            <span class="block break-all font-bold leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
-            ${item.due && (hasNamedStatus(item) || item.type === "done") ? `<span class="mt-1 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
+            <span class="block [overflow-wrap:anywhere] font-bold leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
+            ${item.due && (hasNamedStatus(item) || item.type === "done" || isOverdue(item)) ? `<span class="mt-1 inline-flex ${duePillClass(item)}">${escapeHtml(dueText(item))}</span>` : ""}
           </span>
         </span>
         ${renderEditButton(item)}
@@ -385,8 +385,8 @@ function renderChildNode(project, item) {
         <span class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           ${renderStatusControl(item, label)}
           <span class="min-w-0">
-            <span class="block break-all text-sm ${item.type === "note" ? "" : "font-bold"} leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
-            ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : ""}
+            <span class="block [overflow-wrap:anywhere] text-sm ${item.type === "note" ? "" : "font-bold"} leading-relaxed">${renderTitle(item, { stripDue: Boolean(item.due) })}</span>
+            ${item.due ? `<span class="mt-2 inline-flex ${duePillClass(item)}">${escapeHtml(dueText(item))}</span>` : ""}
           </span>
         </span>
         ${renderEditButton(item)}
@@ -403,7 +403,7 @@ function renderProjectNote(project, item) {
       <div class="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
         <span class="whitespace-nowrap text-xs font-bold text-muted">note</span>
         <span class="min-w-0">
-          <span class="block break-all leading-relaxed">${renderTitle(item)}</span>
+          <span class="block [overflow-wrap:anywhere] leading-relaxed">${renderTitle(item)}</span>
         </span>
       </div>
       ${renderEditButton(item)}
@@ -661,11 +661,11 @@ function renderStatusControl(item, label) {
     return `<span class="whitespace-nowrap text-xs font-bold text-muted">${escapeHtml(label)}</span>`;
   }
   const done = item.type === "done";
-  const tone = ["waiting", "blocked", "delegated"].includes(item.status) ? "text-warn" : "text-muted";
+  const tone = isOverdue(item) ? "text-red-700" : ["waiting", "blocked", "delegated"].includes(item.status) ? "text-warn" : "text-muted";
   const action = done ? "未完了に戻す" : "完了にする";
   const icon = done ? "ph-arrow-counter-clockwise" : "ph-check-circle";
   return `
-    <button class="status-toggle inline-flex items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold ${tone} transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50" type="button" data-item-id="${escapeHtml(item.id)}" data-done="${done}" data-title="${escapeHtml(plainText(item.title))}" aria-label="${action}: ${escapeHtml(plainText(item.title))}" title="${action}">
+    <button class="status-toggle inline-flex min-h-8 items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold ${tone} transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50" type="button" data-item-id="${escapeHtml(item.id)}" data-done="${done}" data-title="${escapeHtml(plainText(item.title))}" aria-label="${action}: ${escapeHtml(plainText(item.title))}" title="${action}">
       <i class="ph ${icon} text-sm" aria-hidden="true"></i>${escapeHtml(label)}
     </button>
   `;
@@ -941,7 +941,7 @@ function renderBoardCard({ project, item, parent, openChildren, totalChildren })
   const subStatus = ["waiting", "blocked", "delegated", "closed"].includes(item.status)
     ? `<span class="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">${escapeHtml(STATUS_LABELS[item.status])}</span>`
     : "";
-  const due = item.due ? `<span class="${duePillClass(item)}">${escapeHtml(formatDate(item.due))}</span>` : "";
+  const due = item.due ? `<span class="${duePillClass(item)}">${escapeHtml(dueText(item))}</span>` : "";
   const children = totalChildren
     ? `<span class="inline-flex items-center gap-1 text-xs text-muted"><i class="ph ph-list-checks" aria-hidden="true"></i>子 ${totalChildren - openChildren}/${totalChildren}</span>`
     : "";
@@ -979,6 +979,15 @@ function contextScope() {
 }
 
 // A status other than plain open/done is shown by name, so waiting or blocked work is not hidden as "open".
+// Overdue is spelled out ("期限切れ"), never shown by color alone.
+function isOverdue(item) {
+  return Boolean(item.due) && item.type === "open" && item.due < todayDateString();
+}
+
+function dueText(item) {
+  return isOverdue(item) ? `${formatDate(item.due)} 期限切れ` : formatDate(item.due);
+}
+
 function hasNamedStatus(item) {
   return item.type !== "note" && Boolean(item.status) && !["open", "done"].includes(item.status);
 }
@@ -987,6 +996,7 @@ function statusLabel(item, openLabel) {
   if (item.type === "note") return "note";
   if (hasNamedStatus(item)) return STATUS_LABELS[item.status] || item.status;
   if (item.type === "done") return "done";
+  if (isOverdue(item)) return "期限切れ";
   return openLabel ?? (item.due ? formatDate(item.due) : "open");
 }
 
