@@ -24,6 +24,10 @@ HTTPの条件付きリクエストで衝突を検知する（RFC 9110 の `ETag`
 { "source": "import", "snapshot": { "workspaces": [], "projects": [], "items": [] } }
 ```
 
+### `POST /api/tasks/backup`
+
+DBを `data/backups/` に複写する。本文は `{ "keep": 10 }`（残す件数）。結果は `{ "file": "tasks-<日時>.db", "revision": 3, "kept": 2, "removed": [], "directory": "data/backups" }`。詳しくは [task-store.md](./task-store.md) の Backup。
+
 ### `GET /api/tasks/history`
 
 最近の変更を新しい順に返す。`?limit=N`（既定20、最大200）。WebビューとAIの両方が書き換えるので、誰が（`source`: `web` / `cli` / `import`）いつ何を変えたかを確かめるために使う。

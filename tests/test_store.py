@@ -248,3 +248,17 @@ def test_delete_project_only_when_empty(store):
     assert [project["id"] for project in store.export()["projects"]] == ["switch"]
     with pytest.raises(NotFoundError):
         store.apply([{"op": "delete_project", "id": "spare"}], base_revision=3, source="web")
+
+
+def test_backup_copies_the_live_database_and_prunes_old_copies(store, tmp_path):
+    seed(store)
+    backup_dir = tmp_path / "backups"
+    first = store.backup(backup_dir, keep=2)
+    copy = sqlite3.connect(backup_dir / first["file"])
+    assert copy.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    assert copy.execute("SELECT COUNT(*) FROM items").fetchone()[0] == 3
+    copy.close()
+    store.backup(backup_dir, keep=2)
+    third = store.backup(backup_dir, keep=2)
+    assert len(list(backup_dir.glob("tasks-*.db"))) == 2
+    assert third["removed"] == [first["file"]] and third["revision"] == 1

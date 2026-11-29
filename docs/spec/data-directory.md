@@ -9,6 +9,7 @@
 | ファイル | 役割 | 書く人 |
 | --- | --- | --- |
 | `data/tasks.db` | タスクの正本（SQLite）。形式と規則は [task-store.md](./task-store.md)。 | サーバーだけ（WebビューとCLIはAPI経由） |
+| `data/backups/` | `backup` で作ったDBの複写（新しいものからN件）。 | サーバー（CLIの `backup` 経由） |
 | `data/current-context.json` | Webビューで選択中のProject/Item（複数）、mode、scope。形式は [current-context.md](./current-context.md)。タスクの正本ではない。 | サーバー（`POST /api/context`） |
 | `data/current-context.md` | `current-context.json` とタスクから生成する、人間/AI向けの現在Contextスナップショット。選択かタスクが変わるたびにサーバーが作り直す。サーバーが止まっていても読める。 | サーバー、`python3 -m task_viewer.context --write-md` |
 | `data/context-history.jsonl` | Context選択変更のappend-only履歴。 | サーバー |
@@ -31,6 +32,7 @@ Webビューはタスクを `/api/task-state` で受け取る。`data/` を静�
 | `TASK_ROOT` | カレントディレクトリ | リポジトリのルート。`data/` の既定位置と表示用の相対パスの基準。 |
 | `TASK_DATA_DIR` | `<TASK_ROOT>/data` | データディレクトリ全体の場所。 |
 | `TASK_DB_FILE` | `<TASK_DATA_DIR>/tasks.db` | タスクの正本（SQLite）。 |
+| `TASK_BACKUP_DIR` | `<TASK_DATA_DIR>/backups` | `backup` で作るDBの複写の置き場所。 |
 | `TASK_FILE` | `<TASK_DATA_DIR>/2026h2.md` | 取り込みスクリプトの既定の入力。 |
 | `CONTEXT_FILE` | `<TASK_DATA_DIR>/current-context.json` | 選択中のContext。 |
 | `CONTEXT_MARKDOWN_FILE` | `<TASK_DATA_DIR>/current-context.md` | Contextスナップショット。 |

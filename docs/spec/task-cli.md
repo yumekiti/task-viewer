@@ -44,6 +44,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 | `projects` | Projectの一覧。 |
 | `export [--output PATH]` | タスク全体をJSONで書き出す（形式は [task-store.md](./task-store.md) の「JSON export」）。省略時は標準出力。自動では書き出さないので、中身をまとめて確認したいときやバックアップしたいときに使う。 |
 | `history [--limit N]` | 最近の変更を新しい順に出す（`rev 3  <日時>  web  complete_item switch-install` の形）。AIは作業を始める前に、ユーザーやほかのセッションが何を変えたかをここで確かめられる。 |
+| `backup [--keep N]` | サーバーを止めずにDBを `data/backups/` に複写する。新しいものから N 件（既定10件）だけ残す。 |
 
 ### 書き込み
 

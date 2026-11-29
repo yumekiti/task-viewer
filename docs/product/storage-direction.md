@@ -45,7 +45,7 @@
 | スキーマ | `metadata-design.md` の構成（Projects / Action Items / Reference Items / 親子関係）を土台にテーブル化する。Action ItemsとReference Itemsは1つの `items` テーブルにまとめる。 |
 | 既存データの取り込み | 今の `data/2026h2.md` と `.meta.md` から一度だけ変換するスクリプトを作る。 |
 | 変更履歴 | DBの `history` テーブルに、更新ごとに適用した操作を記録する。 |
-| バックアップ | CLIの `export` でJSONに書き出すか、サーバーを止めた状態で `data/tasks.db` をコピーする。 |
+| バックアップ | CLIの `backup` で、サーバーを止めずに `data/backups/` に複写する（SQLiteのオンラインバックアップ）。中身を読みやすい形で残したいときは `export` でJSONに書き出す。 |
 
 ## 切り替えで更新したdocs
 

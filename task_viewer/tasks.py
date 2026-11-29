@@ -42,6 +42,9 @@ class ApiClient:
     def get_tasks(self) -> dict:
         return self._request("GET", "/api/tasks")
 
+    def post_backup(self, keep: int = 10) -> dict:
+        return self._request("POST", "/api/tasks/backup", {"keep": keep})
+
     def get_history(self, limit: int = 20) -> dict:
         return self._request("GET", f"/api/tasks/history?limit={int(limit)}")
 
@@ -118,6 +121,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("history", parents=[common], help="show recent changes (newest first)")
     p.add_argument("--limit", type=int, default=20)
+
+    p = sub.add_parser("backup", parents=[common], help="copy the database into data/backups/ (keeps the newest N)")
+    p.add_argument("--keep", type=int, default=10)
 
     p = sub.add_parser("add", parents=[common, write], help="add an item")
     p.add_argument("title")
@@ -322,6 +328,11 @@ def run_read(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
     items = data["items"]
     projects = {project["id"]: project for project in data["projects"]}
 
+    if args.command == "backup":
+        result = client.post_backup(args.keep)
+        removed = f"; removed {len(result['removed'])} old backup(s)" if result["removed"] else ""
+        return result, f"backed up revision {result['revision']} to {result['directory']}/{result['file']}{removed}"
+
     if args.command == "history":
         history = client.get_history(args.limit)
         lines = [
@@ -421,7 +432,8 @@ def run_write(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
     return result, "; ".join(parts)
 
 
-READ_COMMANDS = {"list", "show", "projects", "export", "history"}
+# Commands that never change tasks, so they need no revision / If-Match.
+READ_COMMANDS = {"list", "show", "projects", "export", "history", "backup"}
 
 
 def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:

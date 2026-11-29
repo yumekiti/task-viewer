@@ -163,3 +163,10 @@ def test_history_command_summarizes_operations(app_env, capsys):
     assert code == 0 and len(lines) == 2
     assert "cli  add_item switch-replacement title=Order cables" in lines[0]
     assert "cli  complete_item switch-install" in lines[1]
+
+
+def test_backup_command_writes_into_the_backup_directory(app_env, capsys, tmp_path):
+    seed(app_env["store"])
+    code, result = run(app_env, capsys, "backup", "--keep", "3", "--json")
+    assert code == 0 and result["revision"] == 1
+    assert (tmp_path / "backups" / result["file"]).exists()

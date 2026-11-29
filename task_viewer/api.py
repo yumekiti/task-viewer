@@ -18,6 +18,7 @@ from .context_state import (
 )
 from .model import projects_from_export
 from .paths import (
+    BACKUP_DIR,
     CONTEXT_FILE,
     CONTEXT_HISTORY_FILE,
     CONTEXT_MARKDOWN_FILE,
@@ -69,6 +70,18 @@ def post_task_import(payload: SnapshotPayload) -> JSONResponse:
     result = store.load_snapshot(payload.snapshot, source=payload.source)
     refresh_context_snapshot()
     return JSONResponse(result, headers={"ETag": etag(result["revision"])})
+
+
+class BackupPayload(BaseModel):
+    keep: int = 10
+
+
+@app.post("/api/tasks/backup")
+def post_task_backup(payload: BackupPayload) -> dict:
+    """Copy the database into data/backups/ without stopping the server (docs/spec/task-store.md)."""
+    result = store.backup(BACKUP_DIR, keep=payload.keep)
+    result["directory"] = relative_path(BACKUP_DIR, ROOT)
+    return result
 
 
 @app.get("/api/tasks/history")

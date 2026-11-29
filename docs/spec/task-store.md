@@ -204,3 +204,10 @@ docker compose exec task-viewer python3 -m task_viewer.import_markdown
 - DBに既にProjectが1件でもある場合は取り込まない。二重に取り込まないためである。
 - 一致の確認: Project、Item、親子関係、並び順、種類（未完了・完了・Note）、タイトル、関連リンク、タイトル由来の期限が、今のパーサーの結果と同じであること。`.meta.md` から補った期限（タイトルに日付が無いもの）は差分として扱わず、一覧を表示する。
 - 選択中のContextが作り直したIDを指している場合は警告を表示する。正本を切り替えるときに、Contextを新しいIDに付け替える。
+
+## Backup
+
+- `POST /api/tasks/backup`（CLIは `backup [--keep N]`）で、サーバーを止めずにDBを複写する。SQLiteのオンラインバックアップ（Pythonの `sqlite3.Connection.backup`）を使うので、書き込み中でも壊れた複写にならない。
+- 保存先は `data/backups/tasks-<日時>.db`（`TASK_BACKUP_DIR` で変えられる）。新しいものから `keep` 件（既定10件）だけ残し、古いものは消す。
+- 戻すときは、サーバーを止めてから、残したいバックアップを `data/tasks.db` に複写して起動し直す。
+- 複写もDBを開けるサーバーの中で行う（DBを開くのはサーバーだけ、という決まりを守る）。

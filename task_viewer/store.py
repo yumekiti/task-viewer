@@ -233,6 +233,32 @@ class TaskStore:
         with self._lock:
             return self._export(self._connection())
 
+    def backup(self, backup_dir: Path, keep: int = 10) -> dict:
+        """Copy the live database with SQLite's online backup API and keep only the newest `keep` copies."""
+        keep = max(1, int(keep))
+        backup_dir = Path(backup_dir)
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(TIMEZONE).strftime("%Y%m%d-%H%M%S")
+        target_path = backup_dir / f"tasks-{stamp}.db"
+        counter = 2
+        while target_path.exists():
+            target_path = backup_dir / f"tasks-{stamp}-{counter}.db"
+            counter += 1
+        with self._lock:
+            source = self._connection()
+            target = sqlite3.connect(target_path)
+            try:
+                source.backup(target)
+            finally:
+                target.close()
+            revision = self._revision(source)
+        existing = sorted(backup_dir.glob("tasks-*.db"), key=lambda path: path.stat().st_mtime, reverse=True)
+        removed = []
+        for old in existing[keep:]:
+            old.unlink()
+            removed.append(old.name)
+        return {"file": target_path.name, "revision": revision, "kept": min(len(existing), keep), "removed": removed}
+
     def history(self, limit: int = 20) -> list[dict]:
         """Most recent changes first: who (source) changed what (operations) and when."""
         limit = max(1, min(int(limit), 200))

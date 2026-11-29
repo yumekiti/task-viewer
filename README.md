@@ -88,6 +88,7 @@ docker compose exec task-viewer python3 -m task_viewer.tasks list --json
 docker compose exec task-viewer python3 -m task_viewer.tasks add "メモ" --in-context --kind note
 docker compose exec task-viewer python3 -m task_viewer.tasks done <id>
 docker compose exec task-viewer python3 -m task_viewer.tasks export --output data/export.json
+docker compose exec task-viewer python3 -m task_viewer.tasks backup
 ```
 
 `data/current-context.md` is the human/AI-readable snapshot of the selected context; it can be read even when the server is down. `data/context-history.jsonl` records context selection changes as append-only history.

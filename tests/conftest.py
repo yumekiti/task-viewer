@@ -20,6 +20,7 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "CONTEXT_FILE", context_file)
     monkeypatch.setattr(api, "CONTEXT_MARKDOWN_FILE", tmp_path / "current-context.md")
     monkeypatch.setattr(api, "CONTEXT_HISTORY_FILE", tmp_path / "context-history.jsonl")
+    monkeypatch.setattr(api, "BACKUP_DIR", tmp_path / "backups")
 
     def set_context(**context):
         context_file.write_text(json.dumps(context), encoding="utf-8")
