@@ -94,7 +94,7 @@ CREATE TABLE history (
 
 - 値の一覧（`status`、`kind` など）は今の [metadata-design.md](./metadata-design.md) を引き継ぐ。
 - TaskもNoteも1つの `items` テーブルに入れ、`kind` で区別する。今の Action Items と Reference Items を1つにまとめ、`parent` と `related_item` も `parent_id` に統一する。
-- `kind` が `task` / `schedule` のときの `status`: `open`、`waiting`、`blocked`、`delegated`、`verify`、`done`、`closed`。参照情報（`note`、`link`、`decision`、`completion`）のとき: `context`、`waiting`、`delegated`、`verify`、`closed`。
+- `kind` が `task` / `schedule` のときの `status`: `open`（未着手）、`doing`（着手中）、`waiting`、`blocked`、`delegated`、`verify`、`done`、`closed`。参照情報（`note`、`link`、`decision`、`completion`）のとき: `context`、`waiting`、`delegated`、`verify`、`closed`。
 - `id` は全Item・全Projectを通して一意で、`^[a-z0-9][a-z0-9-]*$`。作った後は変えない。
 - `title` はMarkdownのインラインリンク `[text](url)` を書いてよく、UIはクリック可能に表示する。
 - 日付は `YYYY-MM-DD`。分からない値は `NULL`（今の `unknown` に当たる）。

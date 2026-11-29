@@ -329,7 +329,8 @@ def is_done(item: dict) -> bool:
 def format_item(item: dict) -> str:
     marker = "[x]" if is_done(item) else "[ ]" if item["kind"] in {"task", "schedule"} else " - "
     due = f"  due:{item['due']}" if item.get("due") else ""
-    return f"{marker} {item['id']}  {item['title']}{due}"
+    status = "" if item["status"] in {"open", "done", "context"} else f"  [{item['status']}]"
+    return f"{marker} {item['id']}  {item['title']}{due}{status}"
 
 
 AUTO_REVISION_ATTEMPTS = 5

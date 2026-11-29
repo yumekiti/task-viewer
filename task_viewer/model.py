@@ -139,6 +139,9 @@ def projects_from_export(data: dict) -> list[dict]:
         nodes[item["id"]] = {
             "id": item["id"],
             "type": item_type,
+            "kind": item["kind"],
+            "status": item["status"],
+            "completed": item.get("completed") or "",
             "title": item["title"],
             "due": item.get("due") or "",
             "details": [],
@@ -288,6 +291,8 @@ def compact_item(project: dict, item: dict) -> dict:
         "workspace": project["workspace"],
         "projectTitle": strip_markdown(project["title"]),
         "type": item["type"],
+        "kind": item.get("kind", ""),
+        "status": item.get("status", ""),
         "title": strip_markdown(item["title"]),
         "due": item["due"],
         "parentId": item["parentId"],

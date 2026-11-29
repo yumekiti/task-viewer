@@ -178,3 +178,10 @@ def test_add_target_refuses_instead_of_guessing(app_env):
     assert client.get("/api/task-state").json()["addTarget"]["reason"] == "ambiguous"
     app_env["set_context"](selections=[{"projectId": "switch-replacement", "itemId": "gone"}])
     assert client.get("/api/context").json()["addTarget"]["reason"] == "missing"
+
+
+def test_tree_items_carry_kind_status_and_completed(app_env):
+    seed(app_env["store"])
+    app_env["store"].apply([{"op": "update_item", "id": "switch-install", "status": "doing"}], base_revision=1, source="test")
+    item = app_env["client"].get("/api/task-state").json()["projects"][0]["items"][0]
+    assert item["type"] == "open" and item["kind"] == "task" and item["status"] == "doing" and item["completed"] == ""

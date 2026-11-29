@@ -127,3 +127,10 @@ def test_add_in_context_with_several_selections_refuses(app_env, capsys):
     assert code == tasks.EXIT_VALIDATION and result["error"] == "ambiguous_context"
     assert len(result["selections"]) == 2
     assert len(app_env["store"].export()["items"]) == 1
+
+
+def test_list_shows_non_default_status(app_env, capsys):
+    seed(app_env["store"])
+    run(app_env, capsys, "update", "switch-install", "--status", "doing")
+    code, out = run(app_env, capsys, "list")
+    assert code == 0 and "[doing]" in out

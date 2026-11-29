@@ -209,3 +209,10 @@ def test_data_persists_across_reopen(tmp_path):
     assert second.revision() == 1
     assert len(second.export()["items"]) == 3
     second.close()
+
+
+def test_doing_is_an_open_action_status(store):
+    seed(store)
+    store.apply([{"op": "update_item", "id": "install", "status": "doing"}], base_revision=1, source="test")
+    item = items_by_id(store)["install"]
+    assert item["status"] == "doing" and item["completed"] is None
