@@ -12,9 +12,7 @@
 
 ## 第3弾: 画面を `viewer/`（Vite + React）で作り直す（2026-12-01 追加）
 
-- [ ] **18. ビルドの土台**: `viewer/` に Tailwind CSS（v4、`@tailwindcss/vite`）、Phosphor Icons（`@phosphor-icons/react`）、Noto Sans JP（`@fontsource`）を入れ、`/task-viewer/` 配下で動くようにビルド先を `task_viewer/static/` にする。Composeの `assets` を `viewer` のビルドに置き換える。
-- [ ] **19. 画面をReactに移す**: `app.mjs` の動き（ツリー、看板、選択、完了・再開、移動、編集・削除、ここに追加、Project編集、近いもの、自動反映、空・エラー表示、絞り込みの保存）をすべて移す。既存のブラウザテストのID・クラスを保ち、全件通す。
-- [ ] **20. 古い実装の片付けとdocs**: 古い `app.mjs`・`index.html`・`tailwind.config.cjs` などを消し、README・AGENTS.md・architecture・ポリシーのコマンドとパスを直す。
+（すべて完了。完了した項目へ移した）
 
 ## 完了した項目
 
@@ -37,3 +35,6 @@
 - [x] **15. 近いもの（Today Queue）からも完了・編集できるようにする**（3184b4d）: 近いものの各行に状態ラベル（完了・再開）と編集ボタンを追加。完了した行は絞り込みを変えるまでその場に残し、行がずれないようにした。ブラウザテストを2件追加（同じタスクのボタンがツリーと近いものの両方に出るようになったため、既存テストの指定をツリーに絞った）。
 - [x] **16. 着手中の数が多すぎるときに知らせる**（6468de9）: 看板の着手中が4件以上になったら、列の見出しの下に文章で知らせる（移動は止めない）。ブラウザテストを追加。
 - [x] **17. 構想メモ（concept.md）の古いMVP一覧を直す**（3e5e10c）: 「MVPで必要なもの」を「役割分担」（アプリが持つもの / 外部AIの役割）に書き直した。追記先の提案と今日の相談の節、`append-routing.md` から、アプリに無いInbox・ピン留め・Markdownの `- [ ]` を外した。
+- [x] **18. ビルドの土台**（b47d34b）: `viewer/` に Tailwind CSS v4（`@tailwindcss/vite`）、Phosphor Icons（`@phosphor-icons/react`）、Noto Sans JP（`@fontsource`、woff2だけを参照）を入れ、`base: /task-viewer/` でビルド先を `task_viewer/static/` にした。Composeの `assets` を `viewer`（lint + ビルド）と `viewer-dev`（Viteの開発サーバー、ポート5173）に置き換えた。ハッシュ付きのファイル名になったので `?v=` の手作業は不要。
+- [x] **19. 画面をReactに移す**（b47d34b）: `app.mjs` の動きをすべてReactのコンポーネントに移した（状態と操作は `viewer/src/model.ts`）。ブラウザテストが使うID・クラス・data属性は保ったまま、既存17件が通る。CDNを使わずアイコンとフォントが出ることのテストを1件追加。移すときに、選択の保存に失敗したら知らせる、完了後のフォーカスを押した場所（近いもの / ツリー）に戻す、検索欄に `aria-label`、絞り込みボタンに `aria-pressed` を足した。
+- [x] **20. 古い実装の片付けとdocs**（b47d34b）: 古い `app.mjs`・`index.html`・`tailwind.config.cjs`・`styles/`・`package.json` と手で複写していたアイコン・フォントを消した。README（「Viewer development」）、AGENTS.md、`docs/architecture/overview.md`、`docs/product/prototype-ideas.md`、`docs/spec/markdown-task-format.md` のパスとコマンドを直した。Viteの雛形の不要なファイル（ロゴ、`App.css`、`public/`、雛形のREADME）も消した。
