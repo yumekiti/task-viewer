@@ -12,9 +12,7 @@
 
 ## 第3弾: 画面を `viewer/`（Vite + React）で作り直す（2026-12-01 追加）
 
-（18〜20は完了。完了した項目へ移した）
-
-- [ ] **21. 画面とAPIを別のコンテナにする**（2026-12-01 ユーザー指示）: 画面は `viewer`（Viteが常に配信、ポート5173）、APIは `api`（FastAPI、ポート4173。旧サービス名 `task-viewer`）。ビルドと `dist` のコミットをやめ、FastAPIの静的配信を外す。`docker compose exec task-viewer ...` のコマンドを `api` に直す（AGENTS.md・README・docs・CLIの案内・画面の案内・テスト）。ブラウザテストもViteを立てて画面を開く形にする。
+（すべて完了。完了した項目へ移した）
 
 ## 完了した項目
 
@@ -40,3 +38,4 @@
 - [x] **18. ビルドの土台**（b47d34b）: `viewer/` に Tailwind CSS v4（`@tailwindcss/vite`）、Phosphor Icons（`@phosphor-icons/react`）、Noto Sans JP（`@fontsource`、woff2だけを参照）を入れ、`base: /task-viewer/` でビルド先を `task_viewer/static/` にした。Composeの `assets` を `viewer`（lint + ビルド）と `viewer-dev`（Viteの開発サーバー、ポート5173）に置き換えた。ハッシュ付きのファイル名になったので `?v=` の手作業は不要。
 - [x] **19. 画面をReactに移す**（b47d34b）: `app.mjs` の動きをすべてReactのコンポーネントに移した（状態と操作は `viewer/src/model.ts`）。ブラウザテストが使うID・クラス・data属性は保ったまま、既存17件が通る。CDNを使わずアイコンとフォントが出ることのテストを1件追加。移すときに、選択の保存に失敗したら知らせる、完了後のフォーカスを押した場所（近いもの / ツリー）に戻す、検索欄に `aria-label`、絞り込みボタンに `aria-pressed` を足した。
 - [x] **20. 古い実装の片付けとdocs**（b47d34b）: 古い `app.mjs`・`index.html`・`tailwind.config.cjs`・`styles/`・`package.json` と手で複写していたアイコン・フォントを消した。README（「Viewer development」）、AGENTS.md、`docs/architecture/overview.md`、`docs/product/prototype-ideas.md`、`docs/spec/markdown-task-format.md` のパスとコマンドを直した。Viteの雛形の不要なファイル（ロゴ、`App.css`、`public/`、雛形のREADME）も消した。
+- [x] **21. 画面とAPIを別のコンテナにする**（76effce）: 画面は `viewer`（Viteが常に配信、ポート5173、`/api` を中継）、APIは `api`（FastAPI、ポート4173。旧サービス名 `task-viewer`）。ビルドと生成物のコミットをやめ、FastAPIの静的配信を外した（`/` は画面へ転送）。Pythonパッケージも `task_viewer/` から `api/`（`api.py` は `main.py`）に改名し、AIが使うコマンドを `docker compose exec api python3 -m api.*` にそろえた（AGENTS.md・README・docs・CLIの案内・画面の案内・テスト）。型とlintは `docker compose exec viewer npm run check`。ブラウザテストは1つのViteを立て、テストごとのAPIサーバーに中継する形にした。
