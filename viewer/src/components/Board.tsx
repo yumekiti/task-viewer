@@ -1,0 +1,184 @@
+import { ListChecksIcon } from '@phosphor-icons/react'
+import { useState, type DragEvent } from 'react'
+import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
+import { duePillClass, dueText, plainText } from '../lib/format'
+import { boardCards, type BoardCard } from '../lib/tree'
+import { useViewer } from '../model'
+import type { Project } from '../types'
+import { EditButton, SelectBox, Title } from './controls'
+import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
+
+// Column rules and card contents are specified in docs/spec/board.md.
+
+function columnOf(status: string): BoardColumn {
+  return BOARD_COLUMNS.find((column) => (column.statuses as readonly string[]).includes(status)) || BOARD_COLUMNS[0]
+}
+
+function compareByDue(a: BoardCard, b: BoardCard): number {
+  return (a.item.due || '9999-99-99').localeCompare(b.item.due || '9999-99-99')
+}
+
+function useMove() {
+  const { moveItem } = useViewer()
+  // Moving within the same column (e.g. waiting -> blocked by drag) changes nothing.
+  return (card: BoardCard, target: BoardColumn) => {
+    const from = card.item.status
+    if (columnOf(from).id === target.id) return
+    moveItem(card.item.id, from, target.statuses[0], plainText(card.item.title), target.label, STATUS_LABELS[from] || from)
+  }
+}
+
+function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; onDrag: (id: string | null) => void }) {
+  const { setDragging } = useViewer()
+  const move = useMove()
+  const { project, item, parent, openChildren, totalChildren } = card
+  const done = item.type === 'done'
+  // The board flattens the hierarchy, so the card shows where it belongs.
+  const path = parent ? `${project.title} > ${plainText(parent.title)}` : project.title
+  const title = plainText(item.title)
+  const subStatus = ['waiting', 'blocked', 'delegated', 'closed'].includes(item.status)
+  const column = columnOf(item.status)
+  return (
+    <li
+      className={`board-card grid min-w-0 cursor-grab grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 active:cursor-grabbing ${done ? 'text-done' : 'text-ink'} ${dragged ? 'opacity-50' : ''}`}
+      draggable
+      data-item-id={item.id}
+      data-status={item.status}
+      data-title={title}
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', item.id)
+        event.dataTransfer.effectAllowed = 'move'
+        setDragging(true)
+        onDrag(item.id)
+      }}
+      onDragEnd={() => {
+        setDragging(false)
+        onDrag(null)
+      }}
+    >
+      <div className="min-w-0">
+        <p className="board-path text-xs text-muted [overflow-wrap:anywhere]">{path}</p>
+        <p className="mt-0.5 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
+          <Title item={item} stripDue={Boolean(item.due)} />
+        </p>
+        {(subStatus || item.due || totalChildren > 0) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {subStatus && <span className="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">{STATUS_LABELS[item.status]}</span>}
+            {item.due && <span className={duePillClass(item)}>{dueText(item)}</span>}
+            {totalChildren > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted">
+                <ListChecksIcon aria-hidden />子 {totalChildren - openChildren}/{totalChildren}
+              </span>
+            )}
+          </div>
+        )}
+        <label className="mt-1.5 flex items-center gap-1 text-xs text-muted">
+          <span className="shrink-0">移動先</span>
+          <select
+            className="board-move h-7 min-w-0 flex-1 cursor-pointer border-b border-line bg-white text-xs text-ink outline-none transition-colors focus:border-action"
+            data-item-id={item.id}
+            data-status={item.status}
+            aria-label={`移動先: ${title}`}
+            value={column.id}
+            onChange={(event) => {
+              const target = BOARD_COLUMNS.find((entry) => entry.id === event.target.value)
+              if (target) move(card, target)
+            }}
+          >
+            {BOARD_COLUMNS.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="grid content-start justify-items-end gap-1">
+        <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
+        <EditButton item={item} />
+      </div>
+    </li>
+  )
+}
+
+function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[]; all: BoardCard[] }) {
+  const { showAllDone, setShowAllDone } = useViewer()
+  const move = useMove()
+  const [over, setOver] = useState(false)
+  const [draggedId, setDraggedId] = useState<string | null>(null)
+  const isDone = column.id === 'done'
+  const visible = isDone && !showAllDone ? cards.slice(0, DONE_COLUMN_LIMIT) : cards
+  const hidden = cards.length - visible.length
+
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault()
+    setOver(false)
+    const card = all.find((entry) => entry.item.id === event.dataTransfer.getData('text/plain'))
+    if (card) move(card, column)
+  }
+
+  return (
+    <section
+      className={`board-column flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2 ${over ? 'ring-2 ring-action' : ''}`}
+      data-column={column.id}
+      aria-labelledby={`column-${column.id}`}
+      onDragOver={(event) => {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        setOver(true)
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
+      }}
+      onDrop={onDrop}
+    >
+      <h3 id={`column-${column.id}`} className="flex items-center justify-between px-1 text-xs font-bold text-muted">
+        <span>{column.label}</span>
+        <span>{cards.length}</span>
+      </h3>
+      {column.id === 'doing' && cards.length >= DOING_SOFT_LIMIT && (
+        <p className="board-wip-note rounded bg-warnSoft px-2 py-1 text-xs font-bold text-warn" role="note">
+          着手中が{cards.length}件あります。終わらせるか「待ち・ブロック」に移すと、次に進めやすくなります。
+        </p>
+      )}
+      <ul className="grid gap-2" role="list">
+        {visible.length ? (
+          visible.map((card) => <Card key={card.item.id} card={card} dragged={draggedId === card.item.id} onDrag={setDraggedId} />)
+        ) : (
+          <li className="px-1 py-2 text-xs text-muted">なし</li>
+        )}
+      </ul>
+      {isDone && cards.length > DONE_COLUMN_LIMIT && (
+        <button
+          id="toggleDoneCards"
+          className="px-1 py-1 text-left text-xs font-bold text-muted underline transition-colors hover:text-action"
+          type="button"
+          onClick={() => setShowAllDone(!showAllDone)}
+        >
+          {showAllDone ? '最近のものだけ表示' : `ほか${hidden}件を表示`}
+        </button>
+      )}
+    </section>
+  )
+}
+
+export function Board({ projects }: { projects: Project[] }) {
+  const { state, filters } = useViewer()
+  if (!state?.projects.length) return <EmptyDatabasePanel />
+  const cards = boardCards(projects, filters.query)
+  const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all'
+  if (!cards.length && filtering) return <NoMatchesPanel />
+  return (
+    <>
+      <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動先」で別の列に移せます。</p>
+      <div className="grid snap-x auto-cols-[minmax(11rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
+        {BOARD_COLUMNS.map((column) => {
+          const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))
+          if (column.id === 'done') inColumn.sort((a, b) => (b.item.completed || '').localeCompare(a.item.completed || ''))
+          else inColumn.sort(compareByDue)
+          return <Column key={column.id} column={column} cards={inColumn} all={cards} />
+        })}
+      </div>
+    </>
+  )
+}

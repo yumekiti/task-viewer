@@ -23,14 +23,33 @@ services:
     profiles:
       - tools
 
-  assets:
+  # Builds the viewer (viewer/, Vite + React + Tailwind) into task_viewer/static, which the server serves.
+  viewer:
     image: node:22-slim
-    working_dir: /work
-    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run build:assets"]
+    working_dir: /work/viewer
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run lint && npm run build"]
     volumes:
-      - ./task_viewer/static:/work
+      - ./viewer:/work/viewer
+      - ./task_viewer/static:/work/task_viewer/static
       # Keep node_modules inside the container instead of on the host.
-      - /work/node_modules
+      - /work/viewer/node_modules
+    profiles:
+      - tools
+
+  # Vite dev server with hot reload at http://localhost:5173/task-viewer/; the API goes to task-viewer.
+  viewer-dev:
+    image: node:22-slim
+    working_dir: /work/viewer
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev"]
+    environment:
+      TASK_API_URL: http://task-viewer:80
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./viewer:/work/viewer
+      - /work/viewer/node_modules
+    depends_on:
+      - task-viewer
     profiles:
       - tools
 

@@ -199,3 +199,14 @@ def test_side_project_list_filters_the_board_on_wide_screens(page, server):
     nav.get_by_role("button", name=re.compile("^Year-end paperwork")).click()
     expect(page.locator("#boardRoot").get_by_text("Submit year-end paperwork")).to_be_visible()
     expect(page.locator("#boardRoot").get_by_text("Install switches on site")).to_have_count(0)
+
+
+def test_assets_are_local_and_icons_render(page, server):
+    # Tailwind CSS, Phosphor Icons and Noto Sans JP are bundled by the viewer build, never loaded from a CDN.
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    open_viewer(page, server)
+    page.wait_for_load_state("networkidle")
+    assert requests and all(url.startswith(server.base_url) for url in requests), requests
+    expect(page.get_by_role("tab", name="Tasks").locator("svg")).to_have_count(1)
+    assert page.evaluate("document.fonts.check('16px \"Noto Sans JP\"')")

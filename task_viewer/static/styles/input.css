@@ -1,8 +1,0 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Utilities such as `grid` set display and would otherwise override the hidden attribute. */
-[hidden] {
-  display: none !important;
-}

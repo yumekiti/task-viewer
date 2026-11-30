@@ -5,10 +5,16 @@
 - 画面確認は、サンプルデータだけを入れた使い捨てサーバー（ポート4174、`TASK_DATA_DIR=/tmp/sbx`）で行い、実データ（`data/tasks.db`）は変えない。
 - 画面を変えたら、ブラウザテスト（`docker compose run --rm --build e2e`）も通す。
 - UIの変更は `docs/design/design-prompt.md` の観点で見直してから完了にする。
-- 新しいTailwindクラスを使ったら `docker compose run --rm assets` でCSSを生成し直す。
+- 画面を変えたら `docker compose run --rm viewer` でビルドし直し、`task_viewer/static/` もコミットする。
 - 決めた仕様は `docs/` に書く（このファイルは作業の進み具合だけを持つ）。
 
 ## 第2弾（2026-11-29 追加）
+
+## 第3弾: 画面を `viewer/`（Vite + React）で作り直す（2026-12-01 追加）
+
+- [ ] **18. ビルドの土台**: `viewer/` に Tailwind CSS（v4、`@tailwindcss/vite`）、Phosphor Icons（`@phosphor-icons/react`）、Noto Sans JP（`@fontsource`）を入れ、`/task-viewer/` 配下で動くようにビルド先を `task_viewer/static/` にする。Composeの `assets` を `viewer` のビルドに置き換える。
+- [ ] **19. 画面をReactに移す**: `app.mjs` の動き（ツリー、看板、選択、完了・再開、移動、編集・削除、ここに追加、Project編集、近いもの、自動反映、空・エラー表示、絞り込みの保存）をすべて移す。既存のブラウザテストのID・クラスを保ち、全件通す。
+- [ ] **20. 古い実装の片付けとdocs**: 古い `app.mjs`・`index.html`・`tailwind.config.cjs` などを消し、README・AGENTS.md・architecture・ポリシーのコマンドとパスを直す。
 
 ## 完了した項目
 

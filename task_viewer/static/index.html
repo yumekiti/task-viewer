@@ -4,87 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Task Context Viewer</title>
-    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-400.css" />
-    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-700.css" />
-    <link rel="stylesheet" href="./assets/fonts/noto-sans-jp/japanese-900.css" />
-    <link rel="stylesheet" href="./assets/app.css?v=20261130-nav4" />
-    <link rel="stylesheet" href="./assets/phosphor/style.css" />
+    <script type="module" crossorigin src="/task-viewer/assets/index-DrEHjgLB.js"></script>
+    <link rel="stylesheet" crossorigin href="/task-viewer/assets/index-CxaNQaHR.css">
   </head>
   <body class="min-h-screen overflow-x-hidden bg-white text-ink antialiased">
-    <div id="page" class="mx-auto flex min-h-screen w-full max-w-[1280px] flex-col px-4 py-3 sm:px-5 lg:px-6">
-      <header class="flex flex-col gap-2 border-b border-line pb-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 class="block text-base font-bold">Task Context</h1>
-          <span id="sourceLabel" class="block text-xs text-muted">data/tasks.db</span>
-        </div>
-        <div class="grid gap-1 md:justify-items-end">
-          <div id="selectionSummary" class="flex flex-wrap items-center gap-2 text-xs text-muted" aria-live="polite"></div>
-          <div id="statusMessage" class="flex flex-wrap items-center gap-2 text-xs" role="status" aria-live="polite"></div>
-        </div>
-      </header>
-
-      <section id="addForm" hidden aria-label="選択中の場所に追加"></section>
-
-      <main id="mainLayout" class="grid min-h-0 min-w-0 flex-1 content-start gap-3 py-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-        <aside id="sideColumn" class="grid min-w-0 content-start gap-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto lg:border-r lg:pr-4">
-          <section id="nearbySection" class="min-w-0 border-b border-line pb-3" aria-label="nearby tasks">
-            <div class="grid gap-2">
-              <h2 class="text-xs font-bold text-muted">近いもの</h2>
-              <div id="todayPanel" class="grid gap-1"></div>
-            </div>
-          </section>
-          <nav id="projectNav" class="hidden min-w-0 lg:block" aria-labelledby="projectNavTitle">
-            <h2 id="projectNavTitle" class="mb-1 text-xs font-bold text-muted">Projects</h2>
-            <div id="projectNavList"></div>
-          </nav>
-        </aside>
-
-        <div id="mainSurface" class="min-w-0">
-          <section aria-label="tasks">
-            <div class="mb-2 flex items-end justify-between gap-4 border-b border-line">
-            <div class="flex gap-4 text-sm font-bold" role="tablist" aria-label="表示の切り替え">
-              <button id="tab-tasks" class="view-tab" type="button" role="tab" data-view="tasks" aria-controls="projectRoot">
-                <i class="ph ph-tree-structure align-[-2px]" aria-hidden="true"></i> Tasks
-              </button>
-              <button id="tab-board" class="view-tab" type="button" role="tab" data-view="board" aria-controls="boardRoot">
-                <i class="ph ph-kanban align-[-2px]" aria-hidden="true"></i> 看板
-              </button>
-            </div>
-            <button id="addProjectButton" class="mb-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-bold text-action transition-colors hover:bg-actionSoft" type="button">
-              <i class="ph ph-plus" aria-hidden="true"></i> Project
-            </button>
-            </div>
-            <div class="mb-3 grid gap-2">
-              <label class="relative block">
-                <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-base text-muted"></i>
-                <input id="searchInput" class="h-10 w-full border-b border-line bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-action" type="search" placeholder="Zabbix, DNS, サーナウ" />
-              </label>
-              <section class="grid gap-2" aria-label="task filters">
-                <div class="flex flex-wrap gap-2">
-                  <select id="workspaceSelect" class="h-9 w-full border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action md:w-[180px] lg:hidden" aria-label="workspace filter">
-                    <option value="all">All workspaces</option>
-                  </select>
-                  <select id="projectSelect" class="h-9 w-full min-w-0 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action md:w-auto md:flex-1 lg:hidden" aria-label="project filter">
-                    <option value="all">All projects</option>
-                  </select>
-                  <div id="typeFilters" class="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]">
-                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="open">Open</button>
-                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="all">All</button>
-                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="done">Done</button>
-                    <button class="filter-button rounded-md px-2 py-2" type="button" data-filter="notes">Notes</button>
-                  </div>
-                </div>
-              </section>
-            </div>
-            <section id="projectRoot" class="grid gap-3" role="tabpanel" aria-labelledby="tab-tasks"></section>
-            <section id="boardRoot" class="min-w-0" role="tabpanel" aria-labelledby="tab-board" hidden></section>
-          </section>
-        </div>
-      </main>
-    </div>
-
-    <dialog id="editDialog" class="w-[min(32rem,calc(100vw-2rem))] rounded-md border border-line p-0 text-ink shadow-panel backdrop:bg-black/30" aria-labelledby="editDialogTitle"></dialog>
-
-    <script type="module" src="./app.mjs?v=20261130-nav4"></script>
+    <div id="root"></div>
   </body>
 </html>

@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f7f7f1;
+  --color-ink: #22261f;
+  --color-muted: #656d60;
+  --color-line: #dde1d7;
+  --color-panel: #fffefa;
+  --color-action: #0f6f5d;
+  --color-actionSoft: #e6f2ee;
+  --color-warn: #a14c14;
+  --color-warnSoft: #fff0dc;
+  --color-done: #58635a;
+  --color-doneSoft: #edf0eb;
+
+  --shadow-panel: 0 18px 46px rgba(35, 44, 31, 0.1);
+}
+
+/* Utilities such as `grid` set display and would otherwise override the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
+/* Tailwind v4 no longer sets a pointer cursor on buttons; keep the previous behavior. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

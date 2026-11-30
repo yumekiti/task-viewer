@@ -99,13 +99,13 @@ Rules:
 
 ## Web Viewer
 
-Use `task_viewer/static/index.html` to read the task list when scanning is more important than raw Markdown editing. The viewer highlights open tasks, separates completed work and notes, and provides workspace filtering and search.
+Use the web viewer (`/task-viewer/`) to read the task list when scanning is more important than raw Markdown editing. The viewer highlights open tasks, separates completed work and notes, and provides workspace filtering and search.
 
 The viewer is part of the product direction, not a temporary workaround. The goal is a site that manages readable `.md` files, preserves task relationships, and writes the selected context to `data/current-context.json` plus the generated `data/current-context.md` snapshot so local AI/CLI sessions in this repository can read it.
 
 Implementation notes:
 
-- Use `task_viewer/static/app.mjs` as an ES module.
+- Build the viewer from `viewer/` (Vite + React); `task_viewer/static/` holds the generated output.
 - Use `task_viewer/api.py` as the local FastAPI server for static serving and context state APIs.
 - Use `task_viewer/model.py` as the shared parser for the Web API and local context CLI.
 - Use `task_viewer/context_state.py` for shared current-context normalization, prompt/Markdown rendering, validation, and context-history writes.
@@ -130,8 +130,8 @@ The current trial files are:
 - `data/2026h2.md`
 - `data/2026h2.meta.md`
 - `data/samples/2026h2.example.md` and `data/samples/2026h2.example.meta.md` (committed sample data; the real files above are gitignored)
-- `task_viewer/static/index.html`
-- `task_viewer/static/app.mjs`
+- `task_viewer/static/` (built viewer)
+- `viewer/src/` (viewer source)
 - `task_viewer/api.py`
 - `task_viewer/model.py`
 - `task_viewer/context.py`

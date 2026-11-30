@@ -1,0 +1,117 @@
+import { ArrowCounterClockwiseIcon, CheckCircleIcon, PencilSimpleIcon } from '@phosphor-icons/react'
+import type { MouseEvent } from 'react'
+import { MAX_SELECTIONS } from '../lib/constants'
+import { displayRawTitle, isOverdue, plainText, sanitizeHref } from '../lib/format'
+import { useViewer } from '../model'
+import type { Item } from '../types'
+
+// Titles may contain Markdown links ([label](url)); only http(s) and site-relative links become anchors.
+export function InlineMarkdown({ text }: { text: string }) {
+  const parts: (string | { label: string; href: string })[] = []
+  const pattern = /\[([^\]]+)\]\(([^)]+)\)/g
+  let last = 0
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last) parts.push(text.slice(last, match.index))
+    const href = sanitizeHref(match[2])
+    parts.push(href ? { label: match[1], href } : match[1])
+    last = match.index + match[0].length
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return (
+    <>
+      {parts.map((part, index) =>
+        typeof part === 'string' ? (
+          part
+        ) : (
+          <a key={index} className="font-bold text-action underline underline-offset-2 hover:text-ink" href={part.href} target="_blank" rel="noreferrer">
+            {part.label}
+          </a>
+        ),
+      )}
+    </>
+  )
+}
+
+export function Title({ item, stripDue = false }: { item: Item; stripDue?: boolean }) {
+  return <InlineMarkdown text={displayRawTitle(item, stripDue)} />
+}
+
+// The checkbox at the right end of each Project/Item is the AI selection (docs/spec/current-context.md).
+export function SelectBox({ projectId, itemId, label }: { projectId: string; itemId: string; label: string }) {
+  const { isSelected, selections, toggleSelection } = useViewer()
+  const checked = isSelected(projectId, itemId)
+  const atLimit = !checked && selections.length >= MAX_SELECTIONS
+  return (
+    <label className="inline-flex h-8 w-8 cursor-pointer items-center justify-center justify-self-end rounded-md transition-colors hover:bg-actionSoft" title="AIに伝える">
+      <input
+        className="context-select h-4 w-4 cursor-pointer accent-action"
+        type="checkbox"
+        checked={checked}
+        disabled={atLimit}
+        data-project-id={projectId}
+        data-item-id={itemId}
+        aria-label={`AIに伝える: ${plainText(label)}`}
+        onChange={(event) => toggleSelection(projectId, itemId, event.target.checked)}
+      />
+    </label>
+  )
+}
+
+const ICON_BUTTON =
+  'inline-flex h-8 w-8 items-center justify-center justify-self-end rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline-2 focus-visible:outline-action'
+
+export function EditButton({ item }: { item: Item }) {
+  const { openItemDialog } = useViewer()
+  const title = plainText(item.title)
+  return (
+    <button className={`edit-item ${ICON_BUTTON}`} type="button" data-item-id={item.id} aria-label={`編集: ${title}`} title="編集" onClick={() => openItemDialog(item.id)}>
+      <PencilSimpleIcon aria-hidden />
+    </button>
+  )
+}
+
+export function ProjectEditButton({ projectId, title }: { projectId: string; title: string }) {
+  const { openProjectDialog } = useViewer()
+  return (
+    <button
+      className={`edit-project ${ICON_BUTTON}`}
+      type="button"
+      data-project-id={projectId}
+      aria-label={`Projectを編集: ${title}`}
+      title="Projectを編集"
+      onClick={() => openProjectDialog(projectId)}
+    >
+      <PencilSimpleIcon aria-hidden />
+    </button>
+  )
+}
+
+// Completion is toggled from the status label on the left, never from a checkbox.
+export function StatusControl({ item, label }: { item: Item; label: string }) {
+  const { pending, toggleCompletion } = useViewer()
+  if (item.type === 'note') return <span className="whitespace-nowrap text-xs font-bold text-muted">{label}</span>
+  const done = item.type === 'done'
+  const tone = isOverdue(item) ? 'text-red-700' : ['waiting', 'blocked', 'delegated'].includes(item.status) ? 'text-warn' : 'text-muted'
+  const action = done ? '未完了に戻す' : '完了にする'
+  const title = plainText(item.title)
+  const Icon = done ? ArrowCounterClockwiseIcon : CheckCircleIcon
+  const onClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const region = event.currentTarget.closest('#todayPanel, #projectRoot')?.id
+    toggleCompletion(item.id, done, title, region ? `#${region}` : '')
+  }
+  return (
+    <button
+      className={`status-toggle inline-flex min-h-8 items-center gap-1 justify-self-start whitespace-nowrap rounded-md px-1 py-0.5 text-xs font-bold ${tone} transition-colors hover:bg-actionSoft hover:text-action focus-visible:outline-2 focus-visible:outline-action disabled:opacity-50`}
+      type="button"
+      data-item-id={item.id}
+      data-done={String(done)}
+      aria-label={`${action}: ${title}`}
+      title={action}
+      disabled={pending.has(item.id)}
+      onClick={onClick}
+    >
+      <Icon className="text-sm" aria-hidden />
+      {label}
+    </button>
+  )
+}

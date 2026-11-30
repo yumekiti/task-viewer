@@ -16,8 +16,12 @@ AI/CLI ────HTTP──┘                                        └─> 
 
 ## Modules
 
-- `task_viewer/static/index.html`: Webビュー。「Tasks」（ツリー）と「看板」（[../spec/board.md](../spec/board.md)）の2つのタブを持つ。
-- `task_viewer/static/app.mjs`: Webビューの実装。Tailwind CSSとPhosphor Iconsを使う。
+- `viewer/`: Webビューのソース（Vite + React + TypeScript）。「Tasks」（ツリー）と「看板」（[../spec/board.md](../spec/board.md)）の2つのタブを持つ。UIはTailwind CSS、アイコンはPhosphor Icons（`@phosphor-icons/react`）、フォントはNoto Sans JP。ビルドの方法は [README](../../README.md) の「Viewer development」。
+  - `viewer/src/model.ts`: 画面の状態と操作（読み込み、APIへの書き込み、元に戻す、自動反映、絞り込みの保存）。各コンポーネントは `useViewer()` で使う。
+  - `viewer/src/components/`: 画面の部品（ヘッダー、ここに追加、近いもの、Project一覧、タブと絞り込み、ツリー、看板、編集ダイアログ）。
+  - `viewer/src/lib/`: 表示の規則（日付・状態ラベル、ツリーの絞り込み、看板の列、絞り込みの保存）。
+  - `viewer/src/api.ts`: サーバーAPIの呼び出し。
+- `task_viewer/static/`: `viewer/` のビルド結果（生成物。手で編集しない）。
 - `task_viewer/api.py`: FastAPIサービス。`/api/task-state`、`/api/context`、タスクを読み書きする `/api/tasks`、`/api/tasks/operations`、`/api/tasks/import`（[../spec/task-api.md](../spec/task-api.md)）を提供し、`/task-viewer/` で静的ファイルを配信する。
 - `task_viewer/store.py`: SQLiteのタスクストア。読み書きと更新の規則・検証をここだけに実装する（[../spec/task-store.md](../spec/task-store.md)）。
 - `task_viewer/model.py`: タスクツリーの共通処理。ストアのデータを画面とContext用のツリーに変換する（`projects_from_export`）ほか、今日候補、検索、Markdownのパーサー（取り込み用）を持つ。

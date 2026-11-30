@@ -1,0 +1,81 @@
+import type { Item } from '../types'
+import { STATUS_LABELS } from './constants'
+
+export function plainText(value: unknown): string {
+  return String(value || '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').trim()
+}
+
+export function todayDateString(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' })
+}
+
+export function formatDate(value: unknown): string {
+  return String(value || '').replaceAll('-', '/')
+}
+
+function dayNumber(value: string): number {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!match) return NaN
+  return Math.floor(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) / 86400000)
+}
+
+export function relativeDueLabel(value: unknown): string {
+  const diff = dayNumber(String(value || '')) - dayNumber(todayDateString())
+  if (!Number.isFinite(diff)) return ''
+  if (diff < 0) return `${Math.abs(diff)}日前`
+  if (diff === 0) return '今日'
+  if (diff === 1) return '明日'
+  return `あと${diff}日`
+}
+
+// A status other than plain open/done is shown by name, so waiting or blocked work is not hidden as "open".
+// Overdue is spelled out ("期限切れ"), never shown by color alone.
+export function isOverdue(item: Item): boolean {
+  return Boolean(item.due) && item.type === 'open' && String(item.due) < todayDateString()
+}
+
+export function dueText(item: Item): string {
+  return isOverdue(item) ? `${formatDate(item.due)} 期限切れ` : formatDate(item.due)
+}
+
+export function hasNamedStatus(item: Item): boolean {
+  return item.type !== 'note' && Boolean(item.status) && !['open', 'done'].includes(item.status)
+}
+
+export function statusLabel(item: Item, openLabel?: string): string {
+  if (item.type === 'note') return 'note'
+  if (hasNamedStatus(item)) return STATUS_LABELS[item.status] || item.status
+  if (item.type === 'done') return 'done'
+  if (isOverdue(item)) return '期限切れ'
+  return openLabel ?? (item.due ? formatDate(item.due) : 'open')
+}
+
+export function duePillClass(item: Item): string {
+  if (!item.due) return ''
+  if (item.type === 'done') return 'rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done'
+  const today = todayDateString()
+  if (item.due < today) return 'rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700'
+  if (item.due === today) return 'rounded-full bg-actionSoft px-2 py-0.5 text-xs font-bold text-action'
+  return 'rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done'
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+// Titles imported from Markdown often start with their due date; the date is shown separately.
+export function displayRawTitle(item: Item, stripDue = false): string {
+  const title = String(item?.title || '').trim()
+  if (!stripDue || !item?.due) return title
+  return (
+    title
+      .replace(new RegExp(`^${escapeRegExp(formatDate(item.due))}\\s*`), '')
+      .replace(new RegExp(`^${escapeRegExp(item.due)}\\s*`), '')
+      .trim() || title
+  )
+}
+
+export function sanitizeHref(value: string): string {
+  const href = value.trim()
+  return /^(https?:\/\/|\/)/.test(href) ? href : ''
+}

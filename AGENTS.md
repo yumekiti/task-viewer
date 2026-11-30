@@ -12,6 +12,7 @@ When source code is added, prefer a predictable layout:
 
 - `src/` for application or library code.
 - `tests/` for automated tests that mirror `src/` structure.
+- `viewer/` for the web viewer source (Vite + React); its build output in `task_viewer/static/` is generated, never edited by hand.
 - `assets/` for static files such as images or fixtures, when needed.
 - `data/` for local task data (gitignored); only the fictional samples in `data/samples/` are committed.
 - `docs/` for design notes, usage guides, and architecture decisions.
@@ -23,7 +24,7 @@ Everything runs in containers; `README.md` is the source of truth for these comm
 - `docker compose up -d task-viewer`: start the server (viewer, API, and the only process that opens `data/tasks.db`).
 - `docker compose run --rm --build test`: unit and API tests (`tests/`).
 - `docker compose run --rm --build e2e`: browser tests of the viewer (`e2e/`, Playwright). Run them after any UI change and add a test for each new UI operation.
-- `docker compose run --rm assets`: rebuild Tailwind CSS, fonts, and icons after using a new Tailwind class; then bump the `?v=` keys in `task_viewer/static/index.html`.
+- `docker compose run --rm viewer`: lint and build the viewer (`viewer/`, Vite + React) into `task_viewer/static/` after any UI change, and commit the result. `docker compose --profile tools up viewer-dev` runs the Vite dev server at `http://localhost:5173/task-viewer/`.
 
 Prefer adding repeatable commands over relying on editor-specific workflows.
 
@@ -110,7 +111,7 @@ Treat `data/current-context.json` as the selected working scope, not as the task
 
 Before design-related changes, read `docs/design/design-prompt.md` and review the result against screen purpose, information hierarchy, layout, operability, usability, accessibility, visual quality, and trust. Convert that review into concrete implementation changes rather than only aesthetic tweaks.
 
-Implement web UI with Tailwind CSS for layout and visual states, Phosphor Icons for interface icons, and Noto Sans JP for the UI font. Do not introduce another styling system, icon set, or UI font unless the user explicitly asks for it. Do not load Tailwind, Phosphor, or fonts from a CDN; use the local assets in `task_viewer/static/assets/`, regenerated with `docker compose run --rm assets` (rebuild whenever you use a Tailwind class that was not used before).
+Implement the web UI in `viewer/` (Vite + React + TypeScript) with Tailwind CSS for layout and visual states, Phosphor Icons (`@phosphor-icons/react`) for interface icons, and Noto Sans JP (`@fontsource/noto-sans-jp`) for the UI font. Do not introduce another styling system, icon set, UI font, or UI framework unless the user explicitly asks for it. Do not load Tailwind, Phosphor, or fonts from a CDN; they are bundled by `docker compose run --rm viewer`, which writes `task_viewer/static/` (see README "Viewer development").
 
 Layout (see `docs/policies/ui-priority.md`): on wide screens both tabs show a sticky left-hand column, beside the tree or the board, holding the short, always-visible Today Queue (labeled 近いもの in the UI) and the project list that filters by Workspace/Project, so switching tabs does not change the layout; on narrow screens the Today Queue sits above the tabs in one column and the Workspace/Project selects replace the project list. The main surface switches between two tabs, `Tasks` (tree) and `看板` (kanban board, see `docs/spec/board.md`); the kanban board flattens hierarchy, so its cards must show the Project > parent path and child counts. Users select the Current Context with the checkbox at the right end of each Project/Item, and can select several at once (see `docs/spec/current-context.md`); show only the selected count and a clear-all action in the header, and do not add a dedicated Current Context card or whole-row highlight. Never use a checkbox for task completion, so it cannot be confused with the selection checkbox. Do not put anything else in the left-hand column, and do not add chat logs, prompt boxes, natural-language routing panels, or generated update proposals to the web UI.
 

@@ -1,5 +1,5 @@
 .git
 __pycache__/
 .pytest_cache/
-task_viewer/static/node_modules/
+viewer/node_modules/
 data/

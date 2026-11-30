@@ -57,17 +57,25 @@ docker compose run --rm --build test
 docker compose run --rm --build e2e
 ```
 
-## Frontend Assets
+## Viewer development
 
-Tailwind CSS, Phosphor Icons, and Noto Sans JP are built into local static assets. Do not load them from a CDN.
+画面は `viewer/`（Vite + React + TypeScript）で作る。UIは Tailwind CSS（v4、`@tailwindcss/vite`）、アイコンは Phosphor Icons（`@phosphor-icons/react`）、フォントは Noto Sans JP（`@fontsource/noto-sans-jp`）で、どれもビルドに同梱し、CDNからは読み込まない。
 
-After changing Tailwind classes, theme tokens, icon assets, or font assets, rebuild in a Node container (nothing is installed on the host; packages stay inside the container, and Docker only leaves an empty, gitignored `task_viewer/static/node_modules` folder as the mount point):
+画面を変えたら、Nodeのコンテナでビルドする（ホストには何も入れない。`node_modules` はコンテナ内の匿名volumeに置く）:
 
 ```sh
-docker compose run --rm assets
+docker compose run --rm viewer
 ```
 
-This runs `npm ci` and `npm run build:assets` in `task_viewer/static` and writes `task_viewer/static/assets/`. After changing `app.mjs` or the CSS, bump the `?v=` keys on `app.css` and `app.mjs` in `task_viewer/static/index.html` so browsers do not keep the old cached files. Tailwind only generates classes that appear in `index.html` and `app.mjs`, so rebuild whenever you use a class that was not used before. Commit the regenerated files under `assets/`.
+`npm ci`、`npm run lint`、`npm run build` を実行し、`task_viewer/static/` を作り直す（中身は毎回消して書き直す）。FastAPIはそこを `/task-viewer/` で配信する。ファイル名にハッシュが付くので、キャッシュ対策の手作業は要らない。Tailwindは `viewer/src/` で使ったクラスだけを生成し、色などのテーマは `viewer/src/index.css` の `@theme` に置く。生成した `task_viewer/static/` もコミットする（新しい環境でも `docker compose up -d task-viewer` だけで画面が出るように）。
+
+編集しながら確かめるときは、Viteの開発サーバー（自動再読み込み）を使う。APIは起動中の `task-viewer` に中継する:
+
+```sh
+docker compose --profile tools up viewer-dev
+```
+
+Open `http://localhost:5173/task-viewer/`（ポート5173）。止めるときは `Ctrl+C` のあと `docker compose --profile tools stop viewer-dev`。
 
 ## Local AI Context and Tasks
 
