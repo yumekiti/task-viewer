@@ -39,11 +39,7 @@ const els = {
   typeFilters: document.querySelector("#typeFilters"),
   boardRoot: document.querySelector("#boardRoot"),
   editDialog: document.querySelector("#editDialog"),
-  mainLayout: document.querySelector("#mainLayout"),
-  sideColumn: document.querySelector("#sideColumn"),
-  projectNav: document.querySelector("#projectNav"),
-  projectNavList: document.querySelector("#projectNavList"),
-  mainSurface: document.querySelector("#mainSurface")
+  projectNavList: document.querySelector("#projectNavList")
 };
 
 async function init() {
@@ -280,29 +276,11 @@ function renderTabs() {
   els.boardRoot.hidden = activeView !== "board";
   // Open / All / Done / Notes only applies to the tree; the board shows every status as columns.
   els.typeFilters.hidden = activeView !== "tasks";
-  // On wide screens the tree gets a left-hand column with the nearby list and the project list,
-  // so both stay in view while scrolling the tree; the project list then replaces the workspace
-  // and project selects. The board needs the whole width for its five columns, and narrow screens
-  // have no room for two columns, so there the nearby list stays above the tabs and the selects stay.
-  const twoColumns = activeView === "tasks";
-  Object.entries(SIDE_COLUMN_LAYOUT).forEach(([key, names]) =>
-    names.forEach((name) => els[key].classList.toggle(name, twoColumns))
-  );
-  if (twoColumns) renderProjectNav();
+  // The two-column layout (left column with the nearby list and the project list) is fixed in
+  // index.html with lg: classes, so it is the same on both tabs; narrow screens stack it instead
+  // and use the workspace/project selects. The project list is hidden there by CSS.
+  renderProjectNav();
 }
-
-// Kept as full literals so Tailwind finds them when building app.css.
-const SIDE_COLUMN_LAYOUT = {
-  mainLayout: ["lg:grid-cols-[20rem_minmax(0,1fr)]", "lg:items-start", "lg:gap-6"],
-  sideColumn: [
-    "lg:col-start-1", "lg:row-start-1", "lg:sticky", "lg:top-3",
-    "lg:max-h-[calc(100vh-1.5rem)]", "lg:overflow-y-auto", "lg:border-r", "lg:pr-4"
-  ],
-  mainSurface: ["lg:col-start-2", "lg:row-start-1"],
-  projectNav: ["lg:block"],
-  workspaceSelect: ["lg:hidden"],
-  projectSelect: ["lg:hidden"]
-};
 
 // The side list does the same as the workspace and project selects: choosing a workspace shows all
 // of its projects, choosing a project shows only that one. Open counts help pick where to look.
@@ -1054,7 +1032,7 @@ function renderBoardCard({ project, item, parent, openChildren, totalChildren })
   return `
     <li class="board-card grid min-w-0 cursor-grab grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 active:cursor-grabbing ${done ? "text-done" : "text-ink"}" draggable="true" data-item-id="${escapeHtml(item.id)}" data-status="${escapeHtml(item.status)}" data-title="${escapeHtml(title)}">
       <div class="min-w-0">
-        <p class="truncate text-xs text-muted" title="${escapeHtml(path)}">${escapeHtml(path)}</p>
+        <p class="board-path text-xs text-muted [overflow-wrap:anywhere]">${escapeHtml(path)}</p>
         <p class="mt-0.5 text-sm font-bold leading-snug [overflow-wrap:anywhere]">${renderTitle(item, { stripDue: Boolean(item.due) })}</p>
         ${subStatus || due || children ? `<div class="mt-1.5 flex flex-wrap items-center gap-1.5">${subStatus}${due}${children}</div>` : ""}
         <label class="mt-1.5 flex items-center gap-1 text-xs text-muted">

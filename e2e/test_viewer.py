@@ -144,11 +144,20 @@ def test_nearby_list_sits_left_of_the_tree_on_wide_screens(page, server):
     assert nearby["x"] + nearby["width"] <= surface["x"]
     assert abs(nearby["y"] - surface["y"]) < 2
 
-    # The board needs the full width, so the nearby list goes back above the tabs.
+    # The board keeps the same left column, so switching tabs does not move the layout,
+    # and its five columns still fit without scrolling sideways.
     page.get_by_role("tab", name="看板").click()
     nearby, surface = box(page, "#nearbySection"), box(page, "#mainSurface")
-    assert nearby["y"] + nearby["height"] <= surface["y"]
-    assert surface["width"] > 1000
+    assert nearby["x"] + nearby["width"] <= surface["x"]
+    assert abs(nearby["y"] - surface["y"]) < 2
+    expect(page.locator(".board-column")).to_have_count(5)
+    last_column = box(page, ".board-column:last-child")
+    assert last_column["x"] + last_column["width"] <= surface["x"] + surface["width"] + 1
+    # Narrower columns must not cut off where a card belongs.
+    expect(page.locator(".board-path").first).to_be_visible()
+    assert page.evaluate(
+        "[...document.querySelectorAll('.board-path')].every((el) => el.scrollWidth <= el.clientWidth)"
+    )
 
 
 def test_nearby_list_stays_above_the_tabs_on_phones(page, server):
@@ -173,12 +182,20 @@ def test_side_project_list_filters_the_tree_on_wide_screens(page, server):
     expect(page.locator("#projectRoot").get_by_role("heading", name="Network switch replacement")).to_be_visible()
 
 
-def test_project_select_replaces_the_side_list_on_phones_and_the_board(page, server):
+def test_project_select_replaces_the_side_list_on_phones(page, server):
     page.set_viewport_size({"width": 375, "height": 800})
     open_viewer(page, server)
     expect(page.locator("#projectSelect")).to_be_visible()
     expect(page.locator("#projectNav")).to_be_hidden()
-    page.set_viewport_size({"width": 1280, "height": 900})
     page.get_by_role("tab", name="看板").click()
     expect(page.locator("#projectSelect")).to_be_visible()
     expect(page.locator("#projectNav")).to_be_hidden()
+
+
+def test_side_project_list_filters_the_board_on_wide_screens(page, server):
+    open_viewer(page, server, view="board")
+    expect(page.locator("#projectSelect")).to_be_hidden()
+    nav = page.get_by_role("navigation", name="Projects")
+    nav.get_by_role("button", name=re.compile("^Year-end paperwork")).click()
+    expect(page.locator("#boardRoot").get_by_text("Submit year-end paperwork")).to_be_visible()
+    expect(page.locator("#boardRoot").get_by_text("Install switches on site")).to_have_count(0)
