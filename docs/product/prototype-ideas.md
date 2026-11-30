@@ -40,13 +40,13 @@
 
 ## 今回のプロトタイプ
 
-Webビューは `viewer/`（Vite + React）で作り、ビルド結果の `task_viewer/static/` をサーバーが配信する。未完了タスクはWeb側で強調表示する。
+Webビューは `viewer/`（Vite + React）で作り、`viewer` コンテナのViteが配信する。APIは `api` コンテナのFastAPIが受け持つ。未完了タスクはWeb側で強調表示する。
 
-このビューは「Tasks」と「看板」の2つのタブを持つ（看板の仕様は [../spec/board.md](../spec/board.md)）。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m task_viewer.context --prompt` から同じ選択状態を読み、`python3 -m task_viewer.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
+このビューは「Tasks」と「看板」の2つのタブを持つ（看板の仕様は [../spec/board.md](../spec/board.md)）。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m api.context --prompt` から同じ選択状態を読み、`python3 -m api.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
 
-画面はReactのコンポーネントで組み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う（2026-12-01 ユーザー指示で、素のJavaScript（`app.mjs`）からReactに移した。構成は [../architecture/overview.md](../architecture/overview.md)）。タスクは `task_viewer/store.py` から読み、`task_viewer/model.py` でツリーにして、FastAPIの `/api/task-state` からUIへ渡す。
+画面はReactのコンポーネントで組み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う（2026-12-01 ユーザー指示で、素のJavaScript（`app.mjs`）からReactに移した。構成は [../architecture/overview.md](../architecture/overview.md)）。タスクは `api/store.py` から読み、`api/model.py` でツリーにして、FastAPIの `/api/task-state` からUIへ渡す。
 
-サービスとして起動する場合は `compose.yaml` の `task-viewer` を使う。ローカルに直接HTTPサーバーや依存パッケージを入れない。
+サービスとして起動する場合は `compose.yaml` の `api` と `viewer` を使う（`docker compose up -d`）。ローカルに直接HTTPサーバーや依存パッケージを入れない。
 
 ## UI/UX方針
 
@@ -61,7 +61,7 @@ Webビューは `viewer/`（Vite + React）で作り、ビルド結果の `task_
 - `Tasks` は主画面として、検索、絞り込み、Project単位の確認に使う。
 - UI実装はTailwind CSS、Phosphor Icons、Noto Sans JPを標準とし、別のCSS/UI/icon/font体系を増やさない。CDNから読み込まず、`viewer/` のビルドに同梱する。
 - Web UIはチャット入力、回答ログ、更新提案を持たない。自然言語処理は外部AI/CLIセッション側の責務とする。
-- `python3 -m task_viewer.context`（起動中のコンテナで `docker compose exec task-viewer ...`）は現在Context、Task tree由来の選択対象、Today queue、検証警告をCLIセッションへ渡す。短いAI向け出力は `--prompt`、Markdownスナップショット更新は `--write-md`、親子関係の危険検知は `--validate` を使う。
+- `python3 -m api.context`（起動中のコンテナで `docker compose exec api ...`）は現在Context、Task tree由来の選択対象、Today queue、検証警告をCLIセッションへ渡す。短いAI向け出力は `--prompt`、Markdownスナップショット更新は `--write-md`、親子関係の危険検知は `--validate` を使う。
 - `Tasks` では Project > Actions > details / related notes / follow-ups > Project notes の親子関係を崩さない。未完了、完了、Project note を同じ重さのカードとして敷き詰めない。
 - Project直下のNote（`parent` が空のItem）は Project notes としてまとめる。個別タスクの補足や完了メモは `parent` で親タスクに紐づけ、UIではそのタスク配下の情報として表示する。インデントは選択肢の一つであり、ツリー軸、余白、罫線、見出しの方が読みやすい場合はそちらを優先する。
 - 未完了、完了、メモは色・アイコン・フィルタで分ける。
@@ -89,4 +89,4 @@ Webビューは `viewer/`（Vite + React）で作り、ビルド結果の `task_
 2. Current Contextがある場合は、省略された入力の既定スコープとして扱う。
 3. 既存EntryやProject概要に含まれる語彙で候補を並べる。
 4. 確信度差が小さい、または全候補の確信度が低い場合は未確定として候補だけ返す。
-5. 自然言語からの追記はWeb UIでは実行せず、外部AI/CLIセッションが `python3 -m task_viewer.tasks` で明示的に扱う。
+5. 自然言語からの追記はWeb UIでは実行せず、外部AI/CLIセッションが `python3 -m api.tasks` で明示的に扱う。

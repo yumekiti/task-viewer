@@ -307,7 +307,7 @@ def read_context_pointer(context_file: Path) -> dict:
 
 
 def main(argv: list[str] | None = None, client: ApiClient | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python3 -m task_viewer.import_markdown", description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(prog="python3 -m api.import_markdown", description=__doc__.splitlines()[0])
     parser.add_argument("--task-file", type=Path, default=TASK_FILE)
     parser.add_argument("--meta-file", type=Path, help="default: <task-file stem>.meta.md next to the task file")
     parser.add_argument("--dry-run", action="store_true", help="build and check the snapshot without importing")

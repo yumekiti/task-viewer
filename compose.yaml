@@ -1,14 +1,35 @@
 name: task-context
 
 services:
-  task-viewer:
+  # FastAPI: the task API and the only process that opens data/tasks.db (docs/spec/task-api.md).
+  api:
     build: .
     working_dir: /app
-    command: ["uvicorn", "task_viewer.api:app", "--host", "0.0.0.0", "--port", "80", "--reload"]
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "80", "--reload"]
     ports:
       - "4173:80"
     volumes:
       - ./:/app
+    restart: unless-stopped
+
+  # The viewer (viewer/, Vite + React + Tailwind) at http://localhost:5173/task-viewer/.
+  # Vite serves the screen and forwards /api to the api service. Edits show up without a build.
+  viewer:
+    image: node:22-slim
+    working_dir: /work/viewer
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev"]
+    environment:
+      TASK_API_URL: http://api:80
+      # Changes from a Windows/macOS host do not reach the container as file events.
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./viewer:/work/viewer
+      # Keep node_modules inside Docker instead of on the host.
+      - viewer-node-modules:/work/viewer/node_modules
+    depends_on:
+      - api
     restart: unless-stopped
 
   test:
@@ -23,43 +44,20 @@ services:
     profiles:
       - tools
 
-  # Builds the viewer (viewer/, Vite + React + Tailwind) into task_viewer/static, which the server serves.
-  viewer:
-    image: node:22-slim
-    working_dir: /work/viewer
-    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run lint && npm run build"]
-    volumes:
-      - ./viewer:/work/viewer
-      - ./task_viewer/static:/work/task_viewer/static
-      # Keep node_modules inside the container instead of on the host.
-      - /work/viewer/node_modules
-    profiles:
-      - tools
-
-  # Vite dev server with hot reload at http://localhost:5173/task-viewer/; the API goes to task-viewer.
-  viewer-dev:
-    image: node:22-slim
-    working_dir: /work/viewer
-    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm run dev"]
-    environment:
-      TASK_API_URL: http://task-viewer:80
-    ports:
-      - "5173:5173"
-    volumes:
-      - ./viewer:/work/viewer
-      - /work/viewer/node_modules
-    depends_on:
-      - task-viewer
-    profiles:
-      - tools
-
+  # Browser tests: each test starts its own api server, and one Vite server forwards to it.
   e2e:
     build:
       context: .
       dockerfile: Dockerfile.e2e
     working_dir: /app
-    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q", "e2e"]
+    command: ["sh", "-c", "(cd viewer && npm ci --no-audit --no-fund --loglevel=error) && python3 -m pytest -p no:cacheprovider -q e2e"]
     volumes:
       - ./:/app
+      # Separate from the viewer service, so reinstalling never pulls files from under a running Vite.
+      - e2e-viewer-node-modules:/app/viewer/node_modules
     profiles:
       - tools
+
+volumes:
+  viewer-node-modules:
+  e2e-viewer-node-modules:

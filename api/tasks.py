@@ -23,7 +23,7 @@ EXIT_CONFLICT = 3
 EXIT_UNREACHABLE = 4
 
 DEFAULT_API_URL = "http://127.0.0.1:80"
-START_HINT = "start the server with: docker compose up -d task-viewer"
+START_HINT = "start the server with: docker compose up -d api"
 NULL_WORDS = {"none", "null"}
 
 
@@ -103,7 +103,7 @@ def build_parser() -> argparse.ArgumentParser:
     write = argparse.ArgumentParser(add_help=False)
     write.add_argument("--base-revision", type=int, help="revision you read before deciding; fail with exit 3 if it changed")
 
-    parser = argparse.ArgumentParser(prog="python3 -m task_viewer.tasks", description="Read and write tasks through the task server.")
+    parser = argparse.ArgumentParser(prog="python3 -m api.tasks", description="Read and write tasks through the task server.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("list", parents=[common], help="list items")

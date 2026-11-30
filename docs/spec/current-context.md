@@ -39,7 +39,7 @@ AIに「今どこにフォーカスしているか」を伝えるための選択
 
 ## AIからの見え方
 
-- `python3 -m task_viewer.context`（`--prompt`、`--json`、`--markdown`）と `data/current-context.md` は、選択をすべて列挙する。各選択について、Project、Item、親までの経路、子を出す。各Itemの種類は `open` / `done` / `note` で出し、それ以外の状態（`doing`、`waiting`、`blocked`、`delegated`、`verify`、`closed`）のときは状態名で出す。
+- `python3 -m api.context`（`--prompt`、`--json`、`--markdown`）と `data/current-context.md` は、選択をすべて列挙する。各選択について、Project、Item、親までの経路、子を出す。各Itemの種類は `open` / `done` / `note` で出し、それ以外の状態（`doing`、`waiting`、`blocked`、`delegated`、`verify`、`closed`）のときは状態名で出す。
 - サーバーは `data/current-context.md` を、選択を変えたときと、タスクを変えたとき（画面・CLIのどちらからでも）に作り直す。AIがファイルを直接読んでも、古いタスク状態が残らないようにするためである。作り直しに失敗しても、タスクの変更そのものは取り消さない。
 - `--validate` は、選択ごとに次を警告する。
   - Projectが無い（`missing-project`）
@@ -49,11 +49,11 @@ AIに「今どこにフォーカスしているか」を伝えるための選択
 
 ## 選択を前提にした追加
 
-選択中の場所に新しいItemを追加する。AIはCLIの `python3 -m task_viewer.tasks add ... --in-context`、人はWebビューの「ここに追加」を使う。追加先は推測しない。
+選択中の場所に新しいItemを追加する。AIはCLIの `python3 -m api.tasks add ... --in-context`、人はWebビューの「ここに追加」を使う。追加先は推測しない。
 
 ### 追加先の規則
 
-この規則はサーバーの `task_viewer/context_state.py`（`resolve_add_target`）だけに実装し、`GET /api/context` と `GET /api/task-state` の `addTarget` として返す。CLIとWebビューは自分で計算せず、`addTarget` を使う。
+この規則はサーバーの `api/context_state.py`（`resolve_add_target`）だけに実装し、`GET /api/context` と `GET /api/task-state` の `addTarget` として返す。CLIとWebビューは自分で計算せず、`addTarget` を使う。
 
 - 選択が1件で、Itemを選んでいて `scope` が `item` / `item-subtree`: そのItemの子。
 - 選択が1件で、Projectを選んでいるか `scope` が `project`: そのProjectの直下。

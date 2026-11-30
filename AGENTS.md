@@ -12,7 +12,8 @@ When source code is added, prefer a predictable layout:
 
 - `src/` for application or library code.
 - `tests/` for automated tests that mirror `src/` structure.
-- `viewer/` for the web viewer source (Vite + React); its build output in `task_viewer/static/` is generated, never edited by hand.
+- `api/` for the Python package: the FastAPI server (`api/main.py`), the task store, and the AI-facing CLI (`python3 -m api.tasks`, `python3 -m api.context`).
+- `viewer/` for the web viewer (Vite + React), served by its own `viewer` container; there is no build output to commit.
 - `assets/` for static files such as images or fixtures, when needed.
 - `data/` for local task data (gitignored); only the fictional samples in `data/samples/` are committed.
 - `docs/` for design notes, usage guides, and architecture decisions.
@@ -21,10 +22,10 @@ When source code is added, prefer a predictable layout:
 
 Everything runs in containers; `README.md` is the source of truth for these commands. Keep this list aligned with it.
 
-- `docker compose up -d task-viewer`: start the server (viewer, API, and the only process that opens `data/tasks.db`).
+- `docker compose up -d`: start both containers: `api` (FastAPI on port 4173, the only process that opens `data/tasks.db`; the CLI runs here) and `viewer` (Vite on port 5173, the screen at `http://localhost:5173/task-viewer/`, forwarding `/api` to `api`).
 - `docker compose run --rm --build test`: unit and API tests (`tests/`).
 - `docker compose run --rm --build e2e`: browser tests of the viewer (`e2e/`, Playwright). Run them after any UI change and add a test for each new UI operation.
-- `docker compose run --rm viewer`: lint and build the viewer (`viewer/`, Vite + React) into `task_viewer/static/` after any UI change, and commit the result. `docker compose --profile tools up viewer-dev` runs the Vite dev server at `http://localhost:5173/task-viewer/`.
+- `docker compose exec viewer npm run check`: type-check and lint the viewer after any UI change. Edits under `viewer/src/` show up in the running viewer without a build.
 
 Prefer adding repeatable commands over relying on editor-specific workflows.
 
@@ -102,16 +103,16 @@ Default behavior:
 When an AI or CLI session is opened in this repository and the user asks about current work, task updates, routing, or project context, first inspect the selected context with:
 
 ```sh
-docker compose exec task-viewer python3 -m task_viewer.context
+docker compose exec api python3 -m api.context
 ```
 
-Python is not installed on the host; run these commands inside the running `task-viewer` container as shown (start it with `docker compose up -d task-viewer`). If `data/current-context.md` exists, read it first as the human/AI-readable snapshot (it works even when the server is down). If it is missing or may be stale, use `python3 -m task_viewer.context --write-md` or `--prompt`. Use `--json` when structured data is more useful, and `--validate` before relying on parent-child relationships after task edits.
+Python is not installed on the host; run these commands inside the running `api` container as shown (start it with `docker compose up -d`). If `data/current-context.md` exists, read it first as the human/AI-readable snapshot (it works even when the server is down). If it is missing or may be stale, use `python3 -m api.context --write-md` or `--prompt`. Use `--json` when structured data is more useful, and `--validate` before relying on parent-child relationships after task edits.
 
-Treat `data/current-context.json` as the selected working scope, not as the task source of truth. The source of truth is `data/tasks.db`. Treat the selected context as the user's current working scope, then read surrounding tasks with `docker compose exec task-viewer python3 -m task_viewer.tasks list|show|projects --json`, and use `history` to see what the user or other sessions changed recently. Change tasks only with the same CLI (`add`, `update`, `done`, `reopen`, `move`, `delete`, `add-project`, `update-project`, `delete-project`). When the user refers to "this" without naming a target, use `add --in-context`; it adds to the selected Project/Item only when exactly one is selected, and refuses instead of guessing when nothing or several are selected (then ask the user which one, or pass `--project`/`--parent`). When you decided a change based on something you read, pass that read's `--base-revision` so a concurrent edit stops the write.
+Treat `data/current-context.json` as the selected working scope, not as the task source of truth. The source of truth is `data/tasks.db`. Treat the selected context as the user's current working scope, then read surrounding tasks with `docker compose exec api python3 -m api.tasks list|show|projects --json`, and use `history` to see what the user or other sessions changed recently. Change tasks only with the same CLI (`add`, `update`, `done`, `reopen`, `move`, `delete`, `add-project`, `update-project`, `delete-project`). When the user refers to "this" without naming a target, use `add --in-context`; it adds to the selected Project/Item only when exactly one is selected, and refuses instead of guessing when nothing or several are selected (then ask the user which one, or pass `--project`/`--parent`). When you decided a change based on something you read, pass that read's `--base-revision` so a concurrent edit stops the write.
 
 Before design-related changes, read `docs/design/design-prompt.md` and review the result against screen purpose, information hierarchy, layout, operability, usability, accessibility, visual quality, and trust. Convert that review into concrete implementation changes rather than only aesthetic tweaks.
 
-Implement the web UI in `viewer/` (Vite + React + TypeScript) with Tailwind CSS for layout and visual states, Phosphor Icons (`@phosphor-icons/react`) for interface icons, and Noto Sans JP (`@fontsource/noto-sans-jp`) for the UI font. Do not introduce another styling system, icon set, UI font, or UI framework unless the user explicitly asks for it. Do not load Tailwind, Phosphor, or fonts from a CDN; they are bundled by `docker compose run --rm viewer`, which writes `task_viewer/static/` (see README "Viewer development").
+Implement the web UI in `viewer/` (Vite + React + TypeScript) with Tailwind CSS for layout and visual states, Phosphor Icons (`@phosphor-icons/react`) for interface icons, and Noto Sans JP (`@fontsource/noto-sans-jp`) for the UI font. Do not introduce another styling system, icon set, UI font, or UI framework unless the user explicitly asks for it. Do not load Tailwind, Phosphor, or fonts from a CDN; the `viewer` container serves them from its own `node_modules` (see README "Viewer development").
 
 Layout (see `docs/policies/ui-priority.md`): on wide screens both tabs show a sticky left-hand column, beside the tree or the board, holding the short, always-visible Today Queue (labeled 近いもの in the UI) and the project list that filters by Workspace/Project, so switching tabs does not change the layout; on narrow screens the Today Queue sits above the tabs in one column and the Workspace/Project selects replace the project list. The main surface switches between two tabs, `Tasks` (tree) and `看板` (kanban board, see `docs/spec/board.md`); the kanban board flattens hierarchy, so its cards must show the Project > parent path and child counts. Users select the Current Context with the checkbox at the right end of each Project/Item, and can select several at once (see `docs/spec/current-context.md`); show only the selected count and a clear-all action in the header, and do not add a dedicated Current Context card or whole-row highlight. Never use a checkbox for task completion, so it cannot be confused with the selection checkbox. Do not put anything else in the left-hand column, and do not add chat logs, prompt boxes, natural-language routing panels, or generated update proposals to the web UI.
 

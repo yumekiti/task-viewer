@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 
 
 def open_viewer(page, server, view="tasks"):
-    page.goto(f"{server.base_url}/task-viewer/#{view}")
+    page.goto(f"{server.viewer_url}/task-viewer/#{view}")
     page.wait_for_selector("#projectRoot section, #boardRoot section", timeout=5000)
 
 
@@ -96,7 +96,7 @@ def test_changes_made_elsewhere_appear_automatically(page, server):
 
 
 def test_empty_database_explains_how_to_start(page, empty_server):
-    page.goto(f"{empty_server.base_url}/task-viewer/#tasks")
+    page.goto(f"{empty_server.viewer_url}/task-viewer/#tasks")
     expect(page.locator("#projectRoot")).to_contain_text("タスクがまだ登録されていません")
     assert page.errors == []
 
@@ -202,11 +202,11 @@ def test_side_project_list_filters_the_board_on_wide_screens(page, server):
 
 
 def test_assets_are_local_and_icons_render(page, server):
-    # Tailwind CSS, Phosphor Icons and Noto Sans JP are bundled by the viewer build, never loaded from a CDN.
+    # Tailwind CSS, Phosphor Icons and Noto Sans JP come from the viewer itself (Vite), never from a CDN.
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     open_viewer(page, server)
     page.wait_for_load_state("networkidle")
-    assert requests and all(url.startswith(server.base_url) for url in requests), requests
+    assert requests and all(url.startswith(server.viewer_url) for url in requests), requests
     expect(page.get_by_role("tab", name="Tasks").locator("svg")).to_have_count(1)
     assert page.evaluate("document.fonts.check('16px \"Noto Sans JP\"')")

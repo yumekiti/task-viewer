@@ -66,7 +66,7 @@ Tasks画面は、タスクとメモを同列に敷き詰める場所ではない
 
 ユーザーはTasks画面でProjectやItemをチェックボックスで選ぶ。複数を同時に選べる。選択したProject/Itemは `data/current-context.json` に保存され、同じディレクトリで開いたAI/CLIセッションから読める。
 
-`current-context.json` はタスク本文ではなく、今どこを見ているかを示す小さな状態ファイルとして扱う。選択中のProject/Itemの一覧に加えて、作業意図を表す `mode`、参照範囲を表す `scope` を持つ（形式は [../spec/current-context.md](../spec/current-context.md)）。AIが読むときは、JSONそのものだけでなく `data/current-context.md` の生成済みスナップショットや `python3 -m task_viewer.context --prompt` の短い出力を優先できる。選択変更の履歴は `data/context-history.jsonl` にappend-onlyで残し、最近触った文脈や次回セッションの手がかりに使う。
+`current-context.json` はタスク本文ではなく、今どこを見ているかを示す小さな状態ファイルとして扱う。選択中のProject/Itemの一覧に加えて、作業意図を表す `mode`、参照範囲を表す `scope` を持つ（形式は [../spec/current-context.md](../spec/current-context.md)）。AIが読むときは、JSONそのものだけでなく `data/current-context.md` の生成済みスナップショットや `python3 -m api.context --prompt` の短い出力を優先できる。選択変更の履歴は `data/context-history.jsonl` にappend-onlyで残し、最近触った文脈や次回セッションの手がかりに使う。
 
 例:
 
@@ -76,7 +76,7 @@ Tasks画面は、タスクとメモを同列に敷き詰める場所ではない
 
 AIは既存のProject候補を提示し、必要ならTaskやEntryに分解する。
 
-外部AIは `python3 -m task_viewer.context` と `python3 -m task_viewer.tasks` を使い、選択中の文脈とタスク関係を読み書きする。Web UIは返答や更新案を生成しない。
+外部AIは `python3 -m api.context` と `python3 -m api.tasks` を使い、選択中の文脈とタスク関係を読み書きする。Web UIは返答や更新案を生成しない。
 
 ### 2. 追記先を提案する
 

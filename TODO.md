@@ -5,14 +5,16 @@
 - 画面確認は、サンプルデータだけを入れた使い捨てサーバー（ポート4174、`TASK_DATA_DIR=/tmp/sbx`）で行い、実データ（`data/tasks.db`）は変えない。
 - 画面を変えたら、ブラウザテスト（`docker compose run --rm --build e2e`）も通す。
 - UIの変更は `docs/design/design-prompt.md` の観点で見直してから完了にする。
-- 画面を変えたら `docker compose run --rm viewer` でビルドし直し、`task_viewer/static/` もコミットする。
+- 画面を変えたら `docker compose exec viewer npm run check` で型とlintを確かめる（ビルドは無い）。
 - 決めた仕様は `docs/` に書く（このファイルは作業の進み具合だけを持つ）。
 
 ## 第2弾（2026-11-29 追加）
 
 ## 第3弾: 画面を `viewer/`（Vite + React）で作り直す（2026-12-01 追加）
 
-（すべて完了。完了した項目へ移した）
+（18〜20は完了。完了した項目へ移した）
+
+- [ ] **21. 画面とAPIを別のコンテナにする**（2026-12-01 ユーザー指示）: 画面は `viewer`（Viteが常に配信、ポート5173）、APIは `api`（FastAPI、ポート4173。旧サービス名 `task-viewer`）。ビルドと `dist` のコミットをやめ、FastAPIの静的配信を外す。`docker compose exec task-viewer ...` のコマンドを `api` に直す（AGENTS.md・README・docs・CLIの案内・画面の案内・テスト）。ブラウザテストもViteを立てて画面を開く形にする。
 
 ## 完了した項目
 

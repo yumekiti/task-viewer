@@ -8,17 +8,24 @@ AIに「今どこにフォーカスしているか」を伝えられる、個人
 
 ## Run
 
-ローカル環境を汚さないため、サービス起動はComposeを使う。
+ローカル環境を汚さないため、サービス起動はComposeを使う。コンテナは2つで、どちらも同じコマンドで起動する。
+
+| サービス | 役割 | ポート |
+| --- | --- | --- |
+| `api` | FastAPI（`api/`）。タスクのAPIと、`data/tasks.db` を開く唯一のプロセス。AI用のCLIもこのコンテナで動かす。 | 4173 |
+| `viewer` | Vite（`viewer/`）。画面を配信し、`/api` を `api` に中継する。 | 5173 |
 
 ```sh
-docker compose up -d task-viewer
+docker compose up -d
 ```
 
 Open:
 
 ```text
-http://localhost:4173/task-viewer/
+http://localhost:5173/task-viewer/
 ```
+
+`viewer` は起動のたびに `npm ci` を実行するので、画面が開けるまで十数秒かかる（`docker compose logs -f viewer` で進み具合が見える）。`http://localhost:4173/` を開いても画面に転送される。
 
 Stop:
 
@@ -29,14 +36,14 @@ docker compose down
 タスクのデータ（`data/` 配下）は社内リンクなどを含む個人データのため、gitで管理しない（詳細は [docs/spec/data-directory.md](docs/spec/data-directory.md)）。新しい環境で試すときは、サーバーを起動したあとにサンプルを取り込む。
 
 ```sh
-docker compose exec task-viewer python3 -m task_viewer.import_markdown --task-file data/samples/2026h2.example.md
+docker compose exec api python3 -m api.import_markdown --task-file data/samples/2026h2.example.md
 ```
 
-The FastAPI service is the only process that opens `data/tasks.db`. It serves the viewer, the task API used by the viewer and the CLI, stores the current context, writes an AI-readable context snapshot, and appends context selection history.
+The `api` service is the only process that opens `data/tasks.db`. It serves the task API used by the viewer and the CLI, stores the current context, writes an AI-readable context snapshot, and appends context selection history.
 
 ## Viewer
 
-`http://localhost:4173/task-viewer/` でできること（詳しい決まりは各リンク先）:
+`http://localhost:5173/task-viewer/` でできること（詳しい決まりは各リンク先）:
 
 - **Tasks / 看板の2つのタブ**: Tasks は親子関係のツリー、看板は状態ごとの5列（[docs/spec/board.md](docs/spec/board.md)）。
 - **AIに伝える選択**: 各行・カード右端のチェックボックスで選ぶ（複数可）。選択はAI/CLIから読める（[docs/spec/current-context.md](docs/spec/current-context.md)）。
@@ -51,7 +58,7 @@ The FastAPI service is the only process that opens `data/tasks.db`. It serves th
 docker compose run --rm --build test
 ```
 
-画面の主な操作（読み込み、タブ、選択、完了・再開、看板の移動、編集・削除、ここに追加、自動反映、空の状態）は、ブラウザを動かすテスト（Playwright）で確かめる。テストごとにサンプルデータの入った専用サーバーを立てるので、実データには触れない。初回はブラウザ入りのイメージを取得するため時間がかかる。
+画面の主な操作（読み込み、タブ、選択、完了・再開、看板の移動、編集・削除、ここに追加、自動反映、空の状態）は、ブラウザを動かすテスト（Playwright）で確かめる。テストごとにサンプルデータの入った専用のAPIサーバーを立て、画面は `viewer` と同じくViteで開くので、実データには触れない。初回はブラウザ入りのイメージを取得するため時間がかかる。
 
 ```sh
 docker compose run --rm --build e2e
@@ -59,32 +66,26 @@ docker compose run --rm --build e2e
 
 ## Viewer development
 
-画面は `viewer/`（Vite + React + TypeScript）で作る。UIは Tailwind CSS（v4、`@tailwindcss/vite`）、アイコンは Phosphor Icons（`@phosphor-icons/react`）、フォントは Noto Sans JP（`@fontsource/noto-sans-jp`）で、どれもビルドに同梱し、CDNからは読み込まない。
+画面は `viewer/`（Vite + React + TypeScript）で作る。UIは Tailwind CSS（v4、`@tailwindcss/vite`）、アイコンは Phosphor Icons（`@phosphor-icons/react`）、フォントは Noto Sans JP（`@fontsource/noto-sans-jp`）で、どれも `viewer` コンテナの中の `node_modules` から配信し、CDNからは読み込まない。
 
-画面を変えたら、Nodeのコンテナでビルドする（ホストには何も入れない。`node_modules` はコンテナ内の匿名volumeに置く）:
+ビルドの手順は無い。`viewer/src/` を保存すると、`viewer` コンテナのViteがすぐ画面に反映する。Tailwindは `viewer/src/` で使ったクラスを自動で生成し、色などのテーマは `viewer/src/index.css` の `@theme` に置く。`node_modules` はDockerのvolume（`viewer-node-modules`）に置き、ホストには作らない。
 
-```sh
-docker compose run --rm viewer
-```
-
-`npm ci`、`npm run lint`、`npm run build` を実行し、`task_viewer/static/` を作り直す（中身は毎回消して書き直す）。FastAPIはそこを `/task-viewer/` で配信する。ファイル名にハッシュが付くので、キャッシュ対策の手作業は要らない。Tailwindは `viewer/src/` で使ったクラスだけを生成し、色などのテーマは `viewer/src/index.css` の `@theme` に置く。生成した `task_viewer/static/` もコミットする（新しい環境でも `docker compose up -d task-viewer` だけで画面が出るように）。
-
-編集しながら確かめるときは、Viteの開発サーバー（自動再読み込み）を使う。APIは起動中の `task-viewer` に中継する:
+UIを変えたら、型とlintを確かめる（起動中の `viewer` コンテナで実行）:
 
 ```sh
-docker compose --profile tools up viewer-dev
+docker compose exec viewer npm run check
 ```
 
-Open `http://localhost:5173/task-viewer/`（ポート5173）。止めるときは `Ctrl+C` のあと `docker compose --profile tools stop viewer-dev`。
+パッケージを足したり `package.json` を変えたりしたら、`docker compose restart viewer` で入れ直す。
 
 ## Local AI Context and Tasks
 
-Pythonはホストに入れないので、コマンドは起動中の `task-viewer` コンテナ内で実行する。
+Pythonはホストに入れないので、コマンドは起動中の `api` コンテナ内で実行する。
 
 Show the Project/Item currently selected in the viewer:
 
 ```sh
-docker compose exec task-viewer python3 -m task_viewer.context
+docker compose exec api python3 -m api.context
 ```
 
 Other forms: `--prompt` (compact), `--json` (machine-readable), `--write-md` (refresh `data/current-context.md`), `--validate` (check for stale selections or risky parent-child states).
@@ -92,11 +93,11 @@ Other forms: `--prompt` (compact), `--json` (machine-readable), `--write-md` (re
 Read and change tasks (details: [docs/spec/task-cli.md](docs/spec/task-cli.md)):
 
 ```sh
-docker compose exec task-viewer python3 -m task_viewer.tasks list --json
-docker compose exec task-viewer python3 -m task_viewer.tasks add "メモ" --in-context --kind note
-docker compose exec task-viewer python3 -m task_viewer.tasks done <id>
-docker compose exec task-viewer python3 -m task_viewer.tasks export --output data/export.json
-docker compose exec task-viewer python3 -m task_viewer.tasks backup
+docker compose exec api python3 -m api.tasks list --json
+docker compose exec api python3 -m api.tasks add "メモ" --in-context --kind note
+docker compose exec api python3 -m api.tasks done <id>
+docker compose exec api python3 -m api.tasks export --output data/export.json
+docker compose exec api python3 -m api.tasks backup
 ```
 
 `data/current-context.md` is the human/AI-readable snapshot of the selected context; it can be read even when the server is down. `data/context-history.jsonl` records context selection changes as append-only history.

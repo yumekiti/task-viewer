@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from task_viewer.store import ConflictError, NotFoundError, TaskStore, ValidationError
+from api.store import ConflictError, NotFoundError, TaskStore, ValidationError
 
 TODAY = "2026-11-29"
 

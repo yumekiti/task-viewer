@@ -22,4 +22,3 @@ CONTEXT_MARKDOWN_FILE = _env_path("CONTEXT_MARKDOWN_FILE", DATA_DIR / "current-c
 CONTEXT_HISTORY_FILE = _env_path("CONTEXT_HISTORY_FILE", DATA_DIR / "context-history.jsonl")
 DB_FILE = _env_path("TASK_DB_FILE", DATA_DIR / "tasks.db")
 BACKUP_DIR = _env_path("TASK_BACKUP_DIR", DATA_DIR / "backups")
-STATIC_DIR = Path(__file__).resolve().parent / "static"

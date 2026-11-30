@@ -1,4 +1,4 @@
-// Shapes returned by GET /api/task-state (docs/spec/task-api.md, task_viewer/model.py).
+// Shapes returned by GET /api/task-state (docs/spec/task-api.md, api/model.py).
 
 export type ItemType = 'open' | 'done' | 'note'
 

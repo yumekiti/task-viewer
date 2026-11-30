@@ -86,7 +86,7 @@ export function useViewerModel() {
       connectionLost.current = true
       showStatus(
         problem.kind === 'unreachable'
-          ? 'サーバーに接続できません。表示は最後に読み込んだ内容です。docker compose up -d task-viewer で起動すると、自動で読み込み直します。'
+          ? 'サーバーに接続できません。表示は最後に読み込んだ内容です。docker compose up -d api で起動すると、自動で読み込み直します。'
           : `タスクを読み込めませんでした（${problem.message}）。表示は最後に読み込んだ内容です。`,
         'warn',
       )

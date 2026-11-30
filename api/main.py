@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 
 from fastapi import FastAPI, Header, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .context_state import (
@@ -24,7 +24,6 @@ from .paths import (
     CONTEXT_MARKDOWN_FILE,
     DB_FILE,
     ROOT,
-    STATIC_DIR,
 )
 from .store import StoreError, TaskStore
 
@@ -131,9 +130,14 @@ class ContextPayload(BaseModel):
     source: str = "task-viewer"
 
 
+# The screen is served by the viewer service (Vite), not by this API. Old links to the API port land there.
+VIEWER_URL = os.environ.get("VIEWER_URL", "http://localhost:5173/task-viewer/")
+
+
 @app.get("/")
+@app.get("/task-viewer/")
 def root() -> RedirectResponse:
-    return RedirectResponse("/task-viewer/")
+    return RedirectResponse(VIEWER_URL)
 
 
 def context_state(projects: list[dict], today_limit: int) -> dict:
@@ -172,4 +176,3 @@ def set_context(payload: ContextPayload) -> dict:
     return state
 
 
-app.mount("/task-viewer", StaticFiles(directory=STATIC_DIR, html=True), name="task-viewer")

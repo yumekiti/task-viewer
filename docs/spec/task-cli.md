@@ -9,14 +9,14 @@ AIがタスクを読み書きする窓口。読み書きともサーバーのAPI
 ホストにPythonを入れないので、CLIはコンテナ内で動かす。サーバーが起動している前提で、そのコンテナの中で実行する。
 
 ```sh
-docker compose up -d task-viewer
-docker compose exec task-viewer python3 -m task_viewer.tasks <command>
+docker compose up -d api
+docker compose exec api python3 -m api.tasks <command>
 ```
 
 - CLIの接続先は環境変数 `TASK_API_URL`。既定値は `http://127.0.0.1:80`（サーバーと同じコンテナで実行する前提）。
-- サーバーに接続できない場合は、終了コード `4` で終わり、`docker compose up -d task-viewer` で起動するよう表示する。
+- サーバーに接続できない場合は、終了コード `4` で終わり、`docker compose up -d api` で起動するよう表示する。
 
-既存の `python3 -m task_viewer.context`（読み取り専用）はそのまま残す。
+既存の `python3 -m api.context`（読み取り専用）はそのまま残す。
 
 ## Output
 
@@ -79,9 +79,9 @@ docker compose exec task-viewer python3 -m task_viewer.tasks <command>
 
 ```sh
 # 選択中のItemにメモを足す
-docker compose exec task-viewer python3 -m task_viewer.tasks add "閾値を90%に変更した" --in-context --kind note --json
+docker compose exec api python3 -m api.tasks add "閾値を90%に変更した" --in-context --kind note --json
 
 # 読んでから完了にする（読んだ後に変更されていたら止まる）
-docker compose exec task-viewer python3 -m task_viewer.tasks show monitoring-alerts --json
-docker compose exec task-viewer python3 -m task_viewer.tasks done monitoring-alerts --base-revision 42 --json
+docker compose exec api python3 -m api.tasks show monitoring-alerts --json
+docker compose exec api python3 -m api.tasks done monitoring-alerts --base-revision 42 --json
 ```

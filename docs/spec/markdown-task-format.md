@@ -1,6 +1,6 @@
 # Markdown Task Management Format
 
-> 状態: 旧形式（2026-11-29 にSQLiteへ切り替え済み）。タスクの正本は `data/tasks.db` で、形式は [task-store.md](./task-store.md)。この文書は、取り込みスクリプト（`python3 -m task_viewer.import_markdown`）が読むMarkdownの形式としてのみ有効。
+> 状態: 旧形式（2026-11-29 にSQLiteへ切り替え済み）。タスクの正本は `data/tasks.db` で、形式は [task-store.md](./task-store.md)。この文書は、取り込みスクリプト（`python3 -m api.import_markdown`）が読むMarkdownの形式としてのみ有効。
 
 ## Goal
 
@@ -105,16 +105,16 @@ The viewer is part of the product direction, not a temporary workaround. The goa
 
 Implementation notes:
 
-- Build the viewer from `viewer/` (Vite + React); `task_viewer/static/` holds the generated output.
-- Use `task_viewer/api.py` as the local FastAPI server for static serving and context state APIs.
-- Use `task_viewer/model.py` as the shared parser for the Web API and local context CLI.
-- Use `task_viewer/context_state.py` for shared current-context normalization, prompt/Markdown rendering, validation, and context-history writes.
-- Use `task_viewer/context.py` as the local AI/CLI session entry point for reading the selected Project/Item.
+- The viewer lives in `viewer/` (Vite + React) and runs in its own `viewer` container.
+- Use `api/main.py` as the local FastAPI server for the task and context state APIs.
+- Use `api/model.py` as the shared parser for the Web API and local context CLI.
+- Use `api/context_state.py` for shared current-context normalization, prompt/Markdown rendering, validation, and context-history writes.
+- Use `api/context.py` as the local AI/CLI session entry point for reading the selected Project/Item.
 - Use Tailwind CSS for layout and visual states.
 - Use Phosphor Icons for interface icons.
 - Use Noto Sans JP as the UI font from local static assets.
 - Load Markdown from `data/2026h2.md`; avoid duplicating task data in JavaScript.
-- Run the viewer via `docker compose up task-viewer`; avoid host-installed dev servers.
+- Run the viewer via `docker compose up -d`; avoid host-installed dev servers.
 - The Web UI must not own chat, natural-language routing, or write proposals. Those belong to the external assistant or editing layer.
 - Treat visual hierarchy, filtering, and current-context selection as the web layer's responsibility, not Markdown syntax's responsibility.
 - The Tasks view must show hierarchy explicitly. Project notes are not action rows. Task details and related references should render visually as children of their parent task when metadata provides the relationship; the UI may use indentation, tree lines, spacing, or section labels depending on readability.
@@ -130,8 +130,8 @@ The current trial files are:
 - `data/2026h2.md`
 - `data/2026h2.meta.md`
 - `data/samples/2026h2.example.md` and `data/samples/2026h2.example.meta.md` (committed sample data; the real files above are gitignored)
-- `task_viewer/static/` (built viewer)
+- `compose.yaml` (`api` and `viewer` services)
 - `viewer/src/` (viewer source)
-- `task_viewer/api.py`
-- `task_viewer/model.py`
-- `task_viewer/context.py`
+- `api/main.py`
+- `api/model.py`
+- `api/context.py`

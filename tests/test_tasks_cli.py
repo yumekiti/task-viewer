@@ -2,8 +2,8 @@ import json
 
 from conftest import InProcessApi, seed
 
-from task_viewer import tasks
-from task_viewer.tasks import ApiClient
+from api import tasks
+from api.tasks import ApiClient
 
 
 
@@ -106,7 +106,7 @@ def test_export_to_file(app_env, capsys, tmp_path):
 def test_unreachable_server_exits_4(capsys):
     code = tasks.main(["list"], client=ApiClient("http://127.0.0.1:9"))
     assert code == tasks.EXIT_UNREACHABLE
-    assert "docker compose up -d task-viewer" in capsys.readouterr().err
+    assert "docker compose up -d api" in capsys.readouterr().err
 
 
 def test_add_requires_target(app_env, capsys):

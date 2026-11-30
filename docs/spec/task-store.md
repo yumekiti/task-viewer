@@ -6,7 +6,7 @@
 
 ## Files
 
-すべて `data/` に置く。パスは `task_viewer/paths.py` で解決する。
+すべて `data/` に置く。パスは `api/paths.py` で解決する。
 
 | ファイル | 役割 |
 | --- | --- |
@@ -115,7 +115,7 @@ CREATE TABLE history (
 
 ## Update rules
 
-更新の規則はサーバー内の共通の更新処理（`task_viewer/store.py`）だけに実装し、WebビューとCLIのどちらから更新しても同じ結果にする。日付は操作した日（Asia/Tokyo）。
+更新の規則はサーバー内の共通の更新処理（`api/store.py`）だけに実装し、WebビューとCLIのどちらから更新しても同じ結果にする。日付は操作した日（Asia/Tokyo）。
 
 - **作成**: `created` と `updated` を操作日にする。`source` に作成元を入れる。
 - **変更**: `updated` を操作日にする。
@@ -184,18 +184,18 @@ CREATE TABLE history (
 
 ## Migration from Markdown
 
-`python3 -m task_viewer.import_markdown` で `data/2026h2.md` と `data/2026h2.meta.md` からタスク全体を組み立て、サーバーの `POST /api/tasks/import`（[task-api.md](./task-api.md)）で空のDBに読み込む。スクリプト自身はDBを開かない。
+`python3 -m api.import_markdown` で `data/2026h2.md` と `data/2026h2.meta.md` からタスク全体を組み立て、サーバーの `POST /api/tasks/import`（[task-api.md](./task-api.md)）で空のDBに読み込む。スクリプト自身はDBを開かない。
 
 ```sh
 # 確認だけ（何も取り込まない）
-docker compose exec task-viewer python3 -m task_viewer.import_markdown --dry-run
+docker compose exec api python3 -m api.import_markdown --dry-run
 # 取り込み
-docker compose exec task-viewer python3 -m task_viewer.import_markdown
+docker compose exec api python3 -m api.import_markdown
 ```
 
 取り込む前に、今の画面との一致を確認する（下記）。一致しなければ何も取り込まない。取り込んだ後も、DBから読み直して同じ確認をする。
 
-- 構造（Workspace、Project、Itemの親子関係、表示順）は今のパーサー（`task_viewer/model.py`）の結果から作る。
+- 構造（Workspace、Project、Itemの親子関係、表示順）は今のパーサー（`api/model.py`）の結果から作る。
 - 状態、日付、担当などは `.meta.md` の表から補う。`unknown` は `NULL` にする。
 - 期はProjectの `period` に入れる。値はファイル名の最初のドットまで（`2026h2.md` も `2026h2.example.md` も `2026h2`）。
 - IDの規則（`^[a-z0-9][a-z0-9-]*$`）に合わないIDは作り直す。今のパーサーはHTMLコメントの無いNoteや補足行に、日本語のタイトルからIDを作っているためである。作り直したIDは、親（親が無ければProject）のIDに、Noteなら `-note`、チェックボックスなら `-task` を付けた形にする（重複したら `-2`、`-3` と番号を付ける）。変換時に一覧を表示する。

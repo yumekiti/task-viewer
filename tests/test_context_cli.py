@@ -1,6 +1,6 @@
 from conftest import InProcessApi, seed
 
-from task_viewer import context
+from api import context
 
 
 def test_prompt_shows_selected_item_from_store(app_env, capsys):
@@ -19,7 +19,7 @@ def test_validate_fails_for_missing_item(app_env, capsys):
 
 
 def test_unreachable_server_exits_4(capsys):
-    from task_viewer.tasks import ApiClient
+    from api.tasks import ApiClient
 
     assert context.main(["--prompt"], client=ApiClient("http://127.0.0.1:9")) == 4
 

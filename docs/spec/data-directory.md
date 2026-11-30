@@ -2,7 +2,7 @@
 
 タスクのデータベースとCurrent Contextの状態ファイルは `data/` に置く。`data/` は `.gitignore` と `.dockerignore` で除外し、gitにもDockerイメージにも入れない。社内リンクやチケット番号を含む個人データなので、リポジトリには架空のサンプル（`data/samples/`）だけを置く。
 
-パスの解決は `task_viewer/paths.py` だけで行う。サーバー、CLI、取り込みスクリプトは同じモジュールを使い、パスを個別に組み立てない。
+パスの解決は `api/paths.py` だけで行う。サーバー、CLI、取り込みスクリプトは同じモジュールを使い、パスを個別に組み立てない。
 
 ## Files
 
@@ -11,7 +11,7 @@
 | `data/tasks.db` | タスクの正本（SQLite）。形式と規則は [task-store.md](./task-store.md)。 | サーバーだけ（WebビューとCLIはAPI経由） |
 | `data/backups/` | `backup` で作ったDBの複写（新しいものからN件）。 | サーバー（CLIの `backup` 経由） |
 | `data/current-context.json` | Webビューで選択中のProject/Item（複数）、mode、scope。形式は [current-context.md](./current-context.md)。タスクの正本ではない。 | サーバー（`POST /api/context`） |
-| `data/current-context.md` | `current-context.json` とタスクから生成する、人間/AI向けの現在Contextスナップショット。選択かタスクが変わるたびにサーバーが作り直す。サーバーが止まっていても読める。 | サーバー、`python3 -m task_viewer.context --write-md` |
+| `data/current-context.md` | `current-context.json` とタスクから生成する、人間/AI向けの現在Contextスナップショット。選択かタスクが変わるたびにサーバーが作り直す。サーバーが止まっていても読める。 | サーバー、`python3 -m api.context --write-md` |
 | `data/context-history.jsonl` | Context選択変更のappend-only履歴。 | サーバー |
 | `data/2026h2.md`、`data/2026h2.meta.md` | 以前の正本（Markdown）。SQLiteへの取り込み元として、また万一のときの控えとして残している。**編集しても画面やAIには反映されない。** | なし（読み取り専用の控え） |
 

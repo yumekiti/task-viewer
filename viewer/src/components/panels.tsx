@@ -12,17 +12,17 @@ export function EmptyDatabasePanel() {
         <li>
           以前のMarkdownのタスクを取り込む:
           <br />
-          <code className={code}>docker compose exec task-viewer python3 -m task_viewer.import_markdown</code>
+          <code className={code}>docker compose exec api python3 -m api.import_markdown</code>
         </li>
         <li>
           サンプルで試す:
           <br />
-          <code className={code}>docker compose exec task-viewer python3 -m task_viewer.import_markdown --task-file data/samples/2026h2.example.md</code>
+          <code className={code}>docker compose exec api python3 -m api.import_markdown --task-file data/samples/2026h2.example.md</code>
         </li>
         <li>
           AIやCLIでProjectを作る:
           <br />
-          <code className={code}>docker compose exec task-viewer python3 -m task_viewer.tasks add-project "名前" --workspace work</code>
+          <code className={code}>docker compose exec api python3 -m api.tasks add-project "名前" --workspace work</code>
         </li>
       </ul>
     </div>
@@ -49,7 +49,7 @@ export function LoadErrorPanel({ problem }: { problem: LoadProblem }) {
     <div className="grid gap-2 rounded-md border border-warn/30 bg-warnSoft/50 p-4 text-sm" role="alert">
       <p className="font-bold text-warn">{unreachable ? 'サーバーに接続できません。' : 'タスクを読み込めませんでした。'}</p>
       <p>{unreachable ? 'サーバーを起動してください。起動すると自動で読み込み直します。' : problem.message}</p>
-      {unreachable && <code className="justify-self-start rounded bg-white px-2 py-1 text-xs">docker compose up -d task-viewer</code>}
+      {unreachable && <code className="justify-self-start rounded bg-white px-2 py-1 text-xs">docker compose up -d api</code>}
       <button className="retry-load justify-self-start rounded-md border border-line bg-white px-3 py-1.5 text-sm font-bold transition-colors hover:text-action" type="button" onClick={() => loadState()}>
         再読み込み
       </button>

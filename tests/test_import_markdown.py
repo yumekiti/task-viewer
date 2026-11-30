@@ -1,10 +1,10 @@
 import pytest
 from conftest import SAMPLE_MARKDOWN, InProcessApi, seed
 
-from task_viewer import import_markdown
-from task_viewer.import_markdown import build_snapshot, compare_structure, parse_meta_tables
-from task_viewer.model import parse_markdown
-from task_viewer.store import ValidationError
+from api import import_markdown
+from api.import_markdown import build_snapshot, compare_structure, parse_meta_tables
+from api.model import parse_markdown
+from api.store import ValidationError
 
 SAMPLE_META = SAMPLE_MARKDOWN.with_name("2026h2.example.meta.md")
 

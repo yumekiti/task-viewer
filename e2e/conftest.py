@@ -1,4 +1,9 @@
-"""Browser tests for the viewer. Each test gets its own server and fresh data directory."""
+"""Browser tests for the viewer. Each test gets its own api server and fresh data directory.
+
+The pages come from one Vite server (viewer/) for the whole session, the same way the viewer
+service serves them; it forwards /api to whichever api server the current test started. Tests run
+one at a time, so every api server uses the same port.
+"""
 
 import json
 import os
@@ -22,9 +27,25 @@ def free_port() -> int:
         return sock.getsockname()[1]
 
 
+API_PORT = free_port()
+API_URL = f"http://127.0.0.1:{API_PORT}"
+
+
+def wait_for(url: str, attempts: int = 300) -> bool:
+    for _ in range(attempts):
+        try:
+            urllib.request.urlopen(url, timeout=1)
+            return True
+        except OSError:
+            time.sleep(0.1)
+    return False
+
+
 class Server:
-    def __init__(self, base_url: str, env: dict):
+    def __init__(self, base_url: str, viewer_url: str, env: dict):
+        # base_url is the api server; viewer_url is the Vite origin the browser opens.
         self.base_url = base_url
+        self.viewer_url = viewer_url
         self.env = env
 
     def get(self, path: str) -> dict:
@@ -46,59 +67,76 @@ class Server:
         return next(item for item in self.get("/api/tasks")["items"] if item["id"] == item_id)
 
 
-def start_server(tmp_path: Path, import_sample: bool):
-    port = free_port()
-    env = {**os.environ, "TASK_ROOT": str(ROOT), "TASK_DATA_DIR": str(tmp_path)}
-    process = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "task_viewer.api:app", "--host", "127.0.0.1", "--port", str(port)],
-        cwd=ROOT,
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    base_url = f"http://127.0.0.1:{port}"
-    for _ in range(100):
-        try:
-            urllib.request.urlopen(base_url + "/api/revision", timeout=1)
-            break
-        except OSError:
-            time.sleep(0.1)
-    else:
-        process.terminate()
-        raise RuntimeError("server did not start")
-    if import_sample:
-        subprocess.run(
-            [sys.executable, "-m", "task_viewer.import_markdown", "--task-file", str(SAMPLE)],
-            cwd=ROOT,
-            env={**env, "TASK_API_URL": base_url},
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
-    return process, Server(base_url, env)
-
-
-@pytest.fixture
-def server(tmp_path):
-    process, srv = start_server(tmp_path, import_sample=True)
-    yield srv
-    process.terminate()
-    process.wait(timeout=5)
-
-
-@pytest.fixture
-def empty_server(tmp_path):
-    process, srv = start_server(tmp_path, import_sample=False)
-    yield srv
-    process.terminate()
-    process.wait(timeout=5)
-
-
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         yield browser
         browser.close()
+
+
+@pytest.fixture(scope="session")
+def viewer_url(browser):
+    port = free_port()
+    process = subprocess.Popen(
+        ["node", "node_modules/vite/bin/vite.js"],
+        cwd=ROOT / "viewer",
+        env={**os.environ, "TASK_API_URL": API_URL, "VIEWER_PORT": str(port)},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    url = f"http://127.0.0.1:{port}"
+    if not wait_for(url + "/task-viewer/"):
+        process.terminate()
+        raise RuntimeError("vite did not start")
+    # Load the page once so Vite finishes bundling dependencies before the first test,
+    # instead of reloading the page in the middle of it.
+    page = browser.new_page()
+    page.goto(url + "/task-viewer/")
+    page.wait_for_load_state("networkidle")
+    page.close()
+    yield url
+    process.terminate()
+    process.wait(timeout=5)
+
+
+def start_server(tmp_path: Path, import_sample: bool, viewer_url: str):
+    env = {**os.environ, "TASK_ROOT": str(ROOT), "TASK_DATA_DIR": str(tmp_path)}
+    process = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", str(API_PORT)],
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if not wait_for(API_URL + "/api/revision", attempts=100):
+        process.terminate()
+        raise RuntimeError("server did not start")
+    if import_sample:
+        subprocess.run(
+            [sys.executable, "-m", "api.import_markdown", "--task-file", str(SAMPLE)],
+            cwd=ROOT,
+            env={**env, "TASK_API_URL": API_URL},
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+    return process, Server(API_URL, viewer_url, env)
+
+
+@pytest.fixture
+def server(tmp_path, viewer_url):
+    process, srv = start_server(tmp_path, True, viewer_url)
+    yield srv
+    process.terminate()
+    process.wait(timeout=5)
+
+
+@pytest.fixture
+def empty_server(tmp_path, viewer_url):
+    process, srv = start_server(tmp_path, False, viewer_url)
+    yield srv
+    process.terminate()
+    process.wait(timeout=5)
 
 
 @pytest.fixture

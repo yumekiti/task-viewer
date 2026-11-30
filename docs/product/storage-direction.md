@@ -8,9 +8,9 @@
 - タスクの正本をMarkdownファイルから **SQLite** へ移す。
 - **JSONは普段の運用では使わない**。必要なときにエクスポートできるようにするだけで、正本にはしない。
 - データは **Webビューと外部AIの両方で管理する**。Webビューは閲覧とContext選択に加えてタスクの追加・更新を担当し、外部AI/CLIセッションも同じデータを読み書きする。
-- DBファイルは `data/` に置き、gitにもDockerイメージにも入れない。パスは `task_viewer/paths.py` で解決する。
+- DBファイルは `data/` に置き、gitにもDockerイメージにも入れない。パスは `api/paths.py` で解決する。
 - Web UIにチャットや自然言語での更新提案を持たせない、という方針は維持する。AIはこれまでどおりWeb UIの外（同じディレクトリで開いたAI/CLIセッション）から操作する。
-- **AIはCLI経由で読み書きする**。窓口は既存の `python3 -m task_viewer.context` を拡張するか、同じパッケージ内に追加する。
+- **AIはCLI経由で読み書きする**。窓口は既存の `python3 -m api.context` を拡張するか、同じパッケージ内に追加する。
   - AIはDBを直接開かず、SQLも書かない。中身をまとめて確認したいときはCLIの `export` を使う。
   - CLIは、AIが扱いやすい入出力（JSON出力、終了コードでの成否）を持つ。
 
@@ -28,7 +28,7 @@
 ## 設計の前提（決定事項）
 
 1. **DBを開くのはサーバーだけ**: CLIの読み書きもサーバーのAPIに頼む。プロセスが1つなので、共有フォルダで信頼できないプロセス間のファイルロックに頼らない。WALは使わず、通常のジャーナルモードにする。
-2. **サーバーが起動していないとき**: CLIは失敗し、`docker compose up -d task-viewer` で起動するよう案内する。書き手を1つにする代わりに付く制約である。
+2. **サーバーが起動していないとき**: CLIは失敗し、`docker compose up -d api` で起動するよう案内する。書き手を1つにする代わりに付く制約である。
 3. **共通の更新処理**: Webビューの操作もCLIからの依頼も、サーバー内の同じ更新処理を通る。次の処理はそこに1か所だけ実装する。
    - 親子関係の検証
    - `updated` / `completed` の記録
@@ -77,8 +77,8 @@ SQLiteを正本にしたことで次の前提が変わり、切り替えと同�
 ## 進め方
 
 1. SQLiteのスキーマ、更新API、CLIのコマンドを設計する。（完了）
-2. 共通の更新処理（`task_viewer/store.py`）とテストを作る。テストは `tests/` に置き、pytestをコンテナで実行する。（完了）
-3. 更新API（`task_viewer/api.py`）とCLI（`task_viewer/tasks.py`）を作る。実環境で、ホストと共有した `data/` でSQLiteが正しく動くかを確認する。（完了）
-4. 変換スクリプト（`task_viewer/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。（完了）
-5. 正本を切り替え、`/api/task-state` と `python3 -m task_viewer.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。（完了。16 Project・未完了23・完了12・メモ97を取り込み、取り込み後も今の画面と一致することを確認した。IDの作り直し104件、`.meta.md` から補った期限1件）
+2. 共通の更新処理（`api/store.py`）とテストを作る。テストは `tests/` に置き、pytestをコンテナで実行する。（完了）
+3. 更新API（`api/main.py`）とCLI（`api/tasks.py`）を作る。実環境で、ホストと共有した `data/` でSQLiteが正しく動くかを確認する。（完了）
+4. 変換スクリプト（`api/import_markdown.py`）を作り、Markdownから変換した結果が現行の表示と一致することを確認する。（完了）
+5. 正本を切り替え、`/api/task-state` と `python3 -m api.context` をDBから読むようにする。選択中のContextが作り直したIDを指していれば付け替える。Webビューの「Markdown」画面と `/api/task-markdown` を廃止する。上の「切り替え時に更新するdocs」を更新する。（完了。16 Project・未完了23・完了12・メモ97を取り込み、取り込み後も今の画面と一致することを確認した。IDの作り直し104件、`.meta.md` から補った期限1件）
 6. Webビューに編集操作を足す。[../design/design-prompt.md](../design/design-prompt.md) でレビューする。（完了。完了・再開と、選択中の場所への追加を実装した 2026-11-29）
