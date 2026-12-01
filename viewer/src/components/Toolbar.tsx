@@ -32,6 +32,23 @@ const SELECT = `${SELECT_BASE} w-full`
 
 export function Tabs() {
   const { view, setView, openProjectDialog } = useViewer()
+  // When the tab row scrolls sideways (narrow screens), keep the selected tab in view. Only the row
+  // scrolls; the page never jumps.
+  useEffect(() => {
+    const tab = document.getElementById(`tab-${view}`)
+    const row = tab?.parentElement
+    if (!tab || !row) return
+    const reveal = () => {
+      if (tab.offsetLeft < row.scrollLeft) row.scrollLeft = tab.offsetLeft
+      else if (tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = tab.offsetLeft + tab.offsetWidth - row.clientWidth
+    }
+    reveal()
+    // Tab widths change once the web font arrives and when the row resizes, so check again then.
+    document.fonts?.ready.then(reveal)
+    const observer = new ResizeObserver(reveal)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [view])
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length]
@@ -39,15 +56,16 @@ export function Tabs() {
     document.getElementById(`tab-${next.view}`)?.focus()
   }
   return (
-    <div className="mb-2 flex items-end justify-between gap-4 border-b border-line">
-      <div className="flex gap-4 text-sm font-bold" role="tablist" aria-label="表示の切り替え">
+    <div className="mb-2 flex items-end justify-between gap-2 border-b border-line sm:gap-4">
+      {/* Tab names never wrap; on a narrow screen the row scrolls sideways instead (2026-12-02 review). */}
+      <div className="relative flex min-w-0 gap-3 overflow-x-auto text-sm font-bold sm:gap-4" role="tablist" aria-label="表示の切り替え">
         {TABS.map(({ view: tabView, label, Icon, panel }, index) => {
           const active = tabView === view
           return (
             <button
               key={tabView}
               id={`tab-${tabView}`}
-              className={`view-tab -mb-px inline-flex items-center gap-1 border-b-2 px-1 py-2 ${active ? 'border-action text-action' : 'border-transparent text-muted transition-colors hover:text-action'}`}
+              className={`view-tab -mb-px inline-flex shrink-0 items-center gap-1 border-b-2 px-1 py-2 whitespace-nowrap ${active ? 'border-action text-action' : 'border-transparent text-muted transition-colors hover:text-action'}`}
               type="button"
               role="tab"
               aria-selected={active}
@@ -64,7 +82,7 @@ export function Tabs() {
       </div>
       <button
         id="addProjectButton"
-        className="mb-1 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-bold text-action transition-colors hover:bg-actionSoft"
+        className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold whitespace-nowrap text-action transition-colors hover:bg-actionSoft"
         type="button"
         onClick={() => openProjectDialog(null)}
       >
