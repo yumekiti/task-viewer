@@ -1,4 +1,4 @@
-import { duePillClass, isDueOnlyTitle, plainText, relativeDueLabel, statusLabel } from '../lib/format'
+import { daysUntil, duePillClass, hasNamedStatus, isDueOnlyTitle, isOverdue, plainText, relativeDueLabel, shortDate, statusLabel } from '../lib/format'
 import { findNode } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, TodayItem } from '../types'
@@ -48,22 +48,26 @@ export function TodayPanel() {
           return (
             <div
               key={item.id}
-              className={`nearby-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem_2rem] items-start gap-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
+              className={`nearby-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
             >
-              <div className="min-w-0">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-                  <StatusControl item={item} label={statusLabel(item)} />
-                  {item.due && !done && <span className={duePillClass(item)}>{relativeDueLabel(item.due)}</span>}
-                </div>
+              {/* Line 1: status and days left on the left, the buttons on the right. Lines 2-4 use the full width. */}
+              <div className="flex min-w-0 flex-wrap items-center gap-x-1">
+                <StatusControl item={item} label={isOverdue(item) || done || hasNamedStatus(item) ? statusLabel(item) : shortDate(item.due)} />
+                {/* Days left only while it matters (overdue or within two weeks); further out the date says enough. */}
+                {item.due && !done && daysUntil(item.due) <= 14 && <span className={duePillClass(item)}>{relativeDueLabel(item.due)}</span>}
+              </div>
+              <span className="flex items-center">
+                <DetailButton item={item} />
+                <EditButton item={item} />
+                <SelectBox projectId={item.projectId} itemId={item.id} label={borrow ? `${plainText(item.parent!.title)} ${item.title}` : item.title} />
+              </span>
+              <div className="col-span-2 min-w-0">
                 <p className="text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                   {borrow ? <InlineMarkdown text={item.parent!.title} /> : <Title item={item} stripDue />}
                 </p>
                 <ItemMeta item={item} className="mt-0.5" />
                 <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{place}</p>
               </div>
-              <DetailButton item={item} />
-              <EditButton item={item} />
-              <SelectBox projectId={item.projectId} itemId={item.id} label={borrow ? `${plainText(item.parent!.title)} ${item.title}` : item.title} />
             </div>
           )
         })}

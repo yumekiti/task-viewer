@@ -100,3 +100,17 @@ export function sanitizeHref(value: string): string {
   const href = value.trim()
   return /^(https?:\/\/|\/)/.test(href) ? href : ''
 }
+
+// "12/10" this year, "2027/1/14" otherwise (no leading zeros): for short near-term lists where the year
+// rarely matters and the width is tight.
+export function shortDate(value: unknown): string {
+  const [year, month, day] = String(value || '').split('-')
+  if (!year || !month || !day) return formatDate(value)
+  const short = `${Number(month)}/${Number(day)}`
+  return year === todayDateString().slice(0, 4) ? short : `${year}/${short}`
+}
+
+// Whole days from today to a YYYY-MM-DD date (negative when it is in the past).
+export function daysUntil(value: unknown): number {
+  return dayNumber(String(value || '')) - dayNumber(todayDateString())
+}
