@@ -63,21 +63,17 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
         <p className="mt-0.5 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
           {borrow ? <InlineMarkdown text={parent!.title} /> : <Title item={item} stripDue={Boolean(item.due)} />}
         </p>
-        {(subStatus || item.due || totalChildren > 0) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {subStatus && <span className="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">{STATUS_LABELS[item.status]}</span>}
-            {item.due && <span className={duePillClass(item)}>{dueText(item)}</span>}
-            {totalChildren > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs text-muted">
-                <ListChecksIcon aria-hidden />子 {totalChildren - openChildren}/{totalChildren}
-              </span>
-            )}
-          </div>
-        )}
-        <label className="mt-1.5 flex items-center gap-1 text-xs text-muted">
-          <span className="shrink-0">移動先</span>
+        {/* One row for status, due date, child count and the move select keeps the card short. */}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {subStatus && <span className="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">{STATUS_LABELS[item.status]}</span>}
+          {item.due && <span className={duePillClass(item)}>{dueText(item)}</span>}
+          {totalChildren > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs text-muted">
+              <ListChecksIcon aria-hidden />子 {totalChildren - openChildren}/{totalChildren}
+            </span>
+          )}
           <select
-            className="board-move h-7 min-w-0 flex-1 cursor-pointer border-b border-line bg-white text-xs text-ink outline-none transition-colors focus:border-action"
+            className="board-move ml-auto h-7 max-w-full cursor-pointer rounded-md border border-line bg-white px-1 text-xs text-muted outline-none transition-colors hover:text-action focus:border-action focus:text-ink"
             data-item-id={item.id}
             data-status={item.status}
             aria-label={`移動先: ${title}`}
@@ -89,11 +85,11 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
           >
             {BOARD_COLUMNS.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.label}
+                {entry.id === column.id ? `移動: ${entry.label}` : entry.label}
               </option>
             ))}
           </select>
-        </label>
+        </div>
       </div>
       <div className="grid content-start justify-items-end gap-1">
         <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
@@ -134,7 +130,7 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
       }}
       onDrop={onDrop}
     >
-      <h3 id={`column-${column.id}`} className="flex items-center justify-between px-1 text-xs font-bold text-muted">
+      <h3 id={`column-${column.id}`} className="flex flex-wrap items-center justify-between gap-x-2 px-1 text-xs font-bold text-muted">
         <span>{column.label}</span>
         <span>{cards.length}</span>
       </h3>
@@ -170,16 +166,21 @@ export function Board({ projects }: { projects: Project[] }) {
   const cards = boardCards(projects, filters.query)
   const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all'
   if (!cards.length && filtering) return <NoMatchesPanel />
+  const columns = BOARD_COLUMNS.map((column) => {
+    const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))
+    if (column.id === 'done') inColumn.sort((a, b) => (b.item.completed || '').localeCompare(a.item.completed || ''))
+    else inColumn.sort(compareByDue)
+    return { column, cards: inColumn }
+  })
+  // Fixed-width columns from the left, as in Trello or Linear: no column ever changes width with the
+  // screen or with its cards; a board wider than the screen scrolls sideways (docs/spec/board.md).
   return (
     <>
-      <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動先」で別の列に移せます。</p>
-      <div className="grid snap-x auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
-        {BOARD_COLUMNS.map((column) => {
-          const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))
-          if (column.id === 'done') inColumn.sort((a, b) => (b.item.completed || '').localeCompare(a.item.completed || ''))
-          else inColumn.sort(compareByDue)
-          return <Column key={column.id} column={column} cards={inColumn} all={cards} />
-        })}
+      <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動」で別の列に移せます。</p>
+      <div id="boardColumns" className="grid snap-x auto-cols-[16rem] grid-flow-col justify-start gap-2 overflow-x-auto pb-2">
+        {columns.map(({ column, cards: inColumn }) => (
+          <Column key={column.id} column={column} cards={inColumn} all={cards} />
+        ))}
       </div>
     </>
   )

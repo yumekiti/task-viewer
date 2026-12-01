@@ -24,7 +24,8 @@ export default function App() {
 
   return (
     <ViewerContext.Provider value={model}>
-      <div id="page" className="mx-auto flex min-h-screen w-full max-w-[1760px] flex-col px-4 py-3 sm:px-5 lg:px-6">
+      {/* One full-width shell for both tabs, like Linear or Jira: switching tabs never changes the width. */}
+      <div id="page" className="flex min-h-screen w-full flex-col px-4 py-3 sm:px-5 lg:px-6">
         <Header />
         <AddForm />
         <main
