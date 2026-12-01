@@ -75,8 +75,10 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
     const ok = await applyOperations([change], setError)
     if (!ok) return
     close(editButton)
-    showStatus(`「${plainText(trimmed)}」を更新しました。`, 'ok', () =>
-      applyOperations([undo]).then((done) => done && showStatus('更新を元に戻しました。', 'ok')),
+    // A recurring task saved as done creates its next occurrence; undo removes it again.
+    const created = ok.created || []
+    showStatus(`「${plainText(trimmed)}」を更新しました。${created.length ? '次の回を作りました。' : ''}`, 'ok', () =>
+      applyOperations([undo, ...created.map((id) => ({ op: 'delete_item', id }))]).then((done) => done && showStatus('更新を元に戻しました。', 'ok')),
     )
   }
 

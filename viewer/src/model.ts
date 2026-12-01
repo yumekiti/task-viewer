@@ -221,11 +221,22 @@ export function useViewerModel() {
         showStatus(`更新できませんでした: ${body.message || response.status}`, 'warn')
         return
       }
+      const body = await response.json().catch(() => ({}))
+      // Completing a recurring task creates its next occurrence (docs/spec/task-store.md "Recurrence");
+      // undo reopens this one and removes that new one together.
+      const created: string[] = body.created || []
       await loadState()
       finish()
-      showStatus(done ? `「${title}」を未完了に戻しました。` : `「${title}」を完了にしました。`, 'ok', () =>
-        toggleCompletion(itemId, !done, title, region),
-      )
+      if (created.length) {
+        showStatus(`「${title}」を完了にしました。次の回を作りました。`, 'ok', async () => {
+          const undone = await applyOperations([{ op: 'reopen_item', id: itemId }, ...created.map((id) => ({ op: 'delete_item', id }))])
+          if (undone) showStatus(`「${title}」を未完了に戻し、作った次の回を消しました。`, 'ok')
+        })
+      } else {
+        showStatus(done ? `「${title}」を未完了に戻しました。` : `「${title}」を完了にしました。`, 'ok', () =>
+          toggleCompletion(itemId, !done, title, region),
+        )
+      }
       const button = `.status-toggle[data-item-id="${CSS.escape(itemId)}"]`
       focus(...(region ? [`${region} ${button}`] : []), button, '#undoStatus')
     }
@@ -249,8 +260,16 @@ export function useViewerModel() {
         showStatus(`移動できませんでした: ${body.message || response.status}`, 'warn')
         return
       }
+      const created: string[] = (await response.json().catch(() => ({}))).created || []
       await loadState()
-      showStatus(`「${title}」を「${label}」に移しました。`, 'ok', () => moveItem(itemId, toStatus, fromStatus, title, fromLabel, label))
+      if (created.length) {
+        showStatus(`「${title}」を「${label}」に移しました。次の回を作りました。`, 'ok', async () => {
+          const undone = await applyOperations([{ op: 'update_item', id: itemId, status: fromStatus }, ...created.map((id) => ({ op: 'delete_item', id }))])
+          if (undone) showStatus(`「${title}」を「${fromLabel}」に戻し、作った次の回を消しました。`, 'ok')
+        })
+      } else {
+        showStatus(`「${title}」を「${label}」に移しました。`, 'ok', () => moveItem(itemId, toStatus, fromStatus, title, fromLabel, label))
+      }
       focus(`.board-move[data-item-id="${CSS.escape(itemId)}"]`)
     }
 

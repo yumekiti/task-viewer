@@ -24,6 +24,7 @@ AI/CLI（apiコンテナ内） ───────────────HTTP
   - `viewer/src/api.ts`: サーバーAPIの呼び出し。
 - `api/main.py`: FastAPIサービス。`/api/task-state`、`/api/context`、タスクを読み書きする `/api/tasks`、`/api/tasks/operations`、`/api/tasks/import`（[../spec/task-api.md](../spec/task-api.md)）を提供する。画面は配信せず、`/` へのアクセスは画面（`VIEWER_URL`、既定 `http://localhost:5173/task-viewer/`）に転送する。
 - `api/store.py`: SQLiteのタスクストア。読み書きと更新の規則・検証をここだけに実装する（[../spec/task-store.md](../spec/task-store.md)）。
+- `api/recurrence.py`: 繰り返しの規則（`daily` / `every:N` / `weekly:` / `monthly:`）の検証と次の期限の計算。ストアが完了時に使う（[../spec/task-store.md](../spec/task-store.md) の Recurrence）。
 - `api/model.py`: タスクツリーの共通処理。ストアのデータを画面とContext用のツリーに変換する（`projects_from_export`）ほか、今日候補、検索、Markdownのパーサー（取り込み用）を持つ。
 - `api/context_state.py`: Context状態の正規化、スナップショット生成、検証、履歴の書き込み。
 - `api/context.py`: AI/CLI向けにContextを出力するコマンド。サーバーのAPI経由で読む。

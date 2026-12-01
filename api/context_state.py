@@ -351,6 +351,8 @@ def item_extras(item: dict) -> str:
         parts.append(f"start: {item['start']}")
     if item.get("tags"):
         parts.append("labels: " + ", ".join(item["tags"]))
+    if item.get("recurrence"):
+        parts.append(f"repeats: {item['recurrence']}")
     return f" ({'; '.join(parts)})" if parts else ""
 
 

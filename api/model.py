@@ -148,6 +148,7 @@ def projects_from_export(data: dict) -> list[dict]:
             "due": item.get("due") or "",
             "start": item.get("start") or "",
             "updated": item.get("updated") or "",
+            "recurrence": item.get("recurrence") or "",
             "priority": item.get("priority") or "normal",
             "tags": list(item.get("tags") or []),
             "details": [],
@@ -304,6 +305,7 @@ def compact_item(project: dict, item: dict) -> dict:
         "start": item.get("start", ""),
         "priority": item.get("priority", "normal"),
         "tags": item.get("tags", []),
+        "recurrence": item.get("recurrence", ""),
         "parentId": item["parentId"],
         "children": [compact_item(project, child) for child in item.get("children", [])],
     }

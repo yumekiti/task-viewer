@@ -64,6 +64,8 @@ DBを `data/backups/` に複写する。本文は `{ "keep": 10 }`（残す件�
 { "revision": 43, "created": ["monitoring-alerts-note-1"], "changed": ["monitoring-alerts"] }
 ```
 
+繰り返しのタスクを完了にすると、作った次の回のIDも `created` に入る（[task-store.md](./task-store.md) の Recurrence）。
+
 検証エラーは `422` で、どの操作の何がだめかを返す。
 
 ```json

@@ -22,7 +22,7 @@ docker compose exec api python3 -m api.tasks <command>
 
 - 既定は人が読める表示。`--json` を付けるとJSONで出す。AIは `--json` を使う。
 - 読み取りの結果には、そのときの `revision` を含める。
-- 人が読める表示の各行は `[ ] <id>  <タイトル>  due:<期限>  start:<開始日>  [<状態>]  priority:<優先度>  labels:<ラベル,…>` の形で、値のあるものだけを出す（状態は未着手・完了以外、優先度は普通以外のとき）。`python3 -m api.context` の出力（既定、`--prompt`、`--write-md`）も、タイトルの後ろに `(priority: high; start: 2026-12-01; labels: a, b)` の形で同じ情報を付ける。
+- 人が読める表示の各行は `[ ] <id>  <タイトル>  due:<期限>  start:<開始日>  [<状態>]  priority:<優先度>  labels:<ラベル,…>  repeat:<規則>` の形で、値のあるものだけを出す（状態は未着手・完了以外、優先度は普通以外のとき）。`python3 -m api.context` の出力（既定、`--prompt`、`--write-md`）も、タイトルの後ろに `(priority: high; start: 2026-12-01; labels: a, b; repeats: weekly:thu)` の形で同じ情報を付ける。
 
 ## Exit codes
 
@@ -51,9 +51,9 @@ docker compose exec api python3 -m api.tasks <command>
 
 | コマンド | 内容 |
 | --- | --- |
-| `add "<title>" --project ID [--parent ID] [--kind KIND] [--due DATE] [--tags a,b]` | Itemを作る。 |
+| `add "<title>" --project ID [--parent ID] [--kind KIND] [--due DATE] [--recurrence RULE] [--tags a,b]` | Itemを作る。`--recurrence` は `daily` / `every:N` / `weekly:mon,thu` / `monthly:D`（[task-store.md](./task-store.md) の Recurrence）。 |
 | `add "<title>" --in-context [--kind KIND] ...` | 選択中のContextに追加する（下記）。 |
-| `update <id> [--title T] [--due DATE] [--status S] [--priority P] [--assignee A] [--blocked-by B] [--tags a,b]` | 変更する。 |
+| `update <id> [--title T] [--due DATE] [--status S] [--priority P] [--assignee A] [--blocked-by B] [--recurrence RULE] [--tags a,b]` | 変更する（`none` で値を外す）。 |
 | `done <id>` | 完了にする。 |
 | `reopen <id>` | 未完了に戻す。 |
 | `move <id> [--project ID] [--parent ID\|--root] [--before ID\|--after ID]` | 移動する。 |

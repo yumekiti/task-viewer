@@ -140,6 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--start")
     p.add_argument("--priority")
     p.add_argument("--assignee")
+    p.add_argument("--recurrence", help="daily, every:N, weekly:mon,thu or monthly:D")
     p.add_argument("--tags")
 
     p = sub.add_parser("update", parents=[common, write], help="change fields of an item ('none' clears a value)")
@@ -153,7 +154,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--owner")
     p.add_argument("--assignee")
     p.add_argument("--blocked-by")
-    p.add_argument("--recurrence")
+    p.add_argument("--recurrence", help="daily, every:N, weekly:mon,thu or monthly:D; none clears it")
     p.add_argument("--tags")
 
     for name, help_text in (("done", "complete an item"), ("reopen", "reopen an item"), ("delete", "delete an item without children")):
@@ -249,7 +250,7 @@ def build_operation(args: argparse.Namespace, client: ApiClient) -> dict:
         op = {"op": "add_item", "project": project, "title": args.title, "kind": args.kind}
         if parent:
             op["parent"] = parent
-        for field in ("id", "status", "due", "start", "priority", "assignee"):
+        for field in ("id", "status", "due", "start", "priority", "assignee", "recurrence"):
             if getattr(args, field):
                 op[field] = getattr(args, field)
         if args.tags:
@@ -409,7 +410,8 @@ def format_item(item: dict) -> str:
     priority = f"  priority:{item['priority']}" if item.get("priority") not in {None, "", "normal"} else ""
     start = f"  start:{item['start']}" if item.get("start") else ""
     tags = f"  labels:{','.join(item['tags'])}" if item.get("tags") else ""
-    return f"{marker} {item['id']}  {item['title']}{due}{start}{status}{priority}{tags}"
+    repeat = f"  repeat:{item['recurrence']}" if item.get("recurrence") else ""
+    return f"{marker} {item['id']}  {item['title']}{due}{start}{status}{priority}{tags}{repeat}"
 
 
 AUTO_REVISION_ATTEMPTS = 5

@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import recurrence
+
 SCHEMA_VERSION = 1
 TIMEZONE = ZoneInfo("Asia/Tokyo")
 
@@ -639,7 +641,7 @@ class TaskStore:
                 optional_date(op, "start"),
                 optional_date(op, "due"),
                 today if finished else None,
-                optional_text(op, "recurrence"),
+                optional_recurrence(op),
                 None if finished else optional_text(op, "blockedBy"),
                 source,
                 json_list(op.get("tags", []), "tags"),
@@ -666,6 +668,8 @@ class TaskStore:
                 check_choice(value, PRIORITIES, "priority")
             elif field in {"kind", "status"}:
                 value = require_text(op, field)
+            elif field == "recurrence":
+                value = optional_recurrence(op)
             else:
                 value = optional_text(op, field)
             updates[column] = value
@@ -679,6 +683,9 @@ class TaskStore:
         updates["updated"] = self._today()
         set_columns(conn, "items", item_id, updates)
         result["changed"].append(item_id)
+        # Finishing a recurring task as done (from the edit dialog or a board move) brings the next one.
+        if status == "done" and not (row["kind"] in ACTION_KINDS and row["status"] in FINISHED_STATUSES):
+            spawn_next_occurrence(conn, get_item(conn, item_id, field="id"), source, self._today(), result)
 
     def _complete_item(self, conn, op, source, result) -> None:
         item_id = require_text(op, "id")
@@ -688,6 +695,8 @@ class TaskStore:
         updates = {"status": "done", **status_transition(row, row["kind"], "done", self._today()), "updated": self._today()}
         set_columns(conn, "items", item_id, updates)
         result["changed"].append(item_id)
+        if row["status"] not in FINISHED_STATUSES:
+            spawn_next_occurrence(conn, get_item(conn, item_id, field="id"), source, self._today(), result)
 
     def _reopen_item(self, conn, op, source, result) -> None:
         item_id = require_text(op, "id")
@@ -976,3 +985,61 @@ def place_item(conn: sqlite3.Connection, item_id: str, project_id: str, parent_i
 def set_columns(conn: sqlite3.Connection, table: str, row_id: str, updates: dict[str, Any]) -> None:
     assignments = ", ".join(f"{column} = ?" for column in updates)
     conn.execute(f"UPDATE {table} SET {assignments} WHERE id = ?", (*updates.values(), row_id))
+
+
+def optional_recurrence(op: dict, field: str = "recurrence") -> str | None:
+    """A recurrence rule (api/recurrence.py), normalized, or None to clear it."""
+    value = optional_text(op, field)
+    if value is None:
+        return None
+    try:
+        return recurrence.validate(value)
+    except recurrence.RecurrenceError as error:
+        raise ValidationError(str(error), field=field) from error
+
+
+def spawn_next_occurrence(conn: sqlite3.Connection, row: sqlite3.Row, source: str, today: str, result: dict) -> None:
+    """When a recurring task is finished as done, create its next occurrence right after it.
+
+    The finished task stays as the record of this occurrence (docs/spec/task-store.md "Recurrence").
+    """
+    rule = row["recurrence"]
+    if not rule or row["kind"] not in ACTION_KINDS:
+        return
+    today_date = date.fromisoformat(today)
+    base = date.fromisoformat(row["due"]) if row["due"] else today_date
+    due = recurrence.next_due(rule, base, today_date)
+    start = None
+    if row["start"] and row["due"]:
+        start = (due - (date.fromisoformat(row["due"]) - date.fromisoformat(row["start"]))).isoformat()
+    title = row["title"]
+    if row["due"]:
+        # Titles here often start with the date ("2026/11/26 ..."); carry that date forward too.
+        old = row["due"].replace("-", "/")
+        if title.startswith(old):
+            title = due.isoformat().replace("-", "/") + title[len(old):]
+    new_id = unique_id(conn, f"{row['parent_id'] or row['project_id']}-{slug_ascii(title) or 'item'}")
+    conn.execute(
+        """INSERT INTO items (id, project_id, parent_id, kind, status, title, priority, owner, assignee,
+                              created, updated, start, due, completed, recurrence, blocked_by, source, tags, position)
+           VALUES (?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?, 0)""",
+        (
+            new_id,
+            row["project_id"],
+            row["parent_id"],
+            row["kind"],
+            title,
+            row["priority"],
+            row["owner"],
+            row["assignee"],
+            today,
+            today,
+            start,
+            due.isoformat(),
+            rule,
+            source,
+            row["tags"],
+        ),
+    )
+    place_item(conn, new_id, row["project_id"], row["parent_id"], {"after": row["id"]})
+    result["created"].append(new_id)
