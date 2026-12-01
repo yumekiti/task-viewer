@@ -69,7 +69,7 @@ const COLUMNS: { key: SortKey | null; label: string; className: string }[] = [
   { key: 'title', label: 'タイトル', className: 'min-w-[16rem]' },
   { key: 'project', label: 'Project', className: 'w-44' },
   { key: 'priority', label: '優先度', className: 'w-20' },
-  { key: 'due', label: '期限', className: 'w-32' },
+  { key: 'due', label: '期限', className: 'w-44' },
   { key: 'start', label: '開始日', className: 'w-28' },
   { key: null, label: 'ラベル', className: 'w-40' },
   { key: null, label: '繰り返し', className: 'w-28' },
@@ -83,7 +83,8 @@ function Row({ card }: { card: BoardCard }) {
   return (
     <tr className={`table-row quiet-row border-t border-line align-top ${done ? 'text-done' : ''}`} data-item-id={item.id}>
       <td className="px-2 py-1.5">
-        <StatusControl item={item} label={statusLabel(item)} />
+        {/* The due date has its own column, so the status shows the state, not the date (GitHub Projects). */}
+        <StatusControl item={item} label={statusLabel(item, '未着手')} />
       </td>
       <td className="px-2 py-1.5">
         {parent && !isDueOnlyTitle(item) && <span className="block text-xs text-muted [overflow-wrap:anywhere]">{plainText(parent.title)}</span>}
@@ -96,7 +97,7 @@ function Row({ card }: { card: BoardCard }) {
         {project.title}
       </td>
       <td className="px-2 py-1.5 text-xs">{item.priority && item.priority !== 'normal' ? PRIORITY_LABELS[item.priority] : <span className="text-muted">普通</span>}</td>
-      <td className="px-2 py-1.5">{item.due ? <span className={duePillClass(item)}>{dueText(item)}</span> : <span className="text-xs text-muted">なし</span>}</td>
+      <td className="px-2 py-1.5">{item.due ? <span className={`whitespace-nowrap ${duePillClass(item)}`}>{dueText(item)}</span> : <span className="text-xs text-muted">なし</span>}</td>
       <td className="px-2 py-1.5 text-xs">{item.start ? formatDate(item.start) : ''}</td>
       <td className="px-2 py-1.5">
         <span className="flex flex-wrap gap-1">
