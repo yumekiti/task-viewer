@@ -41,8 +41,7 @@ Webビューの「看板」タブ。タスクを状態ごとの列に並べる�
 
 ## 絞り込み
 
-- Workspace / Project / 検索は Tasks タブと共通で、看板にも効く。
-- Open / All / Done / Notes の切り替えは Tasks タブ専用。看板では状態が列で分かるので表示しない。
+- Workspace / Project / 検索 / 優先度 / ラベル / 期限は Tasks タブと共通で、看板にも効く。Open / All / Done / Notes の切り替えは Tasks タブ専用（看板では状態が列で分かるため）。条件の決まりは [filters.md](./filters.md)。
 
 ## カードの移動
 

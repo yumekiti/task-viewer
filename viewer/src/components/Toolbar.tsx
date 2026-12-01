@@ -1,5 +1,8 @@
 import { KanbanIcon, MagnifyingGlassIcon, PlusIcon, TreeStructureIcon } from '@phosphor-icons/react'
 import type { KeyboardEvent } from 'react'
+import { PRIORITY_LABELS, PRIORITY_ORDER } from '../lib/constants'
+import { DUE_FILTER_LABELS, hasAttributeFilter, type DueFilter, type PriorityFilter } from '../lib/filters'
+import { collectTags } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Filter, View } from '../types'
 
@@ -11,7 +14,8 @@ const TABS: { view: View; label: string; Icon: typeof KanbanIcon; panel: string 
 const FILTERS: Filter[] = ['open', 'all', 'done', 'notes']
 const FILTER_LABELS: Record<Filter, string> = { open: 'Open', all: 'All', done: 'Done', notes: 'Notes' }
 
-const SELECT = 'h-9 w-full border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action'
+const SELECT_BASE = 'h-9 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action'
+const SELECT = `${SELECT_BASE} w-full`
 
 export function Tabs() {
   const { view, setView, openProjectDialog } = useViewer()
@@ -53,6 +57,70 @@ export function Tabs() {
       >
         <PlusIcon aria-hidden /> Project
       </button>
+    </div>
+  )
+}
+
+// Priority / label / due filters (docs/spec/filters.md), for both tabs. A select that narrows is
+// highlighted, so a hidden task is never a mystery, and one click clears all three.
+function AttributeFilters() {
+  const { state, filters, changeFilters } = useViewer()
+  const tags = collectTags(state?.projects || [])
+  const active = (on: boolean) => (on ? 'border-action font-bold text-action' : 'text-ink')
+  return (
+    <div id="attributeFilters" className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+      <select
+        id="priorityFilter"
+        className={`${SELECT_BASE} ${active(filters.priority !== 'all')}`}
+        aria-label="優先度で絞り込む"
+        value={filters.priority}
+        onChange={(event) => changeFilters({ priority: event.target.value as PriorityFilter })}
+      >
+        <option value="all">すべての優先度</option>
+        {PRIORITY_ORDER.map((value) => (
+          <option key={value} value={value}>
+            優先度 {PRIORITY_LABELS[value]}
+          </option>
+        ))}
+      </select>
+      <select
+        id="tagFilter"
+        className={`${SELECT_BASE} max-w-[12rem] ${active(filters.tag !== 'all')}`}
+        aria-label="ラベルで絞り込む"
+        value={filters.tag}
+        onChange={(event) => changeFilters({ tag: event.target.value })}
+      >
+        <option value="all">すべてのラベル</option>
+        {tags.map((tag) => (
+          <option key={tag} value={tag}>
+            #{tag}
+          </option>
+        ))}
+        {filters.tag !== 'all' && !tags.includes(filters.tag) && <option value={filters.tag}>#{filters.tag}（使われていない）</option>}
+      </select>
+      <select
+        id="dueFilter"
+        className={`${SELECT_BASE} ${active(filters.due !== 'all')}`}
+        aria-label="期限で絞り込む"
+        value={filters.due}
+        onChange={(event) => changeFilters({ due: event.target.value as DueFilter })}
+      >
+        {(Object.keys(DUE_FILTER_LABELS) as DueFilter[]).map((value) => (
+          <option key={value} value={value}>
+            {DUE_FILTER_LABELS[value]}
+          </option>
+        ))}
+      </select>
+      {hasAttributeFilter(filters) && (
+        <button
+          id="clearAttributeFilters"
+          className="text-xs font-bold text-muted underline transition-colors hover:text-action"
+          type="button"
+          onClick={() => changeFilters({ priority: 'all', tag: 'all', due: 'all' })}
+        >
+          条件を解除
+        </button>
+      )}
     </div>
   )
 }
@@ -107,6 +175,7 @@ export function FilterBar() {
               </option>
             ))}
           </select>
+          <AttributeFilters />
           {/* Open / All / Done / Notes only applies to the tree; the board shows every status as columns. */}
           <div id="typeFilters" className="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]" hidden={view !== 'tasks'}>
             {FILTERS.map((value) => (

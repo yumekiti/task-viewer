@@ -1,3 +1,4 @@
+import { hasAttributeFilter } from '../lib/filters'
 import type { ReactNode } from 'react'
 import { PROJECT_STATUS_LABELS } from '../lib/constants'
 import { duePillClass, dueText, hasNamedStatus, isOverdue, statusLabel } from '../lib/format'
@@ -153,13 +154,14 @@ function ProjectBlock({ project, isEmpty }: { project: Project; isEmpty: boolean
 
 export function TaskTree({ projects }: { projects: Project[] }) {
   const { state, filters, keep } = useViewer()
-  const searching = Boolean(filters.query.trim())
+  const searching = Boolean(filters.query.trim()) || hasAttributeFilter(filters)
+  const options = { filter: filters.filter, query: filters.query, priority: filters.priority, tag: filters.tag, due: filters.due, keep }
   const visible = projects
     .map((project) => ({
-      project: { ...project, items: filterItemTree(project, project.items, { filter: filters.filter, query: filters.query, keep }) },
+      project: { ...project, items: filterItemTree(project, project.items, options) },
       isEmpty: project.items.length === 0,
     }))
-    // A project with no tasks yet stays visible (unless a search hides it) so it can be selected and filled.
+    // A project with no tasks yet stays visible (unless a search or filter hides it) so it can be selected and filled.
     .filter(({ project, isEmpty }) => project.items.length > 0 || (isEmpty && !searching))
 
   if (!visible.length) return state?.projects.length ? <NoMatchesPanel /> : <EmptyDatabasePanel />

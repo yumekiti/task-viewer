@@ -4,7 +4,7 @@ AIに「今どこにフォーカスしているか」を伝えられる、個人
 
 このディレクトリで開いたAI/CLIセッションは、保存済みのCurrent Contextとタスクツリーを読んで、ユーザーが画面で選んでいる作業対象を参照できる。
 
-検索文字列、Workspace/Project、Open/All/Done/Notes のフィルタはブラウザの `localStorage` に保存され、リロード後も同じ条件で復元される。
+検索文字列、Workspace/Project、Open/All/Done/Notes、優先度・ラベル・期限の絞り込みはブラウザの `localStorage` に保存され、リロード後も同じ条件で復元される（決まりは [docs/spec/filters.md](docs/spec/filters.md)）。
 
 ## Run
 

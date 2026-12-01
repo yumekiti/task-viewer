@@ -1,3 +1,4 @@
+import { hasAttributeFilter } from '../lib/filters'
 import { ListChecksIcon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
@@ -199,8 +200,8 @@ export function Board({ projects }: { projects: Project[] }) {
   const { state, filters } = useViewer()
   const boardRef = useFitToWindow()
   if (!state?.projects.length) return <EmptyDatabasePanel />
-  const cards = boardCards(projects, filters.query)
-  const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all'
+  const cards = boardCards(projects, filters.query, filters)
+  const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all' || hasAttributeFilter(filters)
   if (!cards.length && filtering) return <NoMatchesPanel />
   const columns = BOARD_COLUMNS.map((column) => {
     const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))

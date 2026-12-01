@@ -15,7 +15,8 @@ import {
 } from '../lib/constants'
 import { plainText } from '../lib/format'
 import { useViewer } from '../model'
-import type { FoundNode, Item, Operation, Project } from '../types'
+import { collectTags } from '../lib/tree'
+import type { FoundNode, Operation, Project } from '../types'
 
 // Spec: docs/spec/editing.md. Deletion has no confirmation dialog; it is undone with "元に戻す".
 
@@ -24,18 +25,6 @@ const DELETE_BUTTON =
   'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-bold text-warn transition-colors hover:bg-warnSoft disabled:cursor-not-allowed disabled:opacity-50'
 const CANCEL_BUTTON = 'h-9 rounded-md px-3 text-sm font-bold text-muted transition-colors hover:text-action'
 const SUBMIT_BUTTON = 'h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50'
-
-// Every label already used anywhere, offered as suggestions so the same word is reused.
-function collectTags(projects: Project[]): string[] {
-  const tags = new Set<string>()
-  const walk = (items: Item[]) =>
-    items.forEach((entry) => {
-      ;(entry.tags || []).forEach((tag) => tags.add(tag))
-      walk(entry.children || [])
-    })
-  projects.forEach((project) => walk(project.items))
-  return [...tags].sort((a, b) => a.localeCompare(b, 'ja'))
-}
 
 function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: string) => void }) {
   const { state, applyOperations, showStatus, setKeep } = useViewer()
