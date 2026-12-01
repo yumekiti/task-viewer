@@ -21,6 +21,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 's', label: '選んでいるタスクを「AIに伝える」に入れる / 外す' },
   { keys: 'Alt + ↑ / ↓', label: '選んでいるタスクを兄弟の中で上 / 下へ動かす' },
   { keys: 't / b / c', label: 'Tasks / 看板 / カレンダーのタブへ' },
+  { keys: '[ / ]', label: 'Project一覧 / 近いものの列を畳む・開く' },
   { keys: 'Esc', label: '詳細・メニューを閉じる' },
 ]
 
@@ -51,7 +52,7 @@ interface Command {
 
 function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHelp: boolean; onClose: () => void }) {
   const model = useViewer()
-  const { state, setView, changeFilters, clearFilters, openProjectDialog, setAddFormOpen, focus } = model
+  const { state, setView, changeFilters, clearFilters, openProjectDialog, setAddFormOpen, focus, toggleSide } = model
   const ref = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
@@ -78,6 +79,8 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
       { id: 'tab-calendar', group: '表示', label: 'カレンダーのタブへ', run: () => setView('calendar') },
       { id: 'tab-table', group: '表示', label: '表のタブへ', run: () => setView('table') },
       { id: 'search', group: '表示', label: '検索欄へ', run: () => focus('#searchInput') },
+      { id: 'toggle-nav', group: '表示', label: 'Project一覧の列を畳む / 開く', run: () => toggleSide('nav') },
+      { id: 'toggle-nearby', group: '表示', label: '近いものの列を畳む / 開く', run: () => toggleSide('nearby') },
       { id: 'all', group: 'Project', label: 'すべての Project を表示', run: () => changeFilters({ workspace: 'all', projectFilter: 'all' }) },
     ]
     for (const project of state?.projects || []) {
@@ -109,7 +112,7 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
       })
     list.push({ id: 'help', group: 'ヘルプ', label: 'ショートカットの一覧', run: () => setHelp(true) })
     return list
-  }, [state, setView, changeFilters, clearFilters, openProjectDialog, setAddFormOpen, focus])
+  }, [state, setView, changeFilters, clearFilters, openProjectDialog, setAddFormOpen, focus, toggleSide])
 
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const matches = commands.filter((command) => words.every((word) => `${command.group} ${command.label}`.toLowerCase().includes(word)))
@@ -210,7 +213,7 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
 }
 
 export function Shortcuts() {
-  const { state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling } = useViewer()
+  const { state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling, toggleSide } = useViewer()
   const [menu, setMenu] = useState<{ help: boolean } | null>(null)
 
   useEffect(() => {
@@ -287,6 +290,14 @@ export function Shortcuts() {
         case 't':
           if (view !== 'tasks') setView('tasks')
           break
+        case '[':
+          event.preventDefault()
+          toggleSide('nav')
+          break
+        case ']':
+          event.preventDefault()
+          toggleSide('nearby')
+          break
         case 'c':
           if (view !== 'calendar') setView('calendar')
           break
@@ -297,7 +308,7 @@ export function Shortcuts() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling])
+  }, [state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling, toggleSide])
 
   return (
     <>

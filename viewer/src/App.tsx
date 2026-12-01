@@ -6,6 +6,7 @@ import { EditDialog } from './components/EditDialog'
 import { Header } from './components/Header'
 import { LoadErrorPanel } from './components/panels'
 import { ProjectNav } from './components/ProjectNav'
+import { SideStrip } from './components/SideStrip'
 import { Shortcuts } from './components/Shortcuts'
 import { Table } from './components/Table'
 import { TaskTree } from './components/TaskTree'
@@ -18,9 +19,16 @@ import { ViewerContext, useViewerModel } from './model'
 // lg (1024-1439px): project list | nearby list above the tabs.
 // Narrower: the nearby list above the tabs in one column; selects replace the project list.
 const SIDE = 'min-w-0 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto'
+// Static class names (Tailwind scans the source) for each combination of collapsed side columns.
+const WIDE_COLUMNS: Record<string, string> = {
+  oo: 'wide:grid-cols-[13rem_minmax(0,1fr)_17rem]',
+  co: 'wide:grid-cols-[2.5rem_minmax(0,1fr)_17rem]',
+  oc: 'wide:grid-cols-[13rem_minmax(0,1fr)_2.5rem]',
+  cc: 'wide:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem]',
+}
 export default function App() {
   const model = useViewerModel()
-  const { state, loadProblem, filters, view } = model
+  const { state, loadProblem, filters, view, sides } = model
   const projects = (state?.projects || [])
     .filter((project) => filters.workspace === 'all' || project.workspace === filters.workspace)
     .filter((project) => filters.projectFilter === 'all' || project.id === filters.projectFilter)
@@ -34,17 +42,17 @@ export default function App() {
         <AddForm />
         <main
           id="mainLayout"
-          className="grid min-h-0 min-w-0 flex-1 content-start gap-4 py-3 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-x-5 wide:grid-cols-[13rem_minmax(0,1fr)_17rem]"
+          className={`grid min-h-0 min-w-0 flex-1 content-start gap-4 py-3 lg:items-start lg:gap-x-5 ${sides.nav ? 'lg:grid-cols-[2.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[13rem_minmax(0,1fr)]'} ${WIDE_COLUMNS[`${sides.nav ? 'c' : 'o'}${sides.nearby ? 'c' : 'o'}`]}`}
         >
-          <aside id="navColumn" aria-label="projects" className={`${SIDE} hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:border-r lg:border-line lg:pr-4 wide:row-span-1`}>
-            <ProjectNav />
+          <aside id="navColumn" aria-label="projects" className={`${SIDE} hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:border-r lg:border-line ${sides.nav ? 'lg:pr-1' : 'lg:pr-4'} wide:row-span-1`}>
+            {sides.nav ? <SideStrip side="nav" label="Projects" /> : <ProjectNav />}
           </aside>
           <aside
             id="nearbyColumn"
             aria-label="nearby"
-            className="min-w-0 border-b border-line pb-3 lg:col-start-2 lg:row-start-1 wide:sticky wide:top-3 wide:col-start-3 wide:max-h-[calc(100vh-1.5rem)] wide:overflow-y-auto wide:border-b-0 wide:border-l wide:pb-0 wide:pl-4"
+            className={`min-w-0 border-b border-line pb-3 lg:col-start-2 lg:row-start-1 wide:sticky wide:top-3 wide:col-start-3 wide:max-h-[calc(100vh-1.5rem)] wide:overflow-y-auto wide:border-b-0 wide:border-l wide:pb-0 ${sides.nearby ? 'wide:pl-1' : 'wide:pl-4'}`}
           >
-            <TodayPanel />
+            {sides.nearby ? <SideStrip side="nearby" label={`近いもの（${state?.today.filter((item) => item.due).length ?? 0}件）`} /> : <TodayPanel />}
           </aside>
           <div id="mainSurface" className="min-w-0 lg:col-start-2 lg:row-start-2 wide:row-start-1">
             <section aria-label="tasks">

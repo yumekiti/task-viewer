@@ -1,3 +1,4 @@
+import { CollapseButton } from './SideStrip'
 import { openTaskCount } from '../lib/tree'
 import { useViewer } from '../model'
 
@@ -34,8 +35,9 @@ export function ProjectNav() {
 
   return (
     <nav id="projectNav" className="hidden min-w-0 lg:block" aria-labelledby="projectNavTitle">
-      <h2 id="projectNavTitle" className="mb-1 text-xs font-bold text-muted">
+      <h2 id="projectNavTitle" className="mb-1 flex items-center justify-between text-xs font-bold text-muted">
         Projects
+        <CollapseButton side="nav" label="Project一覧" />
       </h2>
       <div id="projectNavList">
         <ul className="grid gap-0.5">

@@ -3,6 +3,7 @@ import { findNode } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, TodayItem } from '../types'
 import { DetailButton, EditButton, InlineMarkdown, ItemMeta, SelectBox, StatusControl, Title } from './controls'
+import { CollapseButton } from './SideStrip'
 
 type Row = TodayItem & { parent: Item | null }
 
@@ -31,7 +32,10 @@ export function TodayPanel() {
     <section id="nearbySection" className="min-w-0" aria-labelledby="nearbyTitle">
       <h2 id="nearbyTitle" className="mb-1 flex items-center justify-between text-xs font-bold text-muted">
         <span>近いもの</span>
-        {rows.length > 0 && <span>{rows.length}</span>}
+        <span className="flex items-center gap-1">
+          {rows.length > 0 && rows.length}
+          <CollapseButton side="nearby" label="近いもの" />
+        </span>
       </h2>
       {/* Two columns while the list sits above the tabs, so it does not push the tasks far down. */}
       <div id="todayPanel" className="grid gap-0.5 md:grid-cols-2 wide:grid-cols-1">

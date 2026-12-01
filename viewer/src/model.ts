@@ -41,6 +41,22 @@ function normalizeFilters(filters: Filters, projects: Project[]): Filters {
   return workspace === filters.workspace && projectFilter === filters.projectFilter ? filters : { ...filters, workspace, projectFilter }
 }
 
+// Which side columns are collapsed: the project list (nav) and the nearby list.
+export interface SideState {
+  nav: boolean
+  nearby: boolean
+}
+const SIDES_KEY = 'task-viewer.layout.v1'
+
+function readSides(): SideState {
+  try {
+    const value = JSON.parse(localStorage.getItem(SIDES_KEY) || '{}')
+    return { nav: value.nav === true, nearby: value.nearby === true }
+  } catch {
+    return { nav: false, nearby: false }
+  }
+}
+
 export function useViewerModel() {
   const [state, setStateValue] = useState<TaskState | null>(null)
   const [loadProblem, setLoadProblem] = useState<LoadProblem | null>(null)
@@ -56,6 +72,8 @@ export function useViewerModel() {
   const [showAllDone, setShowAllDone] = useState(false)
   // The Item shown in the detail panel (docs/spec/detail-panel.md), or null when it is closed.
   const [detailId, setDetailId] = useState<string | null>(null)
+  // Side columns the user collapsed (docs/policies/ui-priority.md), kept in this browser.
+  const [sides, setSides] = useState<SideState>(readSides)
   // Selectors tried in order after the next render; the first match gets focus.
   const [focusRequest, setFocusRequest] = useState<string[] | null>(null)
 
@@ -462,6 +480,17 @@ export function useViewerModel() {
     dialog,
     showAllDone,
     detailId,
+    sides,
+    toggleSide: (side: keyof SideState) =>
+      setSides((previous) => {
+        const next = { ...previous, [side]: !previous[side] }
+        try {
+          localStorage.setItem(SIDES_KEY, JSON.stringify(next))
+        } catch {
+          // Storage may be unavailable; the column still collapses until the page is reloaded.
+        }
+        return next
+      }),
     setDetailId,
     setShowAllDone,
     selections,
