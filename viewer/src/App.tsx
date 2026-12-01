@@ -5,6 +5,7 @@ import { EditDialog } from './components/EditDialog'
 import { Header } from './components/Header'
 import { LoadErrorPanel } from './components/panels'
 import { ProjectNav } from './components/ProjectNav'
+import { Shortcuts } from './components/Shortcuts'
 import { TaskTree } from './components/TaskTree'
 import { TodayPanel } from './components/TodayPanel'
 import { FilterBar, Tabs } from './components/Toolbar'
@@ -59,6 +60,7 @@ export default function App() {
       </div>
       <EditDialog />
       <DetailPanel />
+      <Shortcuts />
     </ViewerContext.Provider>
   )
 }

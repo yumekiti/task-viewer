@@ -17,6 +17,7 @@
 - [spec/current-context.md](./spec/current-context.md): AIに伝える選択（複数選択）の形式、選び方、`--in-context` の規則。
 - [spec/board.md](./spec/board.md): 看板タブの列、カード、絞り込み、カードの移動。
 - [spec/detail-panel.md](./spec/detail-panel.md): タスクの詳細パネル（経路、子、メモ、変更履歴）。
+- [spec/shortcuts.md](./spec/shortcuts.md): キーボードのショートカットとコマンドメニュー。
 - [spec/filters.md](./spec/filters.md): 検索・Workspace/Project・種類・優先度・ラベル・期限の絞り込み、看板の並べ替え、保存した条件。
 - [spec/editing.md](./spec/editing.md): 画面でのタスク・メモの編集と削除、Projectの追加・編集・クローズ・削除。
 - [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONのエクスポート形式。
