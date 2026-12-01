@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { fetchRevision, fetchTaskState, postContext, postOperations, type LoadProblem } from './api'
 import { MAX_SELECTIONS, REFRESH_INTERVAL_MS } from './lib/constants'
 import { DEFAULT_FILTERS, readSavedFilters, saveFilters, type Filters } from './lib/filters'
+import { plainText } from './lib/format'
 import { findNode } from './lib/tree'
 import type { FoundNode, Operation, Project, Selection, TaskState, TodayItem, View } from './types'
 
@@ -273,6 +274,44 @@ export function useViewerModel() {
       focus(`.board-move[data-item-id="${CSS.escape(itemId)}"]`)
     }
 
+    // Hand-made order among siblings (docs/spec/editing.md "並べ替え"). At the top of a Project the tree
+    // shows tasks and notes in separate sections, so a move only passes items of the same group.
+    function visibleSiblings(itemId: string) {
+      const found = stateRef.current && findNode(stateRef.current.projects, itemId)
+      if (!found) return null
+      const isNote = found.item.type === 'note'
+      const siblings = found.parent ? found.siblings : found.siblings.filter((entry) => (entry.type === 'note') === isNote)
+      return { found, siblings }
+    }
+
+    async function placeSibling(itemId: string, targetId: string, place: 'before' | 'after') {
+      const located = visibleSiblings(itemId)
+      if (!located || itemId === targetId) return
+      const { found, siblings } = located
+      if (!siblings.some((entry) => entry.id === targetId)) return
+      const all = found.siblings
+      const index = all.findIndex((entry) => entry.id === itemId)
+      const restore = index > 0 ? { after: all[index - 1].id } : 'first'
+      const title = plainText(found.item.title)
+      const result = await applyOperations([{ op: 'move_item', id: itemId, position: { [place]: targetId } }])
+      if (!result) return
+      showStatus(`「${title}」の順番を変えました。`, 'ok', () =>
+        applyOperations([{ op: 'move_item', id: itemId, position: restore }]).then((done) => done && showStatus('順番を元に戻しました。', 'ok')),
+      )
+    }
+
+    function moveSibling(itemId: string, step: -1 | 1) {
+      const located = visibleSiblings(itemId)
+      if (!located) return
+      const index = located.siblings.findIndex((entry) => entry.id === itemId)
+      const target = located.siblings[index + step]
+      if (!target) {
+        showStatus(step < 0 ? 'これ以上は上に動かせません。' : 'これ以上は下に動かせません。', 'warn')
+        return
+      }
+      return placeSibling(itemId, target.id, step < 0 ? 'before' : 'after')
+    }
+
     function openItemDialog(itemId: string) {
       const found = stateRef.current && findNode(stateRef.current.projects, itemId)
       if (!found) return
@@ -357,6 +396,8 @@ export function useViewerModel() {
       toggleSelection,
       toggleCompletion,
       moveItem,
+      placeSibling,
+      moveSibling,
       openItemDialog,
       openProjectDialog,
       closeDialog,

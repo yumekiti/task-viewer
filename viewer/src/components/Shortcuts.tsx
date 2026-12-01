@@ -18,6 +18,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'e', label: '選んでいるタスクを編集' },
   { keys: 'x', label: '選んでいるタスクを完了 / 未完了に戻す' },
   { keys: 's', label: '選んでいるタスクを「AIに伝える」に入れる / 外す' },
+  { keys: 'Alt + ↑ / ↓', label: '選んでいるタスクを兄弟の中で上 / 下へ動かす' },
   { keys: 't / b / c', label: 'Tasks / 看板 / カレンダーのタブへ' },
   { keys: 'Esc', label: '詳細・メニューを閉じる' },
 ]
@@ -198,7 +199,7 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
 }
 
 export function Shortcuts() {
-  const { state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus } = useViewer()
+  const { state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling } = useViewer()
   const [menu, setMenu] = useState<{ help: boolean } | null>(null)
 
   useEffect(() => {
@@ -206,6 +207,15 @@ export function Shortcuts() {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
         setMenu((open) => (open ? null : { help: false }))
+        return
+      }
+      // Alt + ↑ / ↓ moves the focused task among its siblings (docs/spec/shortcuts.md).
+      if (event.altKey && !event.ctrlKey && !event.metaKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown') && !isTyping(event.target) && !document.querySelector('dialog[open]')) {
+        const id = activeItemId()
+        if (id) {
+          event.preventDefault()
+          moveSibling(id, event.key === 'ArrowUp' ? -1 : 1)
+        }
         return
       }
       if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
@@ -276,7 +286,7 @@ export function Shortcuts() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus])
+  }, [state, view, detailId, setDetailId, setView, openItemDialog, toggleCompletion, toggleSelection, isSelected, focus, moveSibling])
 
   return (
     <>

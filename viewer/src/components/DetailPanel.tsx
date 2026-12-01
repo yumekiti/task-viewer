@@ -1,4 +1,4 @@
-import { XIcon } from '@phosphor-icons/react'
+import { ArrowDownIcon, ArrowUpIcon, XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
 import { fetchItemHistory, type HistoryEntry } from '../api'
 import { PRIORITY_LABELS, STATUS_LABELS } from '../lib/constants'
@@ -150,6 +150,7 @@ export function DetailPanel() {
 }
 
 function DetailBody({ project, item }: { project: Project; item: Item }) {
+  const { moveSibling } = useViewer()
   const path = pathOf(project, item.id)
   const children = item.children || []
   const tasks = children.filter((child) => child.type !== 'note')
@@ -180,6 +181,12 @@ function DetailBody({ project, item }: { project: Project; item: Item }) {
         <StatusControl item={item} label={statusLabel(item)} />
         {item.due && <span className={duePillClass(item)}>{dueText(item)}</span>}
         <span className="ml-auto inline-flex items-center gap-1">
+          <button className="detail-move inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action" type="button" aria-label={`上へ移動: ${plainText(item.title)}`} title="上へ（Alt + ↑）" onClick={() => moveSibling(item.id, -1)}>
+            <ArrowUpIcon aria-hidden />
+          </button>
+          <button className="detail-move inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action" type="button" aria-label={`下へ移動: ${plainText(item.title)}`} title="下へ（Alt + ↓）" onClick={() => moveSibling(item.id, 1)}>
+            <ArrowDownIcon aria-hidden />
+          </button>
           <EditButton item={item} />
           <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
         </span>

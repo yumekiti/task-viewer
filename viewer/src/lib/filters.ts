@@ -8,9 +8,9 @@ const FILTER_VALUES = new Set<Filter>(['open', 'all', 'done', 'notes'])
 
 export type PriorityFilter = 'all' | 'high' | 'normal' | 'low'
 export type DueFilter = 'all' | 'overdue' | 'today' | 'week' | 'none'
-export type SortOrder = 'due' | 'priority' | 'updated'
-const SORT_VALUES = new Set<SortOrder>(['due', 'priority', 'updated'])
-export const SORT_LABELS: Record<SortOrder, string> = { due: '期限が近い順', priority: '優先度が高い順', updated: '更新が新しい順' }
+export type SortOrder = 'due' | 'priority' | 'updated' | 'manual'
+const SORT_VALUES = new Set<SortOrder>(['due', 'priority', 'updated', 'manual'])
+export const SORT_LABELS: Record<SortOrder, string> = { due: '期限が近い順', priority: '優先度が高い順', updated: '更新が新しい順', manual: 'ツリーの順（手で並べた順）' }
 const PRIORITY_VALUES = new Set<PriorityFilter>(['all', 'high', 'normal', 'low'])
 const DUE_VALUES = new Set<DueFilter>(['all', 'overdue', 'today', 'week', 'none'])
 

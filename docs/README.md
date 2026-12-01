@@ -21,7 +21,7 @@
 - [spec/calendar.md](./spec/calendar.md): カレンダーのタブ（月の表、狭い画面の日付一覧、ドラッグで期限変更）。
 - [spec/table.md](./spec/table.md): 表のタブ（列、見出しでの並べ替え、グループ分け）。
 - [spec/filters.md](./spec/filters.md): 検索・Workspace/Project・種類・優先度・ラベル・期限の絞り込み、看板の並べ替え、保存した条件。
-- [spec/editing.md](./spec/editing.md): 画面でのタスク・メモの編集と削除、その場で追加、Projectの追加・編集・クローズ・削除。
+- [spec/editing.md](./spec/editing.md): 画面でのタスク・メモの編集と削除、その場で追加、手での並べ替え、Projectの追加・編集・クローズ・削除。
 - [spec/task-store.md](./spec/task-store.md): SQLiteのスキーマ、不変条件、更新の規則、書き込み手順、JSONのエクスポート形式。
 - [spec/task-api.md](./spec/task-api.md): WebビューとCLIが共通で使う更新API。
 - [spec/task-cli.md](./spec/task-cli.md): AIがタスクを読み書きするCLI。

@@ -28,6 +28,8 @@ function comparator(sort: SortOrder): (a: BoardCard, b: BoardCard) => number {
   if (sort === 'priority')
     return (a, b) => (PRIORITY_RANK[a.item.priority || 'normal'] ?? 1) - (PRIORITY_RANK[b.item.priority || 'normal'] ?? 1) || compareByDue(a, b)
   if (sort === 'updated') return (a, b) => (b.item.updated || '').localeCompare(a.item.updated || '') || compareByDue(a, b)
+  // The hand-made order lives in the tree; cards already come in tree order and the sort is stable.
+  if (sort === 'manual') return () => 0
   return compareByDue
 }
 

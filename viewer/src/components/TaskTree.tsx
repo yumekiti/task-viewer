@@ -1,5 +1,5 @@
 import { hasAttributeFilter } from '../lib/filters'
-import { useState, type ReactNode } from 'react'
+import { useState, type DragEvent, type ReactNode } from 'react'
 import { AddHereButton, InlineAddForm } from './InlineAdd'
 import { PROJECT_STATUS_LABELS } from '../lib/constants'
 import { duePillClass, dueText, hasNamedStatus, isOverdue, statusLabel } from '../lib/format'
@@ -24,10 +24,11 @@ function ChildNodes({ project, items }: { project: Project; items: Item[] }) {
 }
 
 function ChildNode({ project, item }: { project: Project; item: Item }) {
+  const drag = useSiblingDrag(project, item)
   const stateClass = { open: 'text-ink', done: 'text-done', note: 'text-muted' }[item.type]
   return (
     <div>
-      <div className={`${stateClass} ${ROW} rounded-md hover:bg-actionSoft/40`}>
+      <div className={`${stateClass} ${ROW} rounded-md hover:bg-actionSoft/40 ${drag.indicator}`} {...drag.props}>
         <span className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           <StatusControl item={item} label={statusLabel(item, 'follow')} />
           <span className="min-w-0">
@@ -50,9 +51,10 @@ function ChildNode({ project, item }: { project: Project; item: Item }) {
 function ActionItem({ project, item }: { project: Project; item: Item }) {
   // The due date is part of the label for plain open tasks; otherwise it gets its own pill.
   const showDuePill = Boolean(item.due) && (hasNamedStatus(item) || item.type === 'done' || isOverdue(item))
+  const drag = useSiblingDrag(project, item)
   return (
     <div className="relative last:mb-0">
-      <div className={`${item.type === 'open' ? 'text-ink' : 'text-done'} ${ROW} hover:bg-actionSoft/40`}>
+      <div className={`${item.type === 'open' ? 'text-ink' : 'text-done'} ${ROW} hover:bg-actionSoft/40 ${drag.indicator}`} {...drag.props}>
         <span className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           <StatusControl item={item} label={statusLabel(item)} />
           <span className="min-w-0">
@@ -73,8 +75,9 @@ function ActionItem({ project, item }: { project: Project; item: Item }) {
 }
 
 function ProjectNote({ project, item }: { project: Project; item: Item }) {
+  const drag = useSiblingDrag(project, item)
   return (
-    <div className={`${ROW} rounded-md hover:bg-warnSoft/60`}>
+    <div className={`${ROW} rounded-md hover:bg-warnSoft/60 ${drag.indicator}`} {...drag.props}>
       <div className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
         <span className="whitespace-nowrap text-xs font-bold text-muted">note</span>
         <span className="min-w-0">
@@ -180,4 +183,54 @@ export function TaskTree({ projects }: { projects: Project[] }) {
       ))}
     </>
   )
+}
+
+// Drag a row among its siblings (docs/spec/editing.md "並べ替え"). Only rows under the same parent, and
+// at the top of a Project only the same group (tasks or notes), accept the drop; a line shows where.
+let draggedRow: { id: string; key: string } | null = null
+
+function siblingKey(project: Project, item: Item): string {
+  return item.parentId ? `${project.id}/${item.parentId}` : `${project.id}//${item.type === 'note' ? 'notes' : 'tasks'}`
+}
+
+function useSiblingDrag(project: Project, item: Item) {
+  const { placeSibling, setDragging } = useViewer()
+  const [place, setPlace] = useState<'before' | 'after' | null>(null)
+  const key = siblingKey(project, item)
+  const accepts = () => draggedRow !== null && draggedRow.key === key && draggedRow.id !== item.id
+  return {
+    indicator: place === 'before' ? 'shadow-[inset_0_2px_0_0_var(--color-action)]' : place === 'after' ? 'shadow-[inset_0_-2px_0_0_var(--color-action)]' : '',
+    props: {
+      draggable: true,
+      onDragStart: (event: DragEvent<HTMLElement>) => {
+        event.stopPropagation()
+        draggedRow = { id: item.id, key }
+        event.dataTransfer.setData('text/plain', item.id)
+        event.dataTransfer.effectAllowed = 'move'
+        setDragging(true)
+      },
+      onDragEnd: () => {
+        draggedRow = null
+        setDragging(false)
+      },
+      onDragOver: (event: DragEvent<HTMLElement>) => {
+        if (!accepts()) return
+        event.preventDefault()
+        event.stopPropagation()
+        const box = event.currentTarget.getBoundingClientRect()
+        setPlace(event.clientY < box.top + box.height / 2 ? 'before' : 'after')
+      },
+      onDragLeave: () => setPlace(null),
+      onDrop: (event: DragEvent<HTMLElement>) => {
+        if (!accepts() || !place) return
+        event.preventDefault()
+        event.stopPropagation()
+        const id = draggedRow!.id
+        draggedRow = null
+        setPlace(null)
+        setDragging(false)
+        placeSibling(id, item.id, place)
+      },
+    },
+  }
 }
