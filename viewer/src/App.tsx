@@ -1,5 +1,6 @@
 import { AddForm } from './components/AddForm'
 import { Board } from './components/Board'
+import { Calendar } from './components/Calendar'
 import { DetailPanel } from './components/DetailPanel'
 import { EditDialog } from './components/EditDialog'
 import { Header } from './components/Header'
@@ -50,6 +51,9 @@ export default function App() {
               <FilterBar />
               <section id="projectRoot" className="grid gap-3" role="tabpanel" aria-labelledby="tab-tasks" hidden={view !== 'tasks'}>
                 {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'tasks' && <TaskTree projects={projects} />}
+              </section>
+              <section id="calendarRoot" className="min-w-0" role="tabpanel" aria-labelledby="tab-calendar" hidden={view !== 'calendar'}>
+                {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'calendar' && <Calendar projects={projects} />}
               </section>
               <section id="boardRoot" className="min-w-0" role="tabpanel" aria-labelledby="tab-board" hidden={view !== 'board'}>
                 {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'board' && <Board projects={projects} />}

@@ -1,4 +1,4 @@
-import { KanbanIcon, MagnifyingGlassIcon, PlusIcon, TreeStructureIcon } from '@phosphor-icons/react'
+import { CalendarIcon, KanbanIcon, MagnifyingGlassIcon, PlusIcon, TreeStructureIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { PRIORITY_LABELS, PRIORITY_ORDER } from '../lib/constants'
 import {
@@ -20,6 +20,7 @@ import type { Filter, View } from '../types'
 const TABS: { view: View; label: string; Icon: typeof KanbanIcon; panel: string }[] = [
   { view: 'tasks', label: 'Tasks', Icon: TreeStructureIcon, panel: 'projectRoot' },
   { view: 'board', label: '看板', Icon: KanbanIcon, panel: 'boardRoot' },
+  { view: 'calendar', label: 'カレンダー', Icon: CalendarIcon, panel: 'calendarRoot' },
 ]
 
 const FILTERS: Filter[] = ['open', 'all', 'done', 'notes']

@@ -18,7 +18,7 @@ const SHORTCUTS: { keys: string; label: string }[] = [
   { keys: 'e', label: '選んでいるタスクを編集' },
   { keys: 'x', label: '選んでいるタスクを完了 / 未完了に戻す' },
   { keys: 's', label: '選んでいるタスクを「AIに伝える」に入れる / 外す' },
-  { keys: 't / b', label: 'Tasks / 看板のタブへ' },
+  { keys: 't / b / c', label: 'Tasks / 看板 / カレンダーのタブへ' },
   { keys: 'Esc', label: '詳細・メニューを閉じる' },
 ]
 
@@ -30,8 +30,9 @@ function isTyping(target: EventTarget | null): boolean {
 
 // The rows of the visible tab, in reading order: tree rows on Tasks, cards on the board.
 function rowButtons(): HTMLElement[] {
-  const root = document.querySelector<HTMLElement>('#projectRoot:not([hidden]), #boardRoot:not([hidden])')
-  return root ? [...root.querySelectorAll<HTMLElement>('.detail-item')] : []
+  const root = document.querySelector<HTMLElement>('#projectRoot:not([hidden]), #boardRoot:not([hidden]), #calendarRoot:not([hidden])')
+  // Only visible ones: the calendar keeps a hidden month grid or list depending on the screen width.
+  return root ? [...root.querySelectorAll<HTMLElement>('.detail-item')].filter((button) => button.offsetParent !== null) : []
 }
 
 function activeItemId(): string | null {
@@ -72,6 +73,7 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
     const list: Command[] = [
       { id: 'tab-tasks', group: '表示', label: 'Tasks のタブへ', run: () => setView('tasks') },
       { id: 'tab-board', group: '表示', label: '看板のタブへ', run: () => setView('board') },
+      { id: 'tab-calendar', group: '表示', label: 'カレンダーのタブへ', run: () => setView('calendar') },
       { id: 'search', group: '表示', label: '検索欄へ', run: () => focus('#searchInput') },
       { id: 'all', group: 'Project', label: 'すべての Project を表示', run: () => changeFilters({ workspace: 'all', projectFilter: 'all' }) },
     ]
@@ -262,6 +264,9 @@ export function Shortcuts() {
           break
         case 't':
           if (view !== 'tasks') setView('tasks')
+          break
+        case 'c':
+          if (view !== 'calendar') setView('calendar')
           break
         case 'b':
           if (view !== 'board') setView('board')
