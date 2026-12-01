@@ -8,6 +8,9 @@ const FILTER_VALUES = new Set<Filter>(['open', 'all', 'done', 'notes'])
 
 export type PriorityFilter = 'all' | 'high' | 'normal' | 'low'
 export type DueFilter = 'all' | 'overdue' | 'today' | 'week' | 'none'
+export type SortOrder = 'due' | 'priority' | 'updated'
+const SORT_VALUES = new Set<SortOrder>(['due', 'priority', 'updated'])
+export const SORT_LABELS: Record<SortOrder, string> = { due: '期限が近い順', priority: '優先度が高い順', updated: '更新が新しい順' }
 const PRIORITY_VALUES = new Set<PriorityFilter>(['all', 'high', 'normal', 'low'])
 const DUE_VALUES = new Set<DueFilter>(['all', 'overdue', 'today', 'week', 'none'])
 
@@ -27,9 +30,11 @@ export interface Filters {
   priority: PriorityFilter
   tag: string
   due: DueFilter
+  // Order of cards inside each board column; the tree keeps its hand-made order (docs/spec/filters.md).
+  sort: SortOrder
 }
 
-export const DEFAULT_FILTERS: Filters = { filter: 'open', query: '', workspace: 'all', projectFilter: 'all', priority: 'all', tag: 'all', due: 'all' }
+export const DEFAULT_FILTERS: Filters = { filter: 'open', query: '', workspace: 'all', projectFilter: 'all', priority: 'all', tag: 'all', due: 'all', sort: 'due' }
 
 // True when priority, label or due narrows the tasks (these only match tasks, never notes).
 export function hasAttributeFilter(filters: Filters): boolean {
@@ -52,6 +57,7 @@ export function readSavedFilters(): Filters {
     priority: PRIORITY_VALUES.has(saved.priority as PriorityFilter) ? (saved.priority as PriorityFilter) : DEFAULT_FILTERS.priority,
     tag: text(saved.tag, DEFAULT_FILTERS.tag),
     due: DUE_VALUES.has(saved.due as DueFilter) ? (saved.due as DueFilter) : DEFAULT_FILTERS.due,
+    sort: SORT_VALUES.has(saved.sort as SortOrder) ? (saved.sort as SortOrder) : DEFAULT_FILTERS.sort,
   }
 }
 
@@ -61,4 +67,38 @@ export function saveFilters(filters: Filters): void {
   } catch {
     // Storage can be unavailable in private browsing or restricted browser contexts.
   }
+}
+
+// Named views: the current filters and sort saved under a name, like GitHub Projects views or Todoist
+// filters. Kept in this browser only (docs/spec/filters.md).
+const SAVED_VIEWS_KEY = 'task-viewer.views.v1'
+
+export interface SavedView {
+  name: string
+  filters: Filters
+}
+
+export function readSavedViews(): SavedView[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_VIEWS_KEY) || '[]')
+    if (!Array.isArray(raw)) return []
+    return raw
+      .filter((entry) => entry && typeof entry.name === 'string' && entry.name.trim() && entry.filters && typeof entry.filters === 'object')
+      .map((entry) => ({ name: entry.name.trim(), filters: { ...DEFAULT_FILTERS, ...entry.filters } }))
+  } catch {
+    return []
+  }
+}
+
+export function writeSavedViews(views: SavedView[]): boolean {
+  try {
+    localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(views))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function sameFilters(a: Filters, b: Filters): boolean {
+  return (Object.keys(DEFAULT_FILTERS) as (keyof Filters)[]).every((key) => a[key] === b[key])
 }

@@ -1,7 +1,18 @@
 import { KanbanIcon, MagnifyingGlassIcon, PlusIcon, TreeStructureIcon } from '@phosphor-icons/react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { PRIORITY_LABELS, PRIORITY_ORDER } from '../lib/constants'
-import { DUE_FILTER_LABELS, hasAttributeFilter, type DueFilter, type PriorityFilter } from '../lib/filters'
+import {
+  DUE_FILTER_LABELS,
+  hasAttributeFilter,
+  readSavedViews,
+  sameFilters,
+  SORT_LABELS,
+  writeSavedViews,
+  type DueFilter,
+  type PriorityFilter,
+  type SavedView,
+  type SortOrder,
+} from '../lib/filters'
 import { collectTags } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Filter, View } from '../types'
@@ -125,6 +136,124 @@ function AttributeFilters() {
   )
 }
 
+// Card order inside board columns. The tree keeps its hand-made order, so this shows on the board only.
+function SortSelect() {
+  const { filters, changeFilters, view } = useViewer()
+  return (
+    <select
+      id="sortOrder"
+      className={`${SELECT_BASE} ${filters.sort !== 'due' ? 'border-action font-bold text-action' : 'text-ink'}`}
+      aria-label="看板の並べ替え"
+      value={filters.sort}
+      hidden={view !== 'board'}
+      onChange={(event) => changeFilters({ sort: event.target.value as SortOrder })}
+    >
+      {(Object.keys(SORT_LABELS) as SortOrder[]).map((value) => (
+        <option key={value} value={value}>
+          {SORT_LABELS[value]}
+        </option>
+      ))}
+    </select>
+  )
+}
+
+// Saved views: name the current filters and sort, and bring them back later (docs/spec/filters.md).
+// The name is typed into an inline field, never a browser prompt.
+function SavedViews() {
+  const { filters, changeFilters, showStatus } = useViewer()
+  const [views, setViews] = useState<SavedView[]>(readSavedViews)
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
+  const nameRef = useRef<HTMLInputElement>(null)
+  const current = views.find((entry) => sameFilters(entry.filters, filters))
+
+  useEffect(() => {
+    if (naming) nameRef.current?.focus()
+  }, [naming])
+
+  const store = (next: SavedView[], message: string) => {
+    if (!writeSavedViews(next)) {
+      showStatus('このブラウザでは条件を保存できませんでした。', 'warn')
+      return
+    }
+    setViews(next)
+    showStatus(message, 'ok')
+  }
+
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    const trimmed = name.trim()
+    if (!trimmed) return
+    store([...views.filter((entry) => entry.name !== trimmed), { name: trimmed, filters }], `条件「${trimmed}」を保存しました。`)
+    setNaming(false)
+    setName('')
+  }
+
+  if (naming) {
+    return (
+      <form id="saveViewForm" className="flex items-center gap-1" onSubmit={save}>
+        <input
+          id="saveViewName"
+          ref={nameRef}
+          className={`${SELECT_BASE} w-40`}
+          value={name}
+          maxLength={40}
+          placeholder="条件の名前"
+          aria-label="保存する条件の名前"
+          autoComplete="off"
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => event.key === 'Escape' && setNaming(false)}
+        />
+        <button className="rounded-md bg-action px-2 py-1 text-xs font-bold text-white disabled:opacity-50" type="submit" disabled={!name.trim()}>
+          保存
+        </button>
+        <button className="px-1 text-xs font-bold text-muted hover:text-action" type="button" onClick={() => setNaming(false)}>
+          やめる
+        </button>
+      </form>
+    )
+  }
+  return (
+    <div id="savedViews" className="flex items-center gap-2">
+      {views.length > 0 && (
+        <select
+          id="savedViewSelect"
+          className={`${SELECT_BASE} max-w-[12rem] ${current ? 'border-action font-bold text-action' : 'text-ink'}`}
+          aria-label="保存した条件"
+          value={current?.name || ''}
+          onChange={(event) => {
+            const view = views.find((entry) => entry.name === event.target.value)
+            if (view) changeFilters(view.filters)
+          }}
+        >
+          <option value="" disabled>
+            保存した条件…
+          </option>
+          {views.map((entry) => (
+            <option key={entry.name} value={entry.name}>
+              {entry.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {current ? (
+        <button
+          id="deleteSavedView"
+          className="text-xs font-bold text-muted underline transition-colors hover:text-warn"
+          type="button"
+          onClick={() => store(views.filter((entry) => entry.name !== current.name), `条件「${current.name}」を削除しました。`)}
+        >
+          この条件を削除
+        </button>
+      ) : (
+        <button id="openSaveView" className="text-xs font-bold text-action underline transition-colors hover:text-ink" type="button" onClick={() => setNaming(true)}>
+          条件を保存
+        </button>
+      )}
+    </div>
+  )
+}
+
 export function FilterBar() {
   const { state, filters, changeFilters, view } = useViewer()
   const projects = state?.projects || []
@@ -176,6 +305,8 @@ export function FilterBar() {
             ))}
           </select>
           <AttributeFilters />
+          <SortSelect />
+          <SavedViews />
           {/* Open / All / Done / Notes only applies to the tree; the board shows every status as columns. */}
           <div id="typeFilters" className="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]" hidden={view !== 'tasks'}>
             {FILTERS.map((value) => (

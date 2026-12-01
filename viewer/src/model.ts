@@ -286,7 +286,8 @@ export function useViewerModel() {
 
     function clearFilters() {
       clearKept()
-      setFilters({ ...DEFAULT_FILTERS, filter: 'all' })
+      // The sort order is how cards are arranged, not a filter, so it survives.
+      setFilters((previous) => ({ ...DEFAULT_FILTERS, filter: 'all', sort: previous.sort }))
       focus('#searchInput')
     }
 

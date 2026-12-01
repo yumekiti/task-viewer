@@ -10,6 +10,7 @@ export interface Item {
   status: string
   due?: string | null
   start?: string | null
+  updated?: string | null
   priority?: string
   tags?: string[]
   completed?: string | null

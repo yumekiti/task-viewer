@@ -1,4 +1,4 @@
-import { hasAttributeFilter } from '../lib/filters'
+import { hasAttributeFilter, type SortOrder } from '../lib/filters'
 import { ListChecksIcon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
@@ -17,6 +17,17 @@ function columnOf(status: string): BoardColumn {
 
 function compareByDue(a: BoardCard, b: BoardCard): number {
   return (a.item.due || '9999-99-99').localeCompare(b.item.due || '9999-99-99')
+}
+
+const PRIORITY_RANK: Record<string, number> = { high: 0, normal: 1, low: 2 }
+
+// Card order inside a column (docs/spec/filters.md). Ties fall back to the due date, then keep the tree
+// order (Array.prototype.sort is stable).
+function comparator(sort: SortOrder): (a: BoardCard, b: BoardCard) => number {
+  if (sort === 'priority')
+    return (a, b) => (PRIORITY_RANK[a.item.priority || 'normal'] ?? 1) - (PRIORITY_RANK[b.item.priority || 'normal'] ?? 1) || compareByDue(a, b)
+  if (sort === 'updated') return (a, b) => (b.item.updated || '').localeCompare(a.item.updated || '') || compareByDue(a, b)
+  return compareByDue
 }
 
 function useMove() {
@@ -206,7 +217,7 @@ export function Board({ projects }: { projects: Project[] }) {
   const columns = BOARD_COLUMNS.map((column) => {
     const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))
     if (column.id === 'done') inColumn.sort((a, b) => (b.item.completed || '').localeCompare(a.item.completed || ''))
-    else inColumn.sort(compareByDue)
+    else inColumn.sort(comparator(filters.sort))
     return { column, cards: inColumn }
   })
   // Fixed-width columns from the left, as in Trello or Linear: no column ever changes width with the

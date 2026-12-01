@@ -147,6 +147,7 @@ def projects_from_export(data: dict) -> list[dict]:
             "title": item["title"],
             "due": item.get("due") or "",
             "start": item.get("start") or "",
+            "updated": item.get("updated") or "",
             "priority": item.get("priority") or "normal",
             "tags": list(item.get("tags") or []),
             "details": [],
