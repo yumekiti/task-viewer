@@ -2,6 +2,7 @@ import { CommandIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { plainText } from '../lib/format'
 import { readSavedViews, type Filters } from '../lib/filters'
+import { applyTheme, THEME_LABELS, THEME_ORDER } from '../lib/theme'
 import { findNode } from '../lib/tree'
 import { useViewer } from '../model'
 
@@ -96,6 +97,16 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
     for (const view of readSavedViews()) filter(`view-${view.name}`, `保存した条件: ${view.name}`, view.filters)
     list.push({ id: 'add-project', group: '追加', label: 'Project を追加', run: () => openProjectDialog(null) })
     if (state?.addTarget?.ok) list.push({ id: 'add-here', group: '追加', label: '選択中の場所に追加（ここに追加）', run: () => setAddFormOpen(true) })
+    for (const theme of THEME_ORDER)
+      list.push({
+        id: `theme-${theme}`,
+        group: '表示',
+        label: `色: ${THEME_LABELS[theme]}`,
+        run: () => {
+          applyTheme(theme)
+          window.dispatchEvent(new CustomEvent('task-viewer-theme', { detail: theme }))
+        },
+      })
     list.push({ id: 'help', group: 'ヘルプ', label: 'ショートカットの一覧', run: () => setHelp(true) })
     return list
   }, [state, setView, changeFilters, clearFilters, openProjectDialog, setAddFormOpen, focus])

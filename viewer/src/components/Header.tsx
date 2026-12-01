@@ -1,6 +1,7 @@
-import { PlusIcon } from '@phosphor-icons/react'
+import { MonitorIcon, MoonIcon, PlusIcon, SunIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import { MAX_SELECTIONS } from '../lib/constants'
+import { applyTheme, readTheme, THEME_LABELS, THEME_ORDER, type Theme } from '../lib/theme'
 import { useViewer } from '../model'
 
 // The header shows only the selected count and a clear-all action, never a Current Context card
@@ -79,7 +80,10 @@ export function Header() {
   return (
     <header className="flex flex-col gap-2 border-b border-line pb-3 md:flex-row md:items-center md:justify-between">
       <div>
-        <h1 className="block text-base font-bold">Task Context</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-base font-bold">Task Context</h1>
+          <ThemeButton />
+        </div>
         <span id="sourceLabel" className="block text-xs text-muted">
           {state?.source || 'data/tasks.db'}
         </span>
@@ -89,5 +93,33 @@ export function Header() {
         <StatusLine />
       </div>
     </header>
+  )
+}
+
+// Cycles 自動 → ライト → ダーク. The name always says the current setting, so the icon is not the only cue.
+function ThemeButton() {
+  const [theme, setTheme] = useState<Theme>(readTheme)
+  const Icon = theme === 'dark' ? MoonIcon : theme === 'light' ? SunIcon : MonitorIcon
+  useEffect(() => {
+    const onChange = (event: Event) => setTheme((event as CustomEvent<Theme>).detail)
+    window.addEventListener('task-viewer-theme', onChange)
+    return () => window.removeEventListener('task-viewer-theme', onChange)
+  }, [])
+  return (
+    <button
+      id="themeButton"
+      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold text-muted transition-colors hover:bg-actionSoft hover:text-action"
+      type="button"
+      aria-label={`表示の色: ${THEME_LABELS[theme]}（押すと切り替え）`}
+      title="表示の色を切り替える"
+      onClick={() => {
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length]
+        applyTheme(next)
+        setTheme(next)
+      }}
+    >
+      <Icon aria-hidden />
+      {theme === 'system' ? '自動' : THEME_LABELS[theme]}
+    </button>
   )
 }

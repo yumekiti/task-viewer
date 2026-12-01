@@ -33,3 +33,50 @@
     cursor: pointer;
   }
 }
+
+/* Dark theme (docs/policies/ui-priority.md "ダークモード"). Components keep their utility names; only the
+   theme variables change, including white and the red used for overdue dates. `data-theme` on <html> is
+   "system" (follow the OS), "light" or "dark", set before the first paint by index.html. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #16191a;
+  --color-panel: #1d2123;
+  --color-white: #22272a;
+  --color-ink: #e6e9e3;
+  --color-muted: #a6ae9f;
+  --color-line: #363c3f;
+  --color-action: #5cc9ae;
+  --color-actionSoft: #1c3832;
+  --color-warn: #f2ac6b;
+  --color-warnSoft: #3a2816;
+  --color-done: #a0aba1;
+  --color-doneSoft: #2a302c;
+  --color-red-50: #3a1c1c;
+  --color-red-200: #6b2c2c;
+  --color-red-700: #ff9e9e;
+  --color-red-800: #ffb8b8;
+  --shadow-panel: 0 18px 46px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+    --color-paper: #16191a;
+    --color-panel: #1d2123;
+    --color-white: #22272a;
+    --color-ink: #e6e9e3;
+    --color-muted: #a6ae9f;
+    --color-line: #363c3f;
+    --color-action: #5cc9ae;
+    --color-actionSoft: #1c3832;
+    --color-warn: #f2ac6b;
+    --color-warnSoft: #3a2816;
+    --color-done: #a0aba1;
+    --color-doneSoft: #2a302c;
+    --color-red-50: #3a1c1c;
+    --color-red-200: #6b2c2c;
+    --color-red-700: #ff9e9e;
+    --color-red-800: #ffb8b8;
+    --shadow-panel: 0 18px 46px rgba(0, 0, 0, 0.55);
+  }
+}
