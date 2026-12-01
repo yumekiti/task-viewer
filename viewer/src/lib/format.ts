@@ -34,8 +34,19 @@ export function isOverdue(item: Item): boolean {
   return Boolean(item.due) && item.type === 'open' && String(item.due) < todayDateString()
 }
 
+// Due within the next three days (today included) and not finished, as Trello flags "due soon".
+export const DUE_SOON_DAYS = 3
+export function isDueSoon(item: Item): boolean {
+  if (!item.due || item.type !== 'open') return false
+  const diff = dayNumber(String(item.due)) - dayNumber(todayDateString())
+  return diff >= 0 && diff <= DUE_SOON_DAYS
+}
+
+// The words carry the meaning; the color only repeats it (docs/policies/ui-priority.md).
 export function dueText(item: Item): string {
-  return isOverdue(item) ? `${formatDate(item.due)} 期限切れ` : formatDate(item.due)
+  if (isOverdue(item)) return `${formatDate(item.due)} 期限切れ`
+  if (isDueSoon(item)) return `${formatDate(item.due)}（${relativeDueLabel(item.due)}）`
+  return formatDate(item.due)
 }
 
 export function hasNamedStatus(item: Item): boolean {
@@ -55,7 +66,7 @@ export function duePillClass(item: Item): string {
   if (item.type === 'done') return 'rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done'
   const today = todayDateString()
   if (item.due < today) return 'rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700'
-  if (item.due === today) return 'rounded-full bg-actionSoft px-2 py-0.5 text-xs font-bold text-action'
+  if (isDueSoon(item)) return 'rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn'
   return 'rounded-full bg-doneSoft px-2 py-0.5 text-xs font-bold text-done'
 }
 
