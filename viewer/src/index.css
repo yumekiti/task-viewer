@@ -96,3 +96,26 @@
     opacity: 1;
   }
 }
+
+/* Board card actions (move select, detail, edit) float over the card's bottom-right corner on devices
+   that can hover, so a card at rest is only path, title and badges (Trello). On touch screens they stay
+   in the flow and always show, so they never cover a badge. */
+@media (hover: hover) and (pointer: fine) {
+  .card-actions {
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    border-radius: 0.375rem;
+    background: var(--color-white);
+    box-shadow: -0.5rem 0 0.5rem var(--color-white);
+  }
+}
+/* Inside a card's floating actions the icon buttons are 28px (still above the 24px target minimum),
+   so the group stays clear of the due date badge on the left. */
+@media (hover: hover) and (pointer: fine) {
+  .card-actions .detail-item,
+  .card-actions .edit-item {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}

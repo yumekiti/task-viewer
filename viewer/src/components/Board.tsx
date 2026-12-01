@@ -57,7 +57,7 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
   const column = columnOf(item.status)
   return (
     <li
-      className={`board-card grid min-w-0 cursor-grab grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 active:cursor-grabbing ${done ? 'text-done' : 'text-ink'} ${dragged ? 'opacity-50' : ''}`}
+      className={`board-card quiet-row relative grid min-w-0 cursor-grab grid-cols-[minmax(0,1fr)_2rem] gap-1 rounded-md border border-line bg-white p-2 active:cursor-grabbing ${done ? 'text-done' : 'text-ink'} ${dragged ? 'opacity-50' : ''}`}
       draggable
       data-item-id={item.id}
       data-status={item.status}
@@ -79,7 +79,8 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
           {borrow ? <InlineMarkdown text={parent!.title} /> : <Title item={item} stripDue={Boolean(item.due)} />}
         </p>
         <ItemMeta item={item} className="mt-1" />
-        {/* One row for status, due date, child count and the move select keeps the card short. */}
+        {/* One row for status, due date, child count, then the move select and the detail / edit buttons, which
+            step back until the card is pointed at or focused (Trello keeps the card front to title and badges). */}
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {subStatus && <span className="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">{STATUS_LABELS[item.status]}</span>}
           {item.due && <span className={duePillClass(item)}>{dueText(item)}</span>}
@@ -88,8 +89,9 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
               <ListChecksIcon aria-hidden />子 {totalChildren - openChildren}/{totalChildren}
             </span>
           )}
+          <span className="card-actions quiet-action ml-auto flex items-center gap-0.5">
           <select
-            className="board-move ml-auto h-7 max-w-full cursor-pointer rounded-md border border-line bg-white px-1 text-xs text-muted outline-none transition-colors hover:text-action focus:border-action focus:text-ink"
+            className="board-move h-7 max-w-[5rem] cursor-pointer rounded-md border border-line bg-white px-1 text-xs text-muted outline-none transition-colors hover:text-action focus:border-action focus:text-ink"
             data-item-id={item.id}
             data-status={item.status}
             aria-label={`移動先: ${title}`}
@@ -101,16 +103,17 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
           >
             {BOARD_COLUMNS.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.id === column.id ? `移動: ${entry.label}` : entry.label}
+                {entry.label}
               </option>
             ))}
           </select>
+            <DetailButton item={item} />
+            <EditButton item={item} />
+          </span>
         </div>
       </div>
-      <div className="grid content-start justify-items-end gap-1">
+      <div className="grid content-start justify-items-end">
         <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
-        <DetailButton item={item} />
-        <EditButton item={item} />
       </div>
     </li>
   )
@@ -286,7 +289,7 @@ export function Board({ projects }: { projects: Project[] }) {
   // screen or with its cards; a board wider than the screen scrolls sideways (docs/spec/board.md).
   return (
     <>
-      <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動」で別の列に移せます。</p>
+      <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードを指すと出る「移動先」のセレクトで別の列に移せます。</p>
       <div
         id="boardColumns"
         ref={boardRef}
