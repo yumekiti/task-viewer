@@ -1,5 +1,5 @@
 import { ListChecksIcon } from '@phosphor-icons/react'
-import { useState, type DragEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
 import { duePillClass, dueText, isDueOnlyTitle, plainText } from '../lib/format'
 import { boardCards, type BoardCard } from '../lib/tree'
@@ -130,7 +130,7 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
       }}
       onDrop={onDrop}
     >
-      <h3 id={`column-${column.id}`} className="flex flex-wrap items-center justify-between gap-x-2 px-1 text-xs font-bold text-muted">
+      <h3 id={`column-${column.id}`} className="sticky top-0 z-10 -mx-2 -mt-2 flex flex-wrap items-center justify-between gap-x-2 rounded-t-md bg-paper px-3 pt-2 pb-1 text-xs font-bold text-muted">
         <span>{column.label}</span>
         <span>{cards.length}</span>
       </h3>
@@ -160,8 +160,43 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
   )
 }
 
+// As in Trello, Linear and Jira, the board fits the window from wide (1440px) up, where the nearby list
+// sits in the right column: it scrolls inside itself, so the column headers (name and count) stay in
+// view. Its top depends on the header above, so it is measured. Below wide the nearby list sits above
+// the tabs and leaves too little height, so the page scrolls as usual (docs/spec/board.md).
+
+// Room for the padding below the board (main and page, 0.75rem each) so the page itself does not scroll.
+const BOTTOM_GAP = 28
+
+function useFitToWindow() {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const wide = window.matchMedia('(min-width: 90rem)')
+    const fit = () => {
+      const board = ref.current
+      if (!board) return
+      if (!wide.matches) {
+        board.style.height = ''
+        return
+      }
+      const top = board.getBoundingClientRect().top + window.scrollY
+      board.style.height = `max(20rem, calc(100dvh - ${Math.round(top) + BOTTOM_GAP}px))`
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(document.body)
+    wide.addEventListener('change', fit)
+    return () => {
+      observer.disconnect()
+      wide.removeEventListener('change', fit)
+    }
+  })
+  return ref
+}
+
 export function Board({ projects }: { projects: Project[] }) {
   const { state, filters } = useViewer()
+  const boardRef = useFitToWindow()
   if (!state?.projects.length) return <EmptyDatabasePanel />
   const cards = boardCards(projects, filters.query)
   const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all'
@@ -177,7 +212,7 @@ export function Board({ projects }: { projects: Project[] }) {
   return (
     <>
       <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動」で別の列に移せます。</p>
-      <div id="boardColumns" className="grid snap-x auto-cols-[16rem] grid-flow-col justify-start gap-2 overflow-x-auto pb-2">
+      <div id="boardColumns" ref={boardRef} className="grid snap-x auto-cols-[16rem] grid-flow-col justify-start gap-2 overflow-x-auto pb-2 wide:overflow-y-auto">
         {columns.map(({ column, cards: inColumn }) => (
           <Column key={column.id} column={column} cards={inColumn} all={cards} />
         ))}
