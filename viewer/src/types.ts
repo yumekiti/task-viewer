@@ -11,6 +11,7 @@ export interface Item {
   due?: string | null
   start?: string | null
   updated?: string | null
+  recurrence?: string | null
   priority?: string
   tags?: string[]
   completed?: string | null

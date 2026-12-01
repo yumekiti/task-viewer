@@ -1,7 +1,8 @@
-import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, PencilSimpleIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, ArrowsClockwiseIcon, CheckCircleIcon, PencilSimpleIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
 import type { MouseEvent } from 'react'
 import { MAX_SELECTIONS, PRIORITY_LABELS } from '../lib/constants'
 import { displayRawTitle, formatDate, isOverdue, plainText, sanitizeHref } from '../lib/format'
+import { recurrenceLabel } from '../lib/recurrence'
 import { useViewer } from '../model'
 import type { Item } from '../types'
 
@@ -121,7 +122,7 @@ export function StatusControl({ item, label }: { item: Item; label: string }) {
 export function ItemMeta({ item, className = '' }: { item: Item; className?: string }) {
   const priority = item.priority && item.priority !== 'normal' ? item.priority : null
   const tags = item.tags || []
-  if (!priority && !tags.length && !item.start) return null
+  if (!priority && !tags.length && !item.start && !item.recurrence) return null
   return (
     <span className={`item-meta flex min-w-0 flex-wrap items-center gap-1 ${className}`}>
       {priority && (
@@ -134,6 +135,12 @@ export function ItemMeta({ item, className = '' }: { item: Item; className?: str
         </span>
       )}
       {item.start && <span className="rounded-full bg-doneSoft px-1.5 py-0.5 text-xs text-done">開始 {formatDate(item.start)}</span>}
+      {item.recurrence && (
+        <span className="item-repeat inline-flex items-center gap-0.5 rounded-full bg-actionSoft px-1.5 py-0.5 text-xs text-action" title="繰り返し（完了すると次の回ができる）">
+          <ArrowsClockwiseIcon aria-hidden />
+          {recurrenceLabel(item.recurrence)}
+        </span>
+      )}
       {tags.map((tag) => (
         <span key={tag} className="item-tag rounded-full border border-line bg-white px-1.5 py-0.5 text-xs text-muted" data-tag={tag}>
           #{tag}

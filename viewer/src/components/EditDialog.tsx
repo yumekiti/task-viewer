@@ -15,6 +15,7 @@ import {
 } from '../lib/constants'
 import { plainText } from '../lib/format'
 import { useViewer } from '../model'
+import { buildRecurrence, parseRecurrence, WEEKDAY_LABELS, WEEKDAYS, type RecurrenceForm, type RecurrenceKind } from '../lib/recurrence'
 import { collectTags } from '../lib/tree'
 import type { FoundNode, Operation, Project } from '../types'
 
@@ -25,6 +26,87 @@ const DELETE_BUTTON =
   'inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-bold text-warn transition-colors hover:bg-warnSoft disabled:cursor-not-allowed disabled:opacity-50'
 const CANCEL_BUTTON = 'h-9 rounded-md px-3 text-sm font-bold text-muted transition-colors hover:text-action'
 const SUBMIT_BUTTON = 'h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50'
+
+const REPEAT_OPTIONS: { kind: RecurrenceKind; label: string }[] = [
+  { kind: 'none', label: '繰り返さない' },
+  { kind: 'daily', label: '毎日' },
+  { kind: 'every', label: '◯日ごと' },
+  { kind: 'weekly', label: '毎週（曜日を選ぶ）' },
+  { kind: 'monthly', label: '毎月（日を選ぶ）' },
+]
+
+// Recurrence is built from selects only (docs/spec/editing.md); weekdays are toggle buttons, so they are
+// never confused with the AI-selection checkbox.
+function RecurrenceFields({ form, onChange }: { form: RecurrenceForm; onChange: (next: RecurrenceForm) => void }) {
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 text-xs font-bold text-muted">繰り返し（完了すると次の回を作る）</legend>
+      <div className="flex flex-wrap items-end gap-2">
+        <select
+          id="editRepeat"
+          className={`${FIELD_CLASS} w-auto`}
+          aria-label="繰り返し"
+          value={form.kind}
+          onChange={(event) => onChange({ ...form, kind: event.target.value as RecurrenceKind })}
+        >
+          {REPEAT_OPTIONS.map((option) => (
+            <option key={option.kind} value={option.kind}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {form.kind === 'every' && (
+          <label className="flex items-center gap-1 text-sm">
+            <input
+              id="editRepeatEvery"
+              type="number"
+              min={1}
+              max={365}
+              className={`${FIELD_CLASS} w-20`}
+              value={form.every}
+              onChange={(event) => onChange({ ...form, every: Number(event.target.value) })}
+            />
+            日ごと
+          </label>
+        )}
+        {form.kind === 'monthly' && (
+          <label className="flex items-center gap-1 text-sm">
+            毎月
+            <input
+              id="editRepeatDay"
+              type="number"
+              min={1}
+              max={31}
+              className={`${FIELD_CLASS} w-16`}
+              value={form.monthDay}
+              onChange={(event) => onChange({ ...form, monthDay: Number(event.target.value) })}
+            />
+            日（その月に無い日は月末）
+          </label>
+        )}
+      </div>
+      {form.kind === 'weekly' && (
+        <div id="editRepeatWeekdays" className="flex flex-wrap gap-1" role="group" aria-label="繰り返す曜日">
+          {WEEKDAYS.map((day) => {
+            const on = form.weekdays.includes(day)
+            return (
+              <button
+                key={day}
+                type="button"
+                className={`h-8 w-8 rounded-full border text-sm font-bold transition-colors ${on ? 'border-action bg-action text-white' : 'border-line bg-white text-muted hover:text-action'}`}
+                aria-pressed={on}
+                aria-label={`${WEEKDAY_LABELS[day]}曜日`}
+                onClick={() => onChange({ ...form, weekdays: on ? form.weekdays.filter((entry) => entry !== day) : [...form.weekdays, day] })}
+              >
+                {WEEKDAY_LABELS[day]}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </fieldset>
+  )
+}
 
 function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: string) => void }) {
   const { state, applyOperations, showStatus, setKeep } = useViewer()
@@ -40,6 +122,7 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
   const [start, setStart] = useState(item.start || '')
   const [priority, setPriority] = useState(item.priority || 'normal')
   const [tagText, setTagText] = useState((item.tags || []).join(', '))
+  const [repeat, setRepeat] = useState<RecurrenceForm>(() => parseRecurrence(item.recurrence, item.due))
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
   const editButton = `.edit-item[data-item-id="${CSS.escape(item.id)}"]`
@@ -68,6 +151,14 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
     // Labels are short free words, comma separated (as in Todoist or Trello); duplicates are dropped.
     const tags = [...new Set(tagText.split(/[,、]/).map((tag) => tag.trim()).filter(Boolean))]
     if (tags.join('\n') !== (item.tags || []).join('\n')) [change.tags, undo.tags] = [tags, item.tags || []]
+    if (isAction) {
+      const rule = buildRecurrence(repeat)
+      if (repeat.kind === 'weekly' && !rule) {
+        setError('毎週の繰り返しには曜日を1つ以上選んでください。')
+        return
+      }
+      if ((rule || null) !== (item.recurrence || null)) [change.recurrence, undo.recurrence] = [rule, item.recurrence || null]
+    }
     if (Object.keys(change).length === 2) {
       close(editButton)
       return
@@ -175,6 +266,7 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
           <option key={tag} value={tag} />
         ))}
       </datalist>
+      {isAction && <RecurrenceFields form={repeat} onChange={setRepeat} />}
       <p id="editError" className="text-xs font-bold text-warn" role="alert">
         {error}
       </p>
