@@ -10,7 +10,7 @@ function addTargetLabel(target: AddTarget): string {
   return target.parentId ? `${target.projectTitle} > ${plainText(target.parentTitle)}` : `${target.projectTitle}（Project直下）`
 }
 
-const FIELD = 'h-9 border-b border-line bg-white px-1 text-sm font-normal text-ink outline-none transition-colors focus:border-action'
+const FIELD = 'h-9 border-b border-field bg-white px-1 text-sm font-normal text-ink outline-none transition-colors focus:border-action'
 
 function AddFormBody({ target, close }: { target: AddTarget; close: () => void }) {
   const { post, loadState, showStatus, applyOperations, setKeep, focus } = useViewer()

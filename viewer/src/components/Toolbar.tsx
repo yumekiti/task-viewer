@@ -27,7 +27,7 @@ const TABS: { view: View; label: string; Icon: typeof KanbanIcon; panel: string 
 const FILTERS: Filter[] = ['open', 'all', 'done', 'notes']
 const FILTER_LABELS: Record<Filter, string> = { open: 'Open', all: 'All', done: 'Done', notes: 'Notes' }
 
-const SELECT_BASE = 'h-9 border-b border-line bg-white px-1 text-sm outline-none transition-colors focus:border-action'
+const SELECT_BASE = 'h-9 border-b border-field bg-white px-1 text-sm outline-none transition-colors focus:border-action'
 const SELECT = `${SELECT_BASE} w-full`
 
 export function Tabs() {
@@ -272,7 +272,7 @@ export function FilterBar() {
         <MagnifyingGlassIcon className="absolute top-1/2 left-3 -translate-y-1/2 text-base text-muted" aria-hidden />
         <input
           id="searchInput"
-          className="h-10 w-full border-b border-line bg-white py-2 pr-3 pl-9 text-sm outline-none transition-colors focus:border-action"
+          className="h-10 w-full border-b border-field bg-white py-2 pr-3 pl-9 text-sm outline-none transition-colors focus:border-action"
           type="search"
           placeholder="Zabbix, DNS, サーナウ"
           aria-label="検索"

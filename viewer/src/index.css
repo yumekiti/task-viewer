@@ -9,7 +9,9 @@
   --color-paper: #f7f7f1;
   --color-ink: #22261f;
   --color-muted: #656d60;
-  --color-line: #dde1d7;
+  /* Dividers and card edges stay soft (Linear); form fields use --color-field, which meets 3:1 (WCAG 1.4.11). */
+  --color-line: #e6e9e1;
+  --color-field: #858c80;
   --color-panel: #fffefa;
   --color-action: #0f6f5d;
   --color-actionSoft: #e6f2ee;
@@ -44,7 +46,8 @@
   --color-white: #22272a;
   --color-ink: #e6e9e3;
   --color-muted: #a6ae9f;
-  --color-line: #363c3f;
+  --color-line: #30363a;
+  --color-field: #7a857e;
   --color-action: #5cc9ae;
   --color-actionSoft: #1c3832;
   --color-warn: #f2ac6b;
@@ -66,7 +69,8 @@
     --color-white: #22272a;
     --color-ink: #e6e9e3;
     --color-muted: #a6ae9f;
-    --color-line: #363c3f;
+    --color-line: #30363a;
+    --color-field: #7a857e;
     --color-action: #5cc9ae;
     --color-actionSoft: #1c3832;
     --color-warn: #f2ac6b;

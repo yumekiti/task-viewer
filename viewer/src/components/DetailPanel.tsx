@@ -82,7 +82,7 @@ function History({ item }: { item: Item }) {
   if (entries === null) return <p className="text-xs text-warn">変更履歴を読み込めませんでした。</p>
   if (!entries.length) return <p className="text-xs text-muted">この画面やCLIで変えた記録はまだありません（取り込みで作られたまま）。</p>
   return (
-    <ol className="grid gap-1.5">
+    <ol className="grid gap-2">
       {entries.map((entry) => (
         <li key={entry.revision} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-xs">
           <time className="text-muted" dateTime={entry.changedAt}>

@@ -59,4 +59,4 @@ export const PROJECT_STATUS_LABELS: Record<string, string> = {
 export const REFRESH_INTERVAL_MS = 5000
 
 export const FIELD_CLASS =
-  'h-9 w-full border-b border-line bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action'
+  'h-9 w-full border-b border-field bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action'

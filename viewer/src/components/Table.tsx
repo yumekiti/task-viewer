@@ -159,7 +159,7 @@ export function Table({ projects }: { projects: Project[] }) {
           グループ
           <select
             id="tableGroup"
-            className="h-8 border-b border-line bg-white px-1 text-sm text-ink outline-none focus:border-action"
+            className="h-8 border-b border-field bg-white px-1 text-sm text-ink outline-none focus:border-action"
             value={settings.group}
             onChange={(event) => setSettings((previous) => ({ ...previous, group: event.target.value as GroupKey }))}
           >

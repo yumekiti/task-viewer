@@ -9,7 +9,7 @@ import type { Operation } from '../types'
 // the title is never parsed to guess one (AGENTS.md).
 
 const LAST_PROJECT_KEY = 'task-viewer.lastAddProject.v1'
-const FIELD = 'h-8 w-full border-b border-line bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action'
+const FIELD = 'h-8 w-full border-b border-field bg-white px-1 text-sm text-ink outline-none transition-colors focus:border-action'
 
 function rememberProject(projectId: string) {
   try {
