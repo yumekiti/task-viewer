@@ -48,7 +48,7 @@ export function TodayPanel() {
           return (
             <div
               key={item.id}
-              className={`nearby-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
+              className={`nearby-row quiet-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
             >
               {/* Line 1: status and days left on the left, the buttons on the right. Lines 2-4 use the full width. */}
               <div className="flex min-w-0 flex-wrap items-center gap-x-1">

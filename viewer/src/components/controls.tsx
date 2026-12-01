@@ -65,7 +65,7 @@ export function EditButton({ item }: { item: Item }) {
   const { openItemDialog } = useViewer()
   const title = plainText(item.title)
   return (
-    <button className={`edit-item ${ICON_BUTTON}`} type="button" data-item-id={item.id} aria-label={`編集: ${title}`} title="編集" onClick={() => openItemDialog(item.id)}>
+    <button className={`edit-item quiet-action ${ICON_BUTTON}`} type="button" data-item-id={item.id} aria-label={`編集: ${title}`} title="編集" onClick={() => openItemDialog(item.id)}>
       <PencilSimpleIcon aria-hidden />
     </button>
   )
@@ -75,7 +75,7 @@ export function ProjectEditButton({ projectId, title }: { projectId: string; tit
   const { openProjectDialog } = useViewer()
   return (
     <button
-      className={`edit-project ${ICON_BUTTON}`}
+      className={`edit-project quiet-action ${ICON_BUTTON}`}
       type="button"
       data-project-id={projectId}
       aria-label={`Projectを編集: ${title}`}
@@ -157,7 +157,7 @@ export function DetailButton({ item }: { item: Item }) {
   const title = plainText(item.title)
   return (
     <button
-      className={`detail-item ${ICON_BUTTON} ${open ? 'bg-actionSoft text-action' : ''}`}
+      className={`detail-item quiet-action ${ICON_BUTTON} ${open ? 'bg-actionSoft text-action' : ''}`}
       type="button"
       data-item-id={item.id}
       aria-label={`詳細: ${title}`}

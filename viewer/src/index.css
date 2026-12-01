@@ -80,3 +80,19 @@
     --shadow-panel: 0 18px 46px rgba(0, 0, 0, 0.55);
   }
 }
+
+/* Secondary row actions step back until the row is pointed at or focused, as in Linear's refresh
+   (docs/policies/ui-priority.md "補助のボタン"). Only on devices with a fine pointer that can hover:
+   touch screens always show them. Opacity keeps the layout still and the buttons reachable by Tab,
+   and focus inside the row brings them back. The AI-selection checkbox never carries this class. */
+@media (hover: hover) and (pointer: fine) {
+  .quiet-row .quiet-action {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .quiet-row:hover .quiet-action,
+  .quiet-row:focus-within .quiet-action,
+  .quiet-row .quiet-action[aria-expanded="true"] {
+    opacity: 1;
+  }
+}

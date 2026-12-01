@@ -168,7 +168,7 @@ export function InlineAddForm({ projectId, status, label, close }: Props) {
 export function AddHereButton({ label, onClick, compact = false }: { label: string; onClick: () => void; compact?: boolean }) {
   return compact ? (
     <button
-      className="inline-add-open inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action"
+      className="inline-add-open quiet-action inline-flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-actionSoft hover:text-action"
       type="button"
       aria-label={label}
       title={label}

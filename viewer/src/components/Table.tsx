@@ -81,7 +81,7 @@ function Row({ card }: { card: BoardCard }) {
   const { item, project, parent } = card
   const done = item.type === 'done'
   return (
-    <tr className={`table-row border-t border-line align-top ${done ? 'text-done' : ''}`} data-item-id={item.id}>
+    <tr className={`table-row quiet-row border-t border-line align-top ${done ? 'text-done' : ''}`} data-item-id={item.id}>
       <td className="px-2 py-1.5">
         <StatusControl item={item} label={statusLabel(item)} />
       </td>
