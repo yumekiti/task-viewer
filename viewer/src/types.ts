@@ -68,7 +68,7 @@ export interface TaskState {
 export type Operation = Record<string, unknown> & { op: string }
 
 export type Filter = 'open' | 'all' | 'done' | 'notes'
-export type View = 'tasks' | 'board' | 'calendar'
+export type View = 'tasks' | 'board' | 'calendar' | 'table'
 
 export interface FoundNode {
   project: Project

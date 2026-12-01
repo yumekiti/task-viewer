@@ -30,7 +30,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 // The rows of the visible tab, in reading order: tree rows on Tasks, cards on the board.
 function rowButtons(): HTMLElement[] {
-  const root = document.querySelector<HTMLElement>('#projectRoot:not([hidden]), #boardRoot:not([hidden]), #calendarRoot:not([hidden])')
+  const root = document.querySelector<HTMLElement>('#projectRoot:not([hidden]), #boardRoot:not([hidden]), #calendarRoot:not([hidden]), #tableRoot:not([hidden])')
   // Only visible ones: the calendar keeps a hidden month grid or list depending on the screen width.
   return root ? [...root.querySelectorAll<HTMLElement>('.detail-item')].filter((button) => button.offsetParent !== null) : []
 }
@@ -74,6 +74,7 @@ function CommandMenu({ open, initialHelp, onClose }: { open: boolean; initialHel
       { id: 'tab-tasks', group: '表示', label: 'Tasks のタブへ', run: () => setView('tasks') },
       { id: 'tab-board', group: '表示', label: '看板のタブへ', run: () => setView('board') },
       { id: 'tab-calendar', group: '表示', label: 'カレンダーのタブへ', run: () => setView('calendar') },
+      { id: 'tab-table', group: '表示', label: '表のタブへ', run: () => setView('table') },
       { id: 'search', group: '表示', label: '検索欄へ', run: () => focus('#searchInput') },
       { id: 'all', group: 'Project', label: 'すべての Project を表示', run: () => changeFilters({ workspace: 'all', projectFilter: 'all' }) },
     ]

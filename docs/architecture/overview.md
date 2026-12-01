@@ -17,7 +17,7 @@ AI/CLI（apiコンテナ内） ───────────────HTTP
 
 ## Modules
 
-- `viewer/`: Webビューのソース（Vite + React + TypeScript）。「Tasks」（ツリー）、「看板」（[../spec/board.md](../spec/board.md)）、「カレンダー」（[../spec/calendar.md](../spec/calendar.md)）の3つのタブを持つ。UIはTailwind CSS、アイコンはPhosphor Icons（`@phosphor-icons/react`）、フォントはNoto Sans JP。`viewer` コンテナのViteが配信する（[README](../../README.md) の「Viewer development」）。
+- `viewer/`: Webビューのソース（Vite + React + TypeScript）。「Tasks」（ツリー）、「看板」（[../spec/board.md](../spec/board.md)）、「カレンダー」（[../spec/calendar.md](../spec/calendar.md)）、「表」（[../spec/table.md](../spec/table.md)）の4つのタブを持つ。UIはTailwind CSS、アイコンはPhosphor Icons（`@phosphor-icons/react`）、フォントはNoto Sans JP。`viewer` コンテナのViteが配信する（[README](../../README.md) の「Viewer development」）。
   - `viewer/src/model.ts`: 画面の状態と操作（読み込み、APIへの書き込み、元に戻す、自動反映、絞り込みの保存）。各コンポーネントは `useViewer()` で使う。
   - `viewer/src/components/`: 画面の部品（ヘッダー、ここに追加、近いもの、Project一覧、タブと絞り込み、ツリー、看板、編集ダイアログ）。
   - `viewer/src/lib/`: 表示の規則（日付・状態ラベル、ツリーの絞り込み、看板の列、絞り込みの保存）。

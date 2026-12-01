@@ -43,7 +43,7 @@
 
 - 1つの事実やルール（値の一覧、画面構成、パス、コマンドなど）は、正本となるファイルを1つ決めてそこに書く。
 - 他のファイルで必要な場合は、内容を複製せず正本へのリンクで参照する。要点を再掲する場合も、詳細な値の一覧は複製しない。
-- 主な正本: 構想は `product/concept.md`、タスクの保存形式・値の一覧・更新の規則は `spec/task-store.md`、APIは `spec/task-api.md`、CLIは `spec/task-cli.md`、AIに伝える選択は `spec/current-context.md`、看板は `spec/board.md`、カレンダーは `spec/calendar.md`、絞り込みは `spec/filters.md`、詳細パネルは `spec/detail-panel.md`、ショートカットとコマンドメニューは `spec/shortcuts.md`、画面での編集は `spec/editing.md`、`data/` のファイルは `spec/data-directory.md`、UIの決まりは `policies/ui-priority.md`、モジュール構成は `architecture/overview.md`、作業ルールは `policies/` の各ファイル。旧形式の `spec/markdown-task-format.md` と `spec/metadata-design.md` は取り込みの入力形式としてだけ参照する。
+- 主な正本: 構想は `product/concept.md`、タスクの保存形式・値の一覧・更新の規則は `spec/task-store.md`、APIは `spec/task-api.md`、CLIは `spec/task-cli.md`、AIに伝える選択は `spec/current-context.md`、看板は `spec/board.md`、カレンダーは `spec/calendar.md`、表は `spec/table.md`、絞り込みは `spec/filters.md`、詳細パネルは `spec/detail-panel.md`、ショートカットとコマンドメニューは `spec/shortcuts.md`、画面での編集は `spec/editing.md`、`data/` のファイルは `spec/data-directory.md`、UIの決まりは `policies/ui-priority.md`、モジュール構成は `architecture/overview.md`、作業ルールは `policies/` の各ファイル。旧形式の `spec/markdown-task-format.md` と `spec/metadata-design.md` は取り込みの入力形式としてだけ参照する。
 
 作業時の確認手順:
 

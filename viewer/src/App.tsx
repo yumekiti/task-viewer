@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { LoadErrorPanel } from './components/panels'
 import { ProjectNav } from './components/ProjectNav'
 import { Shortcuts } from './components/Shortcuts'
+import { Table } from './components/Table'
 import { TaskTree } from './components/TaskTree'
 import { TodayPanel } from './components/TodayPanel'
 import { FilterBar, Tabs } from './components/Toolbar'
@@ -51,6 +52,9 @@ export default function App() {
               <FilterBar />
               <section id="projectRoot" className="grid gap-3" role="tabpanel" aria-labelledby="tab-tasks" hidden={view !== 'tasks'}>
                 {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'tasks' && <TaskTree projects={projects} />}
+              </section>
+              <section id="tableRoot" className="min-w-0" role="tabpanel" aria-labelledby="tab-table" hidden={view !== 'table'}>
+                {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'table' && <Table projects={projects} />}
               </section>
               <section id="calendarRoot" className="min-w-0" role="tabpanel" aria-labelledby="tab-calendar" hidden={view !== 'calendar'}>
                 {failed ? <LoadErrorPanel problem={loadProblem} /> : state && view === 'calendar' && <Calendar projects={projects} />}

@@ -18,7 +18,7 @@ export type DialogState = { kind: 'item'; found: FoundNode } | { kind: 'project'
 // Nearby-list rows toggled in place: id -> the row as it was and its position (see todayRows).
 export type TodayKept = Map<string, { item: TodayItem; index: number }>
 
-const VIEWS: View[] = ['tasks', 'board', 'calendar']
+const VIEWS: View[] = ['tasks', 'board', 'calendar', 'table']
 
 function viewFromHash(): View {
   const view = location.hash.replace('#', '') as View

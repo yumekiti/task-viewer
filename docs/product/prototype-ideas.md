@@ -42,7 +42,7 @@
 
 Webビューは `viewer/`（Vite + React）で作り、`viewer` コンテナのViteが配信する。APIは `api` コンテナのFastAPIが受け持つ。未完了タスクはWeb側で強調表示する。
 
-このビューは「Tasks」「看板」「カレンダー」の3つのタブを持つ（看板は [../spec/board.md](../spec/board.md)、カレンダーは [../spec/calendar.md](../spec/calendar.md)）。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m api.context --prompt` から同じ選択状態を読み、`python3 -m api.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
+このビューは「Tasks」「看板」「カレンダー」「表」の4つのタブを持つ（看板は [../spec/board.md](../spec/board.md)、カレンダーは [../spec/calendar.md](../spec/calendar.md)、表は [../spec/table.md](../spec/table.md)）。FastAPIがSQLite（`data/tasks.db`）からタスクを読み、Web UIへタスクツリー、現在Context、今日候補を返す。外部AI/CLIセッションは `data/current-context.md`、`data/current-context.json`、`python3 -m api.context --prompt` から同じ選択状態を読み、`python3 -m api.tasks` でタスクを読み書きする。チャットや更新判断はAI/CLIセッション側が担当する。
 
 画面はReactのコンポーネントで組み、UIはTailwind CSS、アイコンはPhosphor Iconsを使う（2026-12-01 ユーザー指示で、素のJavaScript（`app.mjs`）からReactに移した。構成は [../architecture/overview.md](../architecture/overview.md)）。タスクは `api/store.py` から読み、`api/model.py` でツリーにして、FastAPIの `/api/task-state` からUIへ渡す。
 
@@ -53,7 +53,7 @@ Webビューは `viewer/`（Vite + React）で作り、`viewer` コンテナのV
 このプロジェクトのUIは、タスクの親子関係と現在のフォーカスを迷わず把握するための作業面として設計する。
 
 - Project/Itemを右端のチェックボックスで選ぶ（複数選択可）と、`data/current-context.json`、`data/current-context.md`、`data/context-history.jsonl` が更新される。
-- レイアウトは、広い画面ではどのタブでも左にProject一覧、中央にタブ本体（ツリー・看板・カレンダー）、右に近いものの3カラム、スマホでは近いもの、タブの順の1カラム（詳細は [../policies/ui-priority.md](../policies/ui-priority.md)）。Today Queue（UI表示名「近いもの」）は短い常時表示リストとして扱い、左右のカラムにそれ以外のものは置かず、Current Context専用カードも使わない。
+- レイアウトは、広い画面ではどのタブでも左にProject一覧、中央にタブ本体（ツリー・看板・カレンダー・表）、右に近いものの3カラム、スマホでは近いもの、タブの順の1カラム（詳細は [../policies/ui-priority.md](../policies/ui-priority.md)）。Today Queue（UI表示名「近いもの」）は短い常時表示リストとして扱い、左右のカラムにそれ以外のものは置かず、Current Context専用カードも使わない。
 - 初期表示は簡素に保つ。選択中Project/Itemは右端のチェックボックスと、ヘッダーの件数表示だけで示し、mode、scope、path、copyなどの補助操作はWeb UIに常設しない。検索と絞り込みは常時表示し、タスク行はバッジや塗りを増やさず、短い状態ラベル、タイトル、親子関係の線だけで読める形を優先する。
 - タスクのタイトルや関連情報のリンクはクリック可能に保つ。Current Contextの選択は行全体クリックではなく、項目右端のチェックボックスで行う。
 - タイトル先頭の日付と `due` が同じ場合、UIでは日付を1回だけ表示する。状態ラベルや補助表示に日付を出す行では、タイトル側の先頭日付を削って重複を避ける。

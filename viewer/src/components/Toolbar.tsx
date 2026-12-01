@@ -1,4 +1,4 @@
-import { CalendarIcon, KanbanIcon, MagnifyingGlassIcon, PlusIcon, TreeStructureIcon } from '@phosphor-icons/react'
+import { CalendarIcon, KanbanIcon, MagnifyingGlassIcon, PlusIcon, TableIcon, TreeStructureIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { PRIORITY_LABELS, PRIORITY_ORDER } from '../lib/constants'
 import {
@@ -21,6 +21,7 @@ const TABS: { view: View; label: string; Icon: typeof KanbanIcon; panel: string 
   { view: 'tasks', label: 'Tasks', Icon: TreeStructureIcon, panel: 'projectRoot' },
   { view: 'board', label: '看板', Icon: KanbanIcon, panel: 'boardRoot' },
   { view: 'calendar', label: 'カレンダー', Icon: CalendarIcon, panel: 'calendarRoot' },
+  { view: 'table', label: '表', Icon: TableIcon, panel: 'tableRoot' },
 ]
 
 const FILTERS: Filter[] = ['open', 'all', 'done', 'notes']
@@ -308,9 +309,10 @@ export function FilterBar() {
           <AttributeFilters />
           <SortSelect />
           <SavedViews />
-          {/* Open / All / Done / Notes only applies to the tree; the board shows every status as columns. */}
-          <div id="typeFilters" className="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]" hidden={view !== 'tasks'}>
-            {FILTERS.map((value) => (
+          {/* Open / All / Done / Notes applies to the tree, and Open / All / Done to the table (tasks only). The board
+              shows every status as columns, and the calendar shows what has a due date. */}
+          <div id="typeFilters" className="grid w-full grid-cols-4 gap-1 text-sm font-bold md:ml-auto md:w-[220px]" hidden={view !== 'tasks' && view !== 'table'}>
+            {FILTERS.filter((value) => view !== 'table' || value !== 'notes').map((value) => (
               <button
                 key={value}
                 className={`filter-button border-b-2 px-1 py-1 ${value === filters.filter ? 'border-action text-action' : 'border-transparent text-muted hover:text-action'}`}

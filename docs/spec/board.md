@@ -4,8 +4,8 @@ Webビューの「看板」タブ。タスクを状態ごとの列に並べる�
 
 ## タブ
 
-- ヘッダーの下、検索欄の上に「Tasks」「看板」「カレンダー」（[calendar.md](./calendar.md)）のタブを置く。
-- 選んだタブはURLのハッシュ（`#tasks` / `#board` / `#calendar`）に残す。リロードや共有したURLでも同じタブが開く。ハッシュが無ければ Tasks。
+- ヘッダーの下、検索欄の上に「Tasks」「看板」「カレンダー」（[calendar.md](./calendar.md)）「表」（[table.md](./table.md)）のタブを置く。
+- 選んだタブはURLのハッシュ（`#tasks` / `#board` / `#calendar` / `#table`）に残す。リロードや共有したURLでも同じタブが開く。ハッシュが無ければ Tasks。
 - タブは `role="tablist"` / `role="tab"` / `role="tabpanel"`。左右の矢印キーでタブを移る。
 - 看板でも Tasks タブと同じレイアウト・同じページ幅にする（ページ幅をタブで変えない）。左にProject一覧、右（1440px未満ではタブの上）に近いものを置く。列の決まりは下の「列」と [../policies/ui-priority.md](../policies/ui-priority.md)。
 
