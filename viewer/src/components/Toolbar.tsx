@@ -32,23 +32,6 @@ const SELECT = `${SELECT_BASE} w-full`
 
 export function Tabs() {
   const { view, setView, openProjectDialog } = useViewer()
-  // When the tab row scrolls sideways (narrow screens), keep the selected tab in view. Only the row
-  // scrolls; the page never jumps.
-  useEffect(() => {
-    const tab = document.getElementById(`tab-${view}`)
-    const row = tab?.parentElement
-    if (!tab || !row) return
-    const reveal = () => {
-      if (tab.offsetLeft < row.scrollLeft) row.scrollLeft = tab.offsetLeft
-      else if (tab.offsetLeft + tab.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = tab.offsetLeft + tab.offsetWidth - row.clientWidth
-    }
-    reveal()
-    // Tab widths change once the web font arrives and when the row resizes, so check again then.
-    document.fonts?.ready.then(reveal)
-    const observer = new ResizeObserver(reveal)
-    observer.observe(row)
-    return () => observer.disconnect()
-  }, [view])
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     const next = TABS[(index + (event.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length]
@@ -57,8 +40,9 @@ export function Tabs() {
   }
   return (
     <div className="mb-2 flex items-end justify-between gap-2 border-b border-line sm:gap-4">
-      {/* Tab names never wrap; on a narrow screen the row scrolls sideways instead (2026-12-02 review). */}
-      <div className="relative flex min-w-0 gap-3 overflow-x-auto text-sm font-bold sm:gap-4" role="tablist" aria-label="表示の切り替え">
+      {/* As in GitHub Primer UnderlineNav: when space is short, icons go first so every tab still fits on one
+          line without a scrollbar (docs/policies/ui-priority.md). */}
+      <div className="flex min-w-0 gap-3 text-sm font-bold sm:gap-4" role="tablist" aria-label="表示の切り替え">
         {TABS.map(({ view: tabView, label, Icon, panel }, index) => {
           const active = tabView === view
           return (
@@ -74,7 +58,7 @@ export function Tabs() {
               onClick={() => setView(tabView)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              <Icon aria-hidden />
+              <Icon className="hidden sm:inline" aria-hidden />
               {label}
             </button>
           )
@@ -84,9 +68,12 @@ export function Tabs() {
         id="addProjectButton"
         className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-sm font-bold whitespace-nowrap text-action transition-colors hover:bg-actionSoft"
         type="button"
+        aria-label="Projectを追加"
+        title="Projectを追加"
         onClick={() => openProjectDialog(null)}
       >
-        <PlusIcon aria-hidden /> Project
+        <PlusIcon aria-hidden />
+        <span className="sr-only sm:not-sr-only">Project</span>
       </button>
     </div>
   )
