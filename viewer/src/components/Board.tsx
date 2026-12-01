@@ -1,5 +1,5 @@
 import { hasAttributeFilter, type SortOrder } from '../lib/filters'
-import { ListChecksIcon } from '@phosphor-icons/react'
+import { CaretLineLeftIcon, CaretLineRightIcon, ListChecksIcon } from '@phosphor-icons/react'
 import { useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
 import { duePillClass, dueText, isDueOnlyTitle, plainText } from '../lib/format'
@@ -116,7 +116,19 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
   )
 }
 
-function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[]; all: BoardCard[] }) {
+function Column({
+  column,
+  cards,
+  all,
+  collapsed,
+  onToggle,
+}: {
+  column: BoardColumn
+  cards: BoardCard[]
+  all: BoardCard[]
+  collapsed: boolean
+  onToggle: () => void
+}) {
   const { showAllDone, setShowAllDone } = useViewer()
   const move = useMove()
   const [over, setOver] = useState(false)
@@ -132,25 +144,60 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
     const card = all.find((entry) => entry.item.id === event.dataTransfer.getData('text/plain'))
     if (card) move(card, column)
   }
+  const dropProps = {
+    'data-column': column.id,
+    'aria-labelledby': `column-${column.id}`,
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      setOver(true)
+    },
+    onDragLeave: (event: DragEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
+    },
+    onDrop,
+  }
+
+  // Collapsed by the user (Jira's column collapse): a narrow strip that still takes drops. Nothing
+  // collapses or widens on its own (docs/spec/board.md).
+  if (collapsed) {
+    return (
+      <section className={`board-column board-column-collapsed flex min-w-0 snap-start flex-col items-center rounded-md bg-paper py-2 ${over ? 'ring-2 ring-action' : ''}`} {...dropProps}>
+        <button
+          className="flex h-full w-full flex-col items-center gap-2 rounded-md px-1 py-1 text-xs font-bold text-muted transition-colors hover:bg-white hover:text-action"
+          type="button"
+          aria-expanded={false}
+          aria-label={`${column.label}の列を開く（${cards.length}件）`}
+          title="列を開く"
+          onClick={onToggle}
+        >
+          <CaretLineRightIcon aria-hidden />
+          <span id={`column-${column.id}`} className="[writing-mode:vertical-rl]">
+            {column.label}
+          </span>
+          <span>{cards.length}</span>
+        </button>
+      </section>
+    )
+  }
 
   return (
-    <section
-      className={`board-column flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2 ${over ? 'ring-2 ring-action' : ''}`}
-      data-column={column.id}
-      aria-labelledby={`column-${column.id}`}
-      onDragOver={(event) => {
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'move'
-        setOver(true)
-      }}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false)
-      }}
-      onDrop={onDrop}
-    >
-      <h3 id={`column-${column.id}`} className="sticky top-0 z-10 -mx-2 -mt-2 flex flex-wrap items-center justify-between gap-x-2 rounded-t-md bg-paper px-3 pt-2 pb-1 text-xs font-bold text-muted">
+    <section className={`board-column flex min-w-0 snap-start flex-col gap-2 rounded-md bg-paper p-2 ${over ? 'ring-2 ring-action' : ''}`} {...dropProps}>
+      <h3 id={`column-${column.id}`} className="sticky top-0 z-10 -mx-2 -mt-2 flex items-center justify-between gap-x-2 rounded-t-md bg-paper px-3 pt-2 pb-1 text-xs font-bold text-muted">
         <span>{column.label}</span>
-        <span>{cards.length}</span>
+        <span className="flex items-center gap-1">
+          {cards.length}
+          <button
+            className="inline-flex h-6 w-6 items-center justify-center rounded text-muted transition-colors hover:bg-white hover:text-action"
+            type="button"
+            aria-expanded
+            aria-label={`${column.label}の列を畳む`}
+            title="列を畳む"
+            onClick={onToggle}
+          >
+            <CaretLineLeftIcon aria-hidden />
+          </button>
+        </span>
       </h3>
       {/* Right under the heading, so a long column never hides it (Linear puts "+" in the heading). */}
       {!isDone &&
@@ -222,6 +269,7 @@ function useFitToWindow() {
 export function Board({ projects }: { projects: Project[] }) {
   const { state, filters } = useViewer()
   const boardRef = useFitToWindow()
+  const [collapsed, toggleColumn] = useCollapsedColumns()
   if (!state?.projects.length) return <EmptyDatabasePanel />
   const cards = boardCards(projects, filters.query, filters)
   const filtering = Boolean(filters.query.trim()) || filters.workspace !== 'all' || filters.projectFilter !== 'all' || hasAttributeFilter(filters)
@@ -237,11 +285,49 @@ export function Board({ projects }: { projects: Project[] }) {
   return (
     <>
       <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動」で別の列に移せます。</p>
-      <div id="boardColumns" ref={boardRef} className="grid snap-x auto-cols-[16rem] grid-flow-col justify-start gap-2 overflow-x-auto pb-2 wide:overflow-y-auto">
+      <div
+        id="boardColumns"
+        ref={boardRef}
+        className="grid snap-x grid-flow-col justify-start gap-2 overflow-x-auto pb-2 wide:overflow-y-auto"
+        style={{ gridTemplateColumns: columns.map(({ column }) => (collapsed.includes(column.id) ? '3rem' : '16rem')).join(' ') }}
+      >
         {columns.map(({ column, cards: inColumn }) => (
-          <Column key={column.id} column={column} cards={inColumn} all={cards} />
+          <Column
+            key={column.id}
+            column={column}
+            cards={inColumn}
+            all={cards}
+            collapsed={collapsed.includes(column.id)}
+            onToggle={() => toggleColumn(column.id)}
+          />
         ))}
       </div>
     </>
   )
+}
+
+// Columns the user collapsed, kept in this browser (docs/spec/board.md "列").
+const COLLAPSED_KEY = 'task-viewer.board.collapsed.v1'
+
+function useCollapsedColumns(): [string[], (id: string) => void] {
+  const [collapsed, setCollapsed] = useState<string[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]')
+      return Array.isArray(value) ? value.filter((id) => BOARD_COLUMNS.some((column) => column.id === id)) : []
+    } catch {
+      return []
+    }
+  })
+  // Built on the latest state, so two quick toggles both count.
+  const toggle = (id: string) =>
+    setCollapsed((previous) => {
+      const next = previous.includes(id) ? previous.filter((entry) => entry !== id) : [...previous, id]
+      try {
+        localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next))
+      } catch {
+        // Storage may be unavailable; the columns still collapse until the page is reloaded.
+      }
+      return next
+    })
+  return [collapsed, toggle]
 }
