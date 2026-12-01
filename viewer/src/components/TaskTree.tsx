@@ -23,6 +23,25 @@ function ChildNodes({ project, items }: { project: Project; items: Item[] }) {
   )
 }
 
+// Title with its properties (priority, labels, start, repeat, due). From lg up they sit on the same line,
+// right-aligned, as in Linear's list; on narrower screens they wrap under the title.
+function RowBody({ item, titleClass, showDue }: { item: Item; titleClass: string; showDue: boolean }) {
+  const hasMeta = Boolean((item.priority && item.priority !== 'normal') || item.tags?.length || item.start || item.recurrence)
+  return (
+    <span className="min-w-0 lg:flex lg:items-start lg:gap-3">
+      <span className={`block min-w-0 [overflow-wrap:anywhere] lg:flex-1 ${titleClass}`}>
+        <Title item={item} stripDue={Boolean(item.due)} />
+      </span>
+      {(hasMeta || showDue) && (
+        <span className="row-meta mt-1 flex flex-wrap items-center gap-1 lg:mt-0.5 lg:max-w-[50%] lg:shrink-0 lg:justify-end">
+          <ItemMeta item={item} />
+          {showDue && <span className={`inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
+        </span>
+      )}
+    </span>
+  )
+}
+
 function ChildNode({ project, item }: { project: Project; item: Item }) {
   const drag = useSiblingDrag(project, item)
   const stateClass = { open: 'text-ink', done: 'text-done', note: 'text-muted' }[item.type]
@@ -31,13 +50,7 @@ function ChildNode({ project, item }: { project: Project; item: Item }) {
       <div className={`${stateClass} ${ROW} rounded-md hover:bg-actionSoft/40 ${drag.indicator}`} {...drag.props}>
         <span className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           <StatusControl item={item} label={statusLabel(item, 'follow')} />
-          <span className="min-w-0">
-            <span className={`block text-sm leading-relaxed [overflow-wrap:anywhere] ${item.type === 'note' ? '' : 'font-bold'}`}>
-              <Title item={item} stripDue={Boolean(item.due)} />
-            </span>
-            <ItemMeta item={item} className="mt-1" />
-            {item.due && <span className={`mt-2 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
-          </span>
+          <RowBody item={item} titleClass={`text-sm leading-relaxed ${item.type === 'note' ? '' : 'font-bold'}`} showDue={Boolean(item.due)} />
         </span>
         <DetailButton item={item} />
         <EditButton item={item} />
@@ -57,13 +70,7 @@ function ActionItem({ project, item }: { project: Project; item: Item }) {
       <div className={`${item.type === 'open' ? 'text-ink' : 'text-done'} ${ROW} hover:bg-actionSoft/40 ${drag.indicator}`} {...drag.props}>
         <span className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
           <StatusControl item={item} label={statusLabel(item)} />
-          <span className="min-w-0">
-            <span className="block leading-relaxed font-bold [overflow-wrap:anywhere]">
-              <Title item={item} stripDue={Boolean(item.due)} />
-            </span>
-            <ItemMeta item={item} className="mt-1" />
-            {showDuePill && <span className={`mt-1 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
-          </span>
+          <RowBody item={item} titleClass="leading-relaxed font-bold" showDue={showDuePill} />
         </span>
         <DetailButton item={item} />
         <EditButton item={item} />
@@ -80,12 +87,7 @@ function ProjectNote({ project, item }: { project: Project; item: Item }) {
     <div className={`${ROW} rounded-md hover:bg-warnSoft/60 ${drag.indicator}`} {...drag.props}>
       <div className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
         <span className="whitespace-nowrap text-xs font-bold text-muted">note</span>
-        <span className="min-w-0">
-          <span className="block leading-relaxed [overflow-wrap:anywhere]">
-            <Title item={item} />
-          </span>
-          <ItemMeta item={item} className="mt-1" />
-        </span>
+        <RowBody item={item} titleClass="leading-relaxed" showDue={false} />
       </div>
       <DetailButton item={item} />
       <EditButton item={item} />
