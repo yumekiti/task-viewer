@@ -13,6 +13,7 @@ import random
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -45,8 +46,9 @@ class ApiClient:
     def post_backup(self, keep: int = 10) -> dict:
         return self._request("POST", "/api/tasks/backup", {"keep": keep})
 
-    def get_history(self, limit: int = 20) -> dict:
-        return self._request("GET", f"/api/tasks/history?limit={int(limit)}")
+    def get_history(self, limit: int = 20, item: str | None = None) -> dict:
+        query = f"limit={int(limit)}" + (f"&item={urllib.parse.quote(item)}" if item else "")
+        return self._request("GET", f"/api/tasks/history?{query}")
 
     def get_context(self, today: int | None = None) -> dict:
         return self._request("GET", "/api/context" + (f"?today={int(today)}" if today is not None else ""))
@@ -121,6 +123,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("history", parents=[common], help="show recent changes (newest first)")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--item", help="only changes that touched this Item or Project id")
 
     p = sub.add_parser("backup", parents=[common], help="copy the database into data/backups/ (keeps the newest N)")
     p.add_argument("--keep", type=int, default=10)
@@ -334,7 +337,7 @@ def run_read(args: argparse.Namespace, client: ApiClient) -> tuple[dict, str]:
         return result, f"backed up revision {result['revision']} to {result['directory']}/{result['file']}{removed}"
 
     if args.command == "history":
-        history = client.get_history(args.limit)
+        history = client.get_history(args.limit, args.item)
         lines = [
             f"rev {entry['revision']}  {entry['changedAt']}  {entry['source']}  " + "; ".join(describe_operation(op) for op in entry["operations"])
             for entry in history["entries"]

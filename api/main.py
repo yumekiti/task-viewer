@@ -84,9 +84,9 @@ def post_task_backup(payload: BackupPayload) -> dict:
 
 
 @app.get("/api/tasks/history")
-def get_task_history(limit: int = 20) -> dict:
-    """Recent task changes, newest first (docs/spec/task-api.md)."""
-    return {"revision": store.revision(), "entries": store.history(limit)}
+def get_task_history(limit: int = 20, item: str | None = None) -> dict:
+    """Recent task changes, newest first; ``item`` keeps only changes to that Item or Project (docs/spec/task-api.md)."""
+    return {"revision": store.revision(), "entries": store.history(limit, item or None)}
 
 
 @app.get("/api/revision")

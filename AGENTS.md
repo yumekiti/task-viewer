@@ -47,7 +47,7 @@ Use the current docs as the source of continuity:
 - `docs/product/prototype-ideas.md` for prototype scope and explored approaches.
 - `docs/product/storage-direction.md` for why tasks moved from Markdown to SQLite and the decisions behind it.
 - `docs/spec/task-store.md` for the SQLite schema, allowed values, update rules, and the Markdown import; `docs/spec/task-api.md` and `docs/spec/task-cli.md` for the API and the AI-facing CLI; `docs/spec/data-directory.md` for files under `data/`.
-- `docs/spec/current-context.md` for the AI selection (multi-select checkboxes) and `--in-context`; `docs/spec/board.md` for the kanban board; `docs/spec/filters.md` for search and filters; `docs/spec/editing.md` for editing, deleting, and project management in the viewer.
+- `docs/spec/current-context.md` for the AI selection (multi-select checkboxes) and `--in-context`; `docs/spec/board.md` for the kanban board; `docs/spec/filters.md` for search and filters; `docs/spec/detail-panel.md` for the detail panel; `docs/spec/editing.md` for editing, deleting, and project management in the viewer.
 - `docs/spec/markdown-task-format.md` and `docs/spec/metadata-design.md` describe the old Markdown format; they only matter as the import input.
 - `docs/spec/append-routing.md` for rules about choosing where new tasks, notes, or entries belong.
 - `docs/design/design-prompt.md` for the UI/UX review standard to apply before changing visual design, layout, interaction hierarchy, or accessibility.

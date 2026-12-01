@@ -30,7 +30,7 @@ DBを `data/backups/` に複写する。本文は `{ "keep": 10 }`（残す件�
 
 ### `GET /api/tasks/history`
 
-最近の変更を新しい順に返す。`?limit=N`（既定20、最大200）。WebビューとAIの両方が書き換えるので、誰が（`source`: `web` / `cli` / `import`）いつ何を変えたかを確かめるために使う。
+最近の変更を新しい順に返す。`?limit=N`（既定20、最大200）。`?item=<id>` を付けると、そのItem（またはProject）を `id`・`parent`・`project` に持つ操作だけを残し、それを含む変更だけを返す（詳細パネルと CLI の `history --item` が使う）。WebビューとAIの両方が書き換えるので、誰が（`source`: `web` / `cli` / `import`）いつ何を変えたかを確かめるために使う。
 
 ```json
 { "revision": 3, "entries": [{ "revision": 3, "changedAt": "2026-11-29T23:30:05+09:00", "source": "web", "operations": [{ "op": "complete_item", "id": "switch-install" }] }] }

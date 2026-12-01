@@ -6,7 +6,7 @@ import { duePillClass, dueText, isDueOnlyTitle, plainText } from '../lib/format'
 import { boardCards, type BoardCard } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Project } from '../types'
-import { EditButton, InlineMarkdown, ItemMeta, SelectBox, Title } from './controls'
+import { DetailButton, EditButton, InlineMarkdown, ItemMeta, SelectBox, Title } from './controls'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
 // Column rules and card contents are specified in docs/spec/board.md.
@@ -106,6 +106,7 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
       </div>
       <div className="grid content-start justify-items-end gap-1">
         <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
+        <DetailButton item={item} />
         <EditButton item={item} />
       </div>
     </li>

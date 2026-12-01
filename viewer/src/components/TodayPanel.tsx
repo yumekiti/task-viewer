@@ -2,7 +2,7 @@ import { duePillClass, isDueOnlyTitle, plainText, relativeDueLabel, statusLabel 
 import { findNode } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, TodayItem } from '../types'
-import { EditButton, InlineMarkdown, ItemMeta, SelectBox, StatusControl, Title } from './controls'
+import { DetailButton, EditButton, InlineMarkdown, ItemMeta, SelectBox, StatusControl, Title } from './controls'
 
 type Row = TodayItem & { parent: Item | null }
 
@@ -44,7 +44,7 @@ export function TodayPanel() {
           return (
             <div
               key={item.id}
-              className={`nearby-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem] items-start gap-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
+              className={`nearby-row grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem_2rem] items-start gap-1 rounded-md px-2 py-1.5 transition-colors hover:bg-white ${done ? 'text-done' : ''}`}
             >
               <div className="min-w-0">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2">
@@ -57,6 +57,7 @@ export function TodayPanel() {
                 <ItemMeta item={item} className="mt-0.5" />
                 <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{place}</p>
               </div>
+              <DetailButton item={item} />
               <EditButton item={item} />
               <SelectBox projectId={item.projectId} itemId={item.id} label={borrow ? `${plainText(item.parent!.title)} ${item.title}` : item.title} />
             </div>

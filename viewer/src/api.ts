@@ -46,3 +46,18 @@ export function postContext(selections: Selection[], mode: string, scope: string
     body: JSON.stringify({ selections, mode, scope }),
   })
 }
+
+export interface HistoryEntry {
+  revision: number
+  changedAt: string
+  source: string
+  operations: Operation[]
+}
+
+// Changes that touched one Item, newest first (GET /api/tasks/history?item=, docs/spec/task-api.md).
+export async function fetchItemHistory(itemId: string, limit = 20): Promise<HistoryEntry[] | null> {
+  return fetch(`/api/tasks/history?limit=${limit}&item=${encodeURIComponent(itemId)}`, { cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((body) => (body ? (body.entries as HistoryEntry[]) : null))
+    .catch(() => null)
+}

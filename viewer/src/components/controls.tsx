@@ -1,4 +1,4 @@
-import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, PencilSimpleIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, PencilSimpleIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
 import type { MouseEvent } from 'react'
 import { MAX_SELECTIONS, PRIORITY_LABELS } from '../lib/constants'
 import { displayRawTitle, formatDate, isOverdue, plainText, sanitizeHref } from '../lib/format'
@@ -140,5 +140,26 @@ export function ItemMeta({ item, className = '' }: { item: Item; className?: str
         </span>
       ))}
     </span>
+  )
+}
+
+// Opens the detail panel (docs/spec/detail-panel.md); pressing it again on the open item closes it.
+export function DetailButton({ item }: { item: Item }) {
+  const { detailId, setDetailId } = useViewer()
+  const open = detailId === item.id
+  const title = plainText(item.title)
+  return (
+    <button
+      className={`detail-item ${ICON_BUTTON} ${open ? 'bg-actionSoft text-action' : ''}`}
+      type="button"
+      data-item-id={item.id}
+      aria-label={`詳細: ${title}`}
+      aria-expanded={open}
+      aria-controls="detailPanel"
+      title="詳細"
+      onClick={() => setDetailId(open ? null : item.id)}
+    >
+      <SidebarSimpleIcon aria-hidden mirrored />
+    </button>
   )
 }

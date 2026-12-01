@@ -1,5 +1,6 @@
 import { AddForm } from './components/AddForm'
 import { Board } from './components/Board'
+import { DetailPanel } from './components/DetailPanel'
 import { EditDialog } from './components/EditDialog'
 import { Header } from './components/Header'
 import { LoadErrorPanel } from './components/panels'
@@ -57,6 +58,7 @@ export default function App() {
         </main>
       </div>
       <EditDialog />
+      <DetailPanel />
     </ViewerContext.Provider>
   )
 }

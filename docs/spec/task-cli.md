@@ -44,7 +44,7 @@ docker compose exec api python3 -m api.tasks <command>
 | `show <id>` | 1件の詳細。親、子、所属Projectも返す。 |
 | `projects` | Projectの一覧。 |
 | `export [--output PATH]` | タスク全体をJSONで書き出す（形式は [task-store.md](./task-store.md) の「JSON export」）。省略時は標準出力。自動では書き出さないので、中身をまとめて確認したいときやバックアップしたいときに使う。 |
-| `history [--limit N]` | 最近の変更を新しい順に出す（`rev 3  <日時>  web  complete_item switch-install` の形）。AIは作業を始める前に、ユーザーやほかのセッションが何を変えたかをここで確かめられる。 |
+| `history [--limit N] [--item ID]` | 最近の変更を新しい順に出す。`--item` でそのItemと子に関わる変更だけにする（`rev 3  <日時>  web  complete_item switch-install` の形）。AIは作業を始める前に、ユーザーやほかのセッションが何を変えたかをここで確かめられる。 |
 | `backup [--keep N]` | サーバーを止めずにDBを `data/backups/` に複写する。新しいものから N 件（既定10件）だけ残す。 |
 
 ### 書き込み

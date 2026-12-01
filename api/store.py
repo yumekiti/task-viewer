@@ -259,17 +259,35 @@ class TaskStore:
             removed.append(old.name)
         return {"file": target_path.name, "revision": revision, "kept": min(len(existing), keep), "removed": removed}
 
-    def history(self, limit: int = 20) -> list[dict]:
-        """Most recent changes first: who (source) changed what (operations) and when."""
+    def history(self, limit: int = 20, item: str | None = None) -> list[dict]:
+        """Most recent changes first: who (source) changed what (operations) and when.
+
+        With ``item``, only the changes that touched that Item or Project, keeping just those operations.
+        """
         limit = max(1, min(int(limit), 200))
         with self._lock:
-            rows = self._connection().execute(
-                "SELECT revision, changed_at, source, operations FROM history ORDER BY id DESC LIMIT ?", (limit,)
-            ).fetchall()
-        return [
-            {"revision": row["revision"], "changedAt": row["changed_at"], "source": row["source"], "operations": json.loads(row["operations"])}
-            for row in rows
-        ]
+            conn = self._connection()
+            if item is None:
+                rows = conn.execute(
+                    "SELECT revision, changed_at, source, operations FROM history ORDER BY id DESC LIMIT ?", (limit,)
+                ).fetchall()
+            else:
+                # The id appears quoted inside the JSON, so LIKE narrows the rows before parsing them.
+                rows = conn.execute(
+                    "SELECT revision, changed_at, source, operations FROM history WHERE operations LIKE ? ORDER BY id DESC LIMIT 2000",
+                    (f'%"{item}"%',),
+                ).fetchall()
+        entries = []
+        for row in rows:
+            operations = json.loads(row["operations"])
+            if item is not None:
+                operations = [op for op in operations if item in (op.get("id"), op.get("project"), op.get("parent"))]
+                if not operations:
+                    continue
+            entries.append({"revision": row["revision"], "changedAt": row["changed_at"], "source": row["source"], "operations": operations})
+            if len(entries) >= limit:
+                break
+        return entries
 
     def is_empty(self) -> bool:
         with self._lock:

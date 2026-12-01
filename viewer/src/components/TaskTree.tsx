@@ -5,10 +5,10 @@ import { duePillClass, dueText, hasNamedStatus, isOverdue, statusLabel } from '.
 import { filterItemTree } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, Project } from '../types'
-import { EditButton, InlineMarkdown, ItemMeta, ProjectEditButton, SelectBox, StatusControl, Title } from './controls'
+import { DetailButton, EditButton, InlineMarkdown, ItemMeta, ProjectEditButton, SelectBox, StatusControl, Title } from './controls'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
-const ROW = 'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors'
+const ROW = 'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors'
 
 function ChildNodes({ project, items }: { project: Project; items: Item[] }) {
   return (
@@ -37,6 +37,7 @@ function ChildNode({ project, item }: { project: Project; item: Item }) {
             {item.due && <span className={`mt-2 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
           </span>
         </span>
+        <DetailButton item={item} />
         <EditButton item={item} />
         <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
       </div>
@@ -61,6 +62,7 @@ function ActionItem({ project, item }: { project: Project; item: Item }) {
             {showDuePill && <span className={`mt-1 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
           </span>
         </span>
+        <DetailButton item={item} />
         <EditButton item={item} />
         <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
       </div>
@@ -81,6 +83,7 @@ function ProjectNote({ project, item }: { project: Project; item: Item }) {
           <ItemMeta item={item} className="mt-1" />
         </span>
       </div>
+      <DetailButton item={item} />
       <EditButton item={item} />
       <SelectBox projectId={project.id} itemId={item.id} label={item.title} />
     </div>
@@ -104,7 +107,8 @@ function ProjectBlock({ project, isEmpty }: { project: Project; isEmpty: boolean
   return (
     <section className={`min-w-0 border-b ${projectActive ? 'border-action' : 'border-line'} pb-3`} aria-labelledby={`project-${project.id}`}>
       <header className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-start gap-2 rounded-md transition-colors">
+        {/* Same columns as the task rows (detail, edit, select), so the buttons line up; projects have no detail. */}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem_2.5rem] items-start gap-2 rounded-md transition-colors">
           <div className="min-w-0">
             <p className="text-xs font-bold text-muted">
               {project.workspace} / {project.id || 'no-id'}
@@ -127,6 +131,7 @@ function ProjectBlock({ project, isEmpty }: { project: Project; isEmpty: boolean
               </p>
             )}
           </div>
+          <span aria-hidden />
           <ProjectEditButton projectId={project.id} title={project.title} />
           <SelectBox projectId={project.id} itemId="" label={project.title} />
         </div>

@@ -53,6 +53,8 @@ export function useViewerModel() {
   const [addFormOpen, setAddFormOpen] = useState(false)
   const [dialog, setDialog] = useState<DialogState>(null)
   const [showAllDone, setShowAllDone] = useState(false)
+  // The Item shown in the detail panel (docs/spec/detail-panel.md), or null when it is closed.
+  const [detailId, setDetailId] = useState<string | null>(null)
   // Selectors tried in order after the next render; the first match gets focus.
   const [focusRequest, setFocusRequest] = useState<string[] | null>(null)
 
@@ -399,6 +401,8 @@ export function useViewerModel() {
     setAddFormOpen,
     dialog,
     showAllDone,
+    detailId,
+    setDetailId,
     setShowAllDone,
     selections,
     isSelected: (projectId: string, itemId = '') => selections.some((entry) => sameSelection(entry, projectId, itemId)),
