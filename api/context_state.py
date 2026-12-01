@@ -339,6 +339,22 @@ def write_context_markdown(markdown_file: Path, state: dict) -> None:
 
 
 def display_title(item: dict, strip_due: bool = False) -> str:
+    return bare_title(item, strip_due) + item_extras(item)
+
+
+def item_extras(item: dict) -> str:
+    """Priority (when not normal), start date and labels, so an AI session weighs work as the viewer shows it."""
+    parts = []
+    if item.get("priority") and item["priority"] != "normal":
+        parts.append(f"priority: {item['priority']}")
+    if item.get("start"):
+        parts.append(f"start: {item['start']}")
+    if item.get("tags"):
+        parts.append("labels: " + ", ".join(item["tags"]))
+    return f" ({'; '.join(parts)})" if parts else ""
+
+
+def bare_title(item: dict, strip_due: bool = False) -> str:
     title = str(item.get("title", "")).strip()
     due = str(item.get("due", "")).strip()
     if not strip_due or not due:

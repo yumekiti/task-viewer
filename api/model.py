@@ -300,6 +300,9 @@ def compact_item(project: dict, item: dict) -> dict:
         "status": item.get("status", ""),
         "title": strip_markdown(item["title"]),
         "due": item["due"],
+        "start": item.get("start", ""),
+        "priority": item.get("priority", "normal"),
+        "tags": item.get("tags", []),
         "parentId": item["parentId"],
         "children": [compact_item(project, child) for child in item.get("children", [])],
     }
@@ -315,7 +318,16 @@ def build_current_context(projects: list[dict], context: dict) -> dict:
         "project": compact_project(project),
         "item": compact_item(project, item) if item else None,
         "path": [
-            {"id": row["id"], "type": row["type"], "status": row.get("status", ""), "title": strip_markdown(row["title"]), "due": row["due"]}
+            {
+                "id": row["id"],
+                "type": row["type"],
+                "status": row.get("status", ""),
+                "title": strip_markdown(row["title"]),
+                "due": row["due"],
+                "start": row.get("start", ""),
+                "priority": row.get("priority", "normal"),
+                "tags": row.get("tags", []),
+            }
             for row in current["path"]
         ],
     }

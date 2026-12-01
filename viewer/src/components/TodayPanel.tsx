@@ -2,7 +2,7 @@ import { duePillClass, isDueOnlyTitle, plainText, relativeDueLabel, statusLabel 
 import { findNode } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, TodayItem } from '../types'
-import { EditButton, InlineMarkdown, SelectBox, StatusControl, Title } from './controls'
+import { EditButton, InlineMarkdown, ItemMeta, SelectBox, StatusControl, Title } from './controls'
 
 type Row = TodayItem & { parent: Item | null }
 
@@ -54,6 +54,7 @@ export function TodayPanel() {
                 <p className="text-sm leading-snug font-bold [overflow-wrap:anywhere]">
                   {borrow ? <InlineMarkdown text={item.parent!.title} /> : <Title item={item} stripDue />}
                 </p>
+                <ItemMeta item={item} className="mt-0.5" />
                 <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{place}</p>
               </div>
               <EditButton item={item} />

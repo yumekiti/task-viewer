@@ -4,7 +4,7 @@ import { duePillClass, dueText, hasNamedStatus, isOverdue, statusLabel } from '.
 import { filterItemTree } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Item, Project } from '../types'
-import { EditButton, InlineMarkdown, ProjectEditButton, SelectBox, StatusControl, Title } from './controls'
+import { EditButton, InlineMarkdown, ItemMeta, ProjectEditButton, SelectBox, StatusControl, Title } from './controls'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
 const ROW = 'grid w-full min-w-0 grid-cols-[minmax(0,1fr)_2rem_2.5rem] items-center gap-2 overflow-hidden py-1.5 transition-colors'
@@ -32,6 +32,7 @@ function ChildNode({ project, item }: { project: Project; item: Item }) {
             <span className={`block text-sm leading-relaxed [overflow-wrap:anywhere] ${item.type === 'note' ? '' : 'font-bold'}`}>
               <Title item={item} stripDue={Boolean(item.due)} />
             </span>
+            <ItemMeta item={item} className="mt-1" />
             {item.due && <span className={`mt-2 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
           </span>
         </span>
@@ -55,6 +56,7 @@ function ActionItem({ project, item }: { project: Project; item: Item }) {
             <span className="block leading-relaxed font-bold [overflow-wrap:anywhere]">
               <Title item={item} stripDue={Boolean(item.due)} />
             </span>
+            <ItemMeta item={item} className="mt-1" />
             {showDuePill && <span className={`mt-1 inline-flex ${duePillClass(item)}`}>{dueText(item)}</span>}
           </span>
         </span>
@@ -75,6 +77,7 @@ function ProjectNote({ project, item }: { project: Project; item: Item }) {
           <span className="block leading-relaxed [overflow-wrap:anywhere]">
             <Title item={item} />
           </span>
+          <ItemMeta item={item} className="mt-1" />
         </span>
       </div>
       <EditButton item={item} />

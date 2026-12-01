@@ -1,7 +1,7 @@
-import { ArrowCounterClockwiseIcon, CheckCircleIcon, PencilSimpleIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, PencilSimpleIcon } from '@phosphor-icons/react'
 import type { MouseEvent } from 'react'
-import { MAX_SELECTIONS } from '../lib/constants'
-import { displayRawTitle, isOverdue, plainText, sanitizeHref } from '../lib/format'
+import { MAX_SELECTIONS, PRIORITY_LABELS } from '../lib/constants'
+import { displayRawTitle, formatDate, isOverdue, plainText, sanitizeHref } from '../lib/format'
 import { useViewer } from '../model'
 import type { Item } from '../types'
 
@@ -113,5 +113,32 @@ export function StatusControl({ item, label }: { item: Item; label: string }) {
       <Icon className="text-sm" aria-hidden />
       {label}
     </button>
+  )
+}
+
+// Priority (only when not normal, as Linear hides "no priority") and labels, shown as words so color is
+// never the only signal (docs/policies/ui-priority.md). Renders nothing when there is nothing to say.
+export function ItemMeta({ item, className = '' }: { item: Item; className?: string }) {
+  const priority = item.priority && item.priority !== 'normal' ? item.priority : null
+  const tags = item.tags || []
+  if (!priority && !tags.length && !item.start) return null
+  return (
+    <span className={`item-meta flex min-w-0 flex-wrap items-center gap-1 ${className}`}>
+      {priority && (
+        <span
+          className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-bold ${priority === 'high' ? 'bg-warnSoft text-warn' : 'bg-doneSoft text-done'}`}
+          data-priority={priority}
+        >
+          {priority === 'high' ? <ArrowUpIcon aria-hidden /> : <ArrowDownIcon aria-hidden />}
+          優先度 {PRIORITY_LABELS[priority]}
+        </span>
+      )}
+      {item.start && <span className="rounded-full bg-doneSoft px-1.5 py-0.5 text-xs text-done">開始 {formatDate(item.start)}</span>}
+      {tags.map((tag) => (
+        <span key={tag} className="item-tag rounded-full border border-line bg-white px-1.5 py-0.5 text-xs text-muted" data-tag={tag}>
+          #{tag}
+        </span>
+      ))}
+    </span>
   )
 }

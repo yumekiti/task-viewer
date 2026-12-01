@@ -5,7 +5,7 @@ import { duePillClass, dueText, isDueOnlyTitle, plainText } from '../lib/format'
 import { boardCards, type BoardCard } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Project } from '../types'
-import { EditButton, InlineMarkdown, SelectBox, Title } from './controls'
+import { EditButton, InlineMarkdown, ItemMeta, SelectBox, Title } from './controls'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
 // Column rules and card contents are specified in docs/spec/board.md.
@@ -63,6 +63,7 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
         <p className="mt-0.5 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
           {borrow ? <InlineMarkdown text={parent!.title} /> : <Title item={item} stripDue={Boolean(item.due)} />}
         </p>
+        <ItemMeta item={item} className="mt-1" />
         {/* One row for status, due date, child count and the move select keeps the card short. */}
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {subStatus && <span className="rounded-full bg-warnSoft px-2 py-0.5 text-xs font-bold text-warn">{STATUS_LABELS[item.status]}</span>}

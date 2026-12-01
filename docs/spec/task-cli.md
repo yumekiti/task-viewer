@@ -22,6 +22,7 @@ docker compose exec api python3 -m api.tasks <command>
 
 - 既定は人が読める表示。`--json` を付けるとJSONで出す。AIは `--json` を使う。
 - 読み取りの結果には、そのときの `revision` を含める。
+- 人が読める表示の各行は `[ ] <id>  <タイトル>  due:<期限>  start:<開始日>  [<状態>]  priority:<優先度>  labels:<ラベル,…>` の形で、値のあるものだけを出す（状態は未着手・完了以外、優先度は普通以外のとき）。`python3 -m api.context` の出力（既定、`--prompt`、`--write-md`）も、タイトルの後ろに `(priority: high; start: 2026-12-01; labels: a, b)` の形で同じ情報を付ける。
 
 ## Exit codes
 

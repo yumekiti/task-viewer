@@ -403,7 +403,10 @@ def format_item(item: dict) -> str:
     marker = "[x]" if is_done(item) else "[ ]" if item["kind"] in {"task", "schedule"} else " - "
     due = f"  due:{item['due']}" if item.get("due") else ""
     status = "" if item["status"] in {"open", "done", "context"} else f"  [{item['status']}]"
-    return f"{marker} {item['id']}  {item['title']}{due}{status}"
+    priority = f"  priority:{item['priority']}" if item.get("priority") not in {None, "", "normal"} else ""
+    start = f"  start:{item['start']}" if item.get("start") else ""
+    tags = f"  labels:{','.join(item['tags'])}" if item.get("tags") else ""
+    return f"{marker} {item['id']}  {item['title']}{due}{start}{status}{priority}{tags}"
 
 
 AUTO_REVISION_ATTEMPTS = 5
