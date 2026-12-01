@@ -235,7 +235,9 @@ function Column({
 // As in Trello, Linear and Jira, the board fits the window from wide (1440px) up, where the nearby list
 // sits in the right column: it scrolls inside itself, so the column headers (name and count) stay in
 // view. Its top depends on the header above, so it is measured. Below wide the nearby list sits above
-// the tabs and leaves too little height, so the page scrolls as usual (docs/spec/board.md).
+// the tabs and pushes the board down, so the board is simply one screen tall: scroll the page until it
+// fills the window, then it scrolls inside itself and its sideways scrollbar stays at the bottom of the
+// screen instead of under the longest column (docs/spec/board.md).
 
 // Room for the padding below the board (main and page, 0.75rem each) so the page itself does not scroll.
 const BOTTOM_GAP = 28
@@ -248,7 +250,7 @@ function useFitToWindow() {
       const board = ref.current
       if (!board) return
       if (!wide.matches) {
-        board.style.height = ''
+        board.style.height = 'max(20rem, calc(100dvh - 1.5rem))'
         return
       }
       const top = board.getBoundingClientRect().top + window.scrollY
@@ -288,7 +290,7 @@ export function Board({ projects }: { projects: Project[] }) {
       <div
         id="boardColumns"
         ref={boardRef}
-        className="grid snap-x grid-flow-col justify-start gap-2 overflow-x-auto pb-2 wide:overflow-y-auto"
+        className="grid snap-x grid-flow-col justify-start gap-2 overflow-auto pb-2"
         style={{ gridTemplateColumns: columns.map(({ column }) => (collapsed.includes(column.id) ? '3rem' : '16rem')).join(' ') }}
       >
         {columns.map(({ column, cards: inColumn }) => (
