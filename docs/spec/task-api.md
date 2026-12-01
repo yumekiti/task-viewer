@@ -72,7 +72,7 @@ DBを `data/backups/` に複写する。本文は `{ "keep": 10 }`（残す件�
 
 ### 既存のエンドポイント
 
-- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: タスクはDBから作る。`GET /api/task-state` は `revision` と `ETag` を返し、Webビューは更新時にこれを `If-Match` で送る。`GET /api/task-state` と `GET /api/context` は、選択中の場所への追加先 `addTarget`（[current-context.md](./current-context.md)）も返す。`GET /api/context` は `?today=N` で今日候補の件数を指定できる。`POST /api/context` は選択の一覧 `selections` 全体（[current-context.md](./current-context.md)）と `mode`、`scope`、`source`（既定 `task-viewer`）を受け取り、前の選択を置き換える。ContextはDBとは別ファイルなので、`If-Match` は不要。
+- `GET /api/task-state`、`GET /api/context`、`POST /api/context`: タスクはDBから作る。`GET /api/task-state` は `revision` と `ETag` を返し（各Itemは期限・開始日・優先度・ラベルを含む）、Webビューは更新時にこれを `If-Match` で送る。`GET /api/task-state` と `GET /api/context` は、選択中の場所への追加先 `addTarget`（[current-context.md](./current-context.md)）も返す。`GET /api/context` は `?today=N` で今日候補の件数を指定できる。`POST /api/context` は選択の一覧 `selections` 全体（[current-context.md](./current-context.md)）と `mode`、`scope`、`source`（既定 `task-viewer`）を受け取り、前の選択を置き換える。ContextはDBとは別ファイルなので、`If-Match` は不要。
 - `GET /api/task-markdown`: 廃止した（2026-11-29、正本の切り替えとWebビューの「Markdown」画面の廃止に合わせて）。
 
 ## Operations

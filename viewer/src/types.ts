@@ -9,6 +9,9 @@ export interface Item {
   kind: string
   status: string
   due?: string | null
+  start?: string | null
+  priority?: string
+  tags?: string[]
   completed?: string | null
   parentId?: string | null
   children?: Item[]

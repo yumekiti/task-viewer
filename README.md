@@ -47,7 +47,7 @@ The `api` service is the only process that opens `data/tasks.db`. It serves the 
 
 - **Tasks / 看板の2つのタブ**: Tasks は親子関係のツリー、看板は状態ごとの5列（[docs/spec/board.md](docs/spec/board.md)）。
 - **AIに伝える選択**: 各行・カード右端のチェックボックスで選ぶ（複数可）。選択はAI/CLIから読める（[docs/spec/current-context.md](docs/spec/current-context.md)）。
-- **タスクの操作**: 状態ラベルで完了・再開、看板のドラッグか「移動」セレクトで状態変更、1件選んでいるときは「ここに追加」、「編集」でタイトル・状態・期限の変更と削除、「＋ Project」でProjectの追加・クローズ。どれも「元に戻す」付き（[docs/spec/editing.md](docs/spec/editing.md)）。
+- **タスクの操作**: 状態ラベルで完了・再開、看板のドラッグか「移動」セレクトで状態変更、1件選んでいるときは「ここに追加」、「編集」でタイトル・状態・優先度・開始日・期限・ラベルの変更と削除、「＋ Project」でProjectの追加・クローズ。どれも「元に戻す」付き（[docs/spec/editing.md](docs/spec/editing.md)）。
 - **自動反映**: AI/CLIでの変更は数秒以内に画面に出る。サーバーが止まると表示を残したまま知らせ、戻ると読み直す（[docs/policies/ui-priority.md](docs/policies/ui-priority.md)）。
 
 ## Test

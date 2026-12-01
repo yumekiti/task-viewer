@@ -5,6 +5,8 @@ import {
   ACTION_KINDS,
   ACTION_STATUS_ORDER,
   FIELD_CLASS,
+  PRIORITY_LABELS,
+  PRIORITY_ORDER,
   PROJECT_STATUS_LABELS,
   PROJECT_STATUS_ORDER,
   REFERENCE_STATUS_LABELS,
@@ -13,7 +15,7 @@ import {
 } from '../lib/constants'
 import { plainText } from '../lib/format'
 import { useViewer } from '../model'
-import type { FoundNode, Operation, Project } from '../types'
+import type { FoundNode, Item, Operation, Project } from '../types'
 
 // Spec: docs/spec/editing.md. Deletion has no confirmation dialog; it is undone with "元に戻す".
 
@@ -23,8 +25,21 @@ const DELETE_BUTTON =
 const CANCEL_BUTTON = 'h-9 rounded-md px-3 text-sm font-bold text-muted transition-colors hover:text-action'
 const SUBMIT_BUTTON = 'h-9 rounded-md bg-action px-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50'
 
+// Every label already used anywhere, offered as suggestions so the same word is reused.
+function collectTags(projects: Project[]): string[] {
+  const tags = new Set<string>()
+  const walk = (items: Item[]) =>
+    items.forEach((entry) => {
+      ;(entry.tags || []).forEach((tag) => tags.add(tag))
+      walk(entry.children || [])
+    })
+  projects.forEach((project) => walk(project.items))
+  return [...tags].sort((a, b) => a.localeCompare(b, 'ja'))
+}
+
 function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: string) => void }) {
-  const { applyOperations, showStatus, setKeep } = useViewer()
+  const { state, applyOperations, showStatus, setKeep } = useViewer()
+  const knownTags = collectTags(state?.projects || [])
   const { project, item, parent, siblings, index } = found
   const isAction = ACTION_KINDS.has(item.kind)
   const statuses = isAction ? ACTION_STATUS_ORDER : REFERENCE_STATUS_ORDER
@@ -33,6 +48,9 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
   const [title, setTitle] = useState(item.title)
   const [status, setStatus] = useState(item.status)
   const [due, setDue] = useState(item.due || '')
+  const [start, setStart] = useState(item.start || '')
+  const [priority, setPriority] = useState(item.priority || 'normal')
+  const [tagText, setTagText] = useState((item.tags || []).join(', '))
   const [error, setError] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
   const editButton = `.edit-item[data-item-id="${CSS.escape(item.id)}"]`
@@ -52,6 +70,15 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
     if (trimmed !== item.title) [change.title, undo.title] = [trimmed, item.title]
     if (status !== item.status) [change.status, undo.status] = [status, item.status]
     if (isAction && due !== (item.due || '')) [change.due, undo.due] = [due || null, item.due || null]
+    if (isAction && start && due && start > due) {
+      setError('開始日は期限より前の日にしてください。')
+      return
+    }
+    if (isAction && start !== (item.start || '')) [change.start, undo.start] = [start || null, item.start || null]
+    if (isAction && priority !== (item.priority || 'normal')) [change.priority, undo.priority] = [priority, item.priority || 'normal']
+    // Labels are short free words, comma separated (as in Todoist or Trello); duplicates are dropped.
+    const tags = [...new Set(tagText.split(/[,、]/).map((tag) => tag.trim()).filter(Boolean))]
+    if (tags.join('\n') !== (item.tags || []).join('\n')) [change.tags, undo.tags] = [tags, item.tags || []]
     if (Object.keys(change).length === 2) {
       close(editButton)
       return
@@ -117,11 +144,46 @@ function ItemForm({ found, close }: { found: FoundNode; close: (focusSelector?: 
         </label>
         {isAction && (
           <label className={LABEL}>
+            優先度
+            <select id="editPriority" className={FIELD_CLASS} value={priority} onChange={(event) => setPriority(event.target.value)}>
+              {PRIORITY_ORDER.map((entry) => (
+                <option key={entry} value={entry}>
+                  {PRIORITY_LABELS[entry]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isAction && (
+          <label className={LABEL}>
+            開始日（任意）
+            <input id="editStart" type="date" className={FIELD_CLASS} value={start} max={due || undefined} onChange={(event) => setStart(event.target.value)} />
+          </label>
+        )}
+        {isAction && (
+          <label className={LABEL}>
             期限（空にすると期限なし）
-            <input id="editDue" type="date" className={FIELD_CLASS} value={due} onChange={(event) => setDue(event.target.value)} />
+            <input id="editDue" type="date" className={FIELD_CLASS} value={due} min={start || undefined} onChange={(event) => setDue(event.target.value)} />
           </label>
         )}
       </div>
+      <label className={LABEL}>
+        ラベル（任意。カンマ区切り）
+        <input
+          id="editTags"
+          className={FIELD_CLASS}
+          value={tagText}
+          onChange={(event) => setTagText(event.target.value)}
+          placeholder="例: 申請待ち, 現地"
+          autoComplete="off"
+          list="knownTags"
+        />
+      </label>
+      <datalist id="knownTags">
+        {knownTags.map((tag) => (
+          <option key={tag} value={tag} />
+        ))}
+      </datalist>
       <p id="editError" className="text-xs font-bold text-warn" role="alert">
         {error}
       </p>

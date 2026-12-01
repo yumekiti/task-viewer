@@ -20,6 +20,10 @@ export const STATUS_LABELS: Record<string, string> = {
   closed: 'クローズ',
 }
 
+// Three levels, as stored (docs/spec/task-store.md). Shown by name, never by color alone.
+export const PRIORITY_ORDER = ['high', 'normal', 'low'] as const
+export const PRIORITY_LABELS: Record<string, string> = { high: '高', normal: '普通', low: '低' }
+
 export const ACTION_KINDS = new Set(['task', 'schedule'])
 export const DONE_COLUMN_LIMIT = 8
 // Soft work-in-progress guide for the doing column (docs/spec/board.md). Never blocks a move.
