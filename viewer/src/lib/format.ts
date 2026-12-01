@@ -64,15 +64,25 @@ function escapeRegExp(value: string): string {
 }
 
 // Titles imported from Markdown often start with their due date; the date is shown separately.
+function withoutLeadingDue(item: Item): string {
+  const title = String(item?.title || '').trim()
+  if (!item?.due) return title
+  return title
+    .replace(new RegExp(`^${escapeRegExp(formatDate(item.due))}\\s*`), '')
+    .replace(new RegExp(`^${escapeRegExp(item.due)}\\s*`), '')
+    .trim()
+}
+
 export function displayRawTitle(item: Item, stripDue = false): string {
   const title = String(item?.title || '').trim()
   if (!stripDue || !item?.due) return title
-  return (
-    title
-      .replace(new RegExp(`^${escapeRegExp(formatDate(item.due))}\\s*`), '')
-      .replace(new RegExp(`^${escapeRegExp(item.due)}\\s*`), '')
-      .trim() || title
-  )
+  return withoutLeadingDue(item) || title
+}
+
+// A schedule entry such as "2026/12/10" under "障害対応" says nothing on its own. Where the hierarchy
+// is flattened (nearby list, board), such rows borrow the parent's title instead.
+export function isDueOnlyTitle(item: Item): boolean {
+  return Boolean(item?.due) && withoutLeadingDue(item) === ''
 }
 
 export function sanitizeHref(value: string): string {

@@ -1,11 +1,11 @@
 import { ListChecksIcon } from '@phosphor-icons/react'
 import { useState, type DragEvent } from 'react'
 import { BOARD_COLUMNS, DOING_SOFT_LIMIT, DONE_COLUMN_LIMIT, STATUS_LABELS, type BoardColumn } from '../lib/constants'
-import { duePillClass, dueText, plainText } from '../lib/format'
+import { duePillClass, dueText, isDueOnlyTitle, plainText } from '../lib/format'
 import { boardCards, type BoardCard } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Project } from '../types'
-import { EditButton, SelectBox, Title } from './controls'
+import { EditButton, InlineMarkdown, SelectBox, Title } from './controls'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
 // Column rules and card contents are specified in docs/spec/board.md.
@@ -34,8 +34,10 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
   const { project, item, parent, openChildren, totalChildren } = card
   const done = item.type === 'done'
   // The board flattens the hierarchy, so the card shows where it belongs.
-  const path = parent ? `${project.title} > ${plainText(parent.title)}` : project.title
-  const title = plainText(item.title)
+  // A bare date (a schedule entry) is shown under its parent's name, one level up the path.
+  const borrow = isDueOnlyTitle(item) && parent
+  const path = parent && !borrow ? `${project.title} > ${plainText(parent.title)}` : project.title
+  const title = borrow ? `${plainText(parent!.title)} ${plainText(item.title)}` : plainText(item.title)
   const subStatus = ['waiting', 'blocked', 'delegated', 'closed'].includes(item.status)
   const column = columnOf(item.status)
   return (
@@ -59,7 +61,7 @@ function Card({ card, dragged, onDrag }: { card: BoardCard; dragged: boolean; on
       <div className="min-w-0">
         <p className="board-path text-xs text-muted [overflow-wrap:anywhere]">{path}</p>
         <p className="mt-0.5 text-sm leading-snug font-bold [overflow-wrap:anywhere]">
-          <Title item={item} stripDue={Boolean(item.due)} />
+          {borrow ? <InlineMarkdown text={parent!.title} /> : <Title item={item} stripDue={Boolean(item.due)} />}
         </p>
         {(subStatus || item.due || totalChildren > 0) && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -171,7 +173,7 @@ export function Board({ projects }: { projects: Project[] }) {
   return (
     <>
       <p className="mb-2 text-xs text-muted">カードはドラッグするか、カードの「移動先」で別の列に移せます。</p>
-      <div className="grid snap-x auto-cols-[minmax(11rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
+      <div className="grid snap-x auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-2">
         {BOARD_COLUMNS.map((column) => {
           const inColumn = cards.filter((card) => (column.statuses as readonly string[]).includes(card.item.status))
           if (column.id === 'done') inColumn.sort((a, b) => (b.item.completed || '').localeCompare(a.item.completed || ''))

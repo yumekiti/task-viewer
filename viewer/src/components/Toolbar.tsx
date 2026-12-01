@@ -78,7 +78,7 @@ export function FilterBar() {
       </label>
       <section className="grid gap-2" aria-label="task filters">
         <div className="flex flex-wrap gap-2">
-          {/* Narrow screens only; wide screens use the project list in the left column. */}
+          {/* Below lg only; from lg up the project list in the left column does this. */}
           <select
             id="workspaceSelect"
             className={`${SELECT} md:w-[180px] lg:hidden`}

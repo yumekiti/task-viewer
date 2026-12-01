@@ -9,8 +9,11 @@ import { TodayPanel } from './components/TodayPanel'
 import { FilterBar, Tabs } from './components/Toolbar'
 import { ViewerContext, useViewerModel } from './model'
 
-// Layout rules: docs/policies/ui-priority.md. On wide screens a sticky left column holds the nearby
-// list and the project list on both tabs; narrow screens stack the nearby list above the tabs.
+// Layout rules: docs/policies/ui-priority.md.
+// wide (1440px+, defined in index.css): project list | tabs | nearby list, both side columns sticky.
+// lg (1024-1439px): project list | nearby list above the tabs.
+// Narrower: the nearby list above the tabs in one column; selects replace the project list.
+const SIDE = 'min-w-0 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto'
 export default function App() {
   const model = useViewerModel()
   const { state, loadProblem, filters, view } = model
@@ -21,18 +24,24 @@ export default function App() {
 
   return (
     <ViewerContext.Provider value={model}>
-      <div id="page" className="mx-auto flex min-h-screen w-full max-w-[1280px] flex-col px-4 py-3 sm:px-5 lg:px-6">
+      <div id="page" className="mx-auto flex min-h-screen w-full max-w-[1760px] flex-col px-4 py-3 sm:px-5 lg:px-6">
         <Header />
         <AddForm />
-        <main id="mainLayout" className="grid min-h-0 min-w-0 flex-1 content-start gap-3 py-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <aside
-            id="sideColumn"
-            className="grid min-w-0 content-start gap-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto lg:border-r lg:border-line lg:pr-4"
-          >
-            <TodayPanel />
+        <main
+          id="mainLayout"
+          className="grid min-h-0 min-w-0 flex-1 content-start gap-4 py-3 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-x-5 wide:grid-cols-[13rem_minmax(0,1fr)_17rem]"
+        >
+          <aside id="navColumn" aria-label="projects" className={`${SIDE} hidden lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:border-r lg:border-line lg:pr-4 wide:row-span-1`}>
             <ProjectNav />
           </aside>
-          <div id="mainSurface" className="min-w-0">
+          <aside
+            id="nearbyColumn"
+            aria-label="nearby"
+            className="min-w-0 border-b border-line pb-3 lg:col-start-2 lg:row-start-1 wide:sticky wide:top-3 wide:col-start-3 wide:max-h-[calc(100vh-1.5rem)] wide:overflow-y-auto wide:border-b-0 wide:border-l wide:pb-0 wide:pl-4"
+          >
+            <TodayPanel />
+          </aside>
+          <div id="mainSurface" className="min-w-0 lg:col-start-2 lg:row-start-2 wide:row-start-1">
             <section aria-label="tasks">
               <Tabs />
               <FilterBar />

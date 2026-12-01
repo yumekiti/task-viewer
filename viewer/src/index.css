@@ -3,6 +3,9 @@
 @theme {
   --font-sans: "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
 
+  /* Three-column layout from here: the board's five columns still fit beside both side columns. */
+  --breakpoint-wide: 90rem;
+
   --color-paper: #f7f7f1;
   --color-ink: #22261f;
   --color-muted: #656d60;
