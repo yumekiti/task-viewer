@@ -52,17 +52,7 @@ The `api` service is the only process that opens `data/tasks.db`. It serves the 
 
 ## Test
 
-テストはコンテナで実行する。pytest などの開発用依存は `test` サービスのイメージにだけ入り、本番用のイメージには入らない。
-
-```sh
-docker compose run --rm --build test
-```
-
-画面の主な操作（読み込み、タブ、選択、完了・再開、看板の移動、編集・削除、ここに追加、自動反映、空の状態）は、ブラウザを動かすテスト（Playwright）で確かめる。テストごとにサンプルデータの入った専用のAPIサーバーを立て、画面は `viewer` と同じくViteで開くので、実データには触れない。初回はブラウザ入りのイメージを取得するため時間がかかる。
-
-```sh
-docker compose run --rm --build e2e
-```
+今は自動テストを置いていない。変更の確かめ方は [docs/policies/testing.md](docs/policies/testing.md) に従う。
 
 ## Viewer development
 

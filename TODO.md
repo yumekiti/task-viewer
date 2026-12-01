@@ -1,9 +1,8 @@
 # TODO
 
-完成度を上げるための作業リスト。上から順に1項目ずつ「実装 → テスト → 画面確認 → docs更新 → コミット → ここにチェック」を繰り返す。このファイルの使い方は [docs/policies/todo-list.md](docs/policies/todo-list.md) に従う。
+完成度を上げるための作業リスト。上から順に1項目ずつ「実装 → 確認 → docs更新 → コミット → ここにチェック」を繰り返す。このファイルの使い方は [docs/policies/todo-list.md](docs/policies/todo-list.md) に従う。
 
 - 画面確認は、サンプルデータだけを入れた使い捨てサーバー（ポート4174、`TASK_DATA_DIR=/tmp/sbx`）で行い、実データ（`data/tasks.db`）は変えない。
-- 画面を変えたら、ブラウザテスト（`docker compose run --rm --build e2e`）も通す。
 - UIの変更は `docs/design/design-prompt.md` の観点で見直してから完了にする。
 - 画面を変えたら `docker compose exec viewer npm run check` で型とlintを確かめる（ビルドは無い）。
 - 決めた仕様は `docs/` に書く（このファイルは作業の進み具合だけを持つ）。

@@ -11,7 +11,6 @@ This repository is currently minimal. Keep the root focused on project-level fil
 When source code is added, prefer a predictable layout:
 
 - `src/` for application or library code.
-- `tests/` for automated tests that mirror `src/` structure.
 - `api/` for the Python package: the FastAPI server (`api/main.py`), the task store, and the AI-facing CLI (`python3 -m api.tasks`, `python3 -m api.context`).
 - `viewer/` for the web viewer (Vite + React), served by its own `viewer` container; there is no build output to commit.
 - `assets/` for static files such as images or fixtures, when needed.
@@ -23,8 +22,6 @@ When source code is added, prefer a predictable layout:
 Everything runs in containers; `README.md` is the source of truth for these commands. Keep this list aligned with it.
 
 - `docker compose up -d`: start both containers: `api` (FastAPI on port 4173, the only process that opens `data/tasks.db`; the CLI runs here) and `viewer` (Vite on port 5173, the screen at `http://localhost:5173/task-viewer/`, forwarding `/api` to `api`).
-- `docker compose run --rm --build test`: unit and API tests (`tests/`).
-- `docker compose run --rm --build e2e`: browser tests of the viewer (`e2e/`, Playwright). Run them after any UI change and add a test for each new UI operation.
 - `docker compose exec viewer npm run check`: type-check and lint the viewer after any UI change. Edits under `viewer/src/` show up in the running viewer without a build.
 
 Prefer adding repeatable commands over relying on editor-specific workflows.
@@ -37,9 +34,7 @@ Use clear, descriptive names. Prefer `snake_case` for Python files, `kebab-case`
 
 ## Testing Guidelines
 
-Add tests alongside new behavior. If a `src/` tree is introduced, mirror it under `tests/` so files are easy to locate. Name test files consistently, such as `test_<module>.py`, `<module>.test.ts`, or the standard pattern for the chosen framework.
-
-Tests should cover core behavior, edge cases, and regressions. Document any required fixtures or external services before relying on them.
+There are no automated tests for now (user decision, 2026-12-02); do not add `tests/`, `e2e/`, or test services unless the user asks. Verify changes instead with `docker compose exec viewer npm run check`, the running viewer, and the CLI against a throwaway data directory. Details: `docs/policies/testing.md`.
 
 ## Documentation Update Policy
 
@@ -160,7 +155,7 @@ When deleting the last file from a directory, remove the empty directory too. If
 
 ## TODO List Policy
 
-When a request contains several work items, or one request will take more than one commit, write the items to the root `TODO.md` before starting instead of tracking them only in chat. Work through them one at a time (implement, test, verify, update docs, commit, then check the item off and move it to the done section with its commit ID), add newly found follow-up work there too, and report any unchecked items as unfinished. `TODO.md` holds progress only: specs go to `docs/`, and the user's own tasks live in `data/tasks.db`, not in `TODO.md`. Details: `docs/policies/todo-list.md`.
+When a request contains several work items, or one request will take more than one commit, write the items to the root `TODO.md` before starting instead of tracking them only in chat. Work through them one at a time (implement, verify, update docs, commit, then check the item off and move it to the done section with its commit ID), add newly found follow-up work there too, and report any unchecked items as unfinished. `TODO.md` holds progress only: specs go to `docs/`, and the user's own tasks live in `data/tasks.db`, not in `TODO.md`. Details: `docs/policies/todo-list.md`.
 
 ## Commit & Pull Request Guidelines
 

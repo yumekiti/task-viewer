@@ -1,6 +1,5 @@
 .git
 __pycache__/
-.pytest_cache/
 # The api image only runs Python; the viewer runs in its own Node container.
 viewer/
 data/

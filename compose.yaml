@@ -32,32 +32,5 @@ services:
       - api
     restart: unless-stopped
 
-  test:
-    build:
-      context: .
-      args:
-        INSTALL_DEV: "true"
-    working_dir: /app
-    command: ["python3", "-m", "pytest", "-p", "no:cacheprovider", "-q", "tests"]
-    volumes:
-      - ./:/app
-    profiles:
-      - tools
-
-  # Browser tests: each test starts its own api server, and one Vite server forwards to it.
-  e2e:
-    build:
-      context: .
-      dockerfile: Dockerfile.e2e
-    working_dir: /app
-    command: ["sh", "-c", "(cd viewer && npm ci --no-audit --no-fund --loglevel=error) && python3 -m pytest -p no:cacheprovider -q e2e"]
-    volumes:
-      - ./:/app
-      # Separate from the viewer service, so reinstalling never pulls files from under a running Vite.
-      - e2e-viewer-node-modules:/app/viewer/node_modules
-    profiles:
-      - tools
-
 volumes:
   viewer-node-modules:
-  e2e-viewer-node-modules:

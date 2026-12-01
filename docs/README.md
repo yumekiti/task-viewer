@@ -35,6 +35,7 @@
 - [policies/research.md](./policies/research.md): 判断前のインターネット調査。
 - [policies/stewardship.md](./policies/stewardship.md): プロジェクトの方向性を考えた作業。
 - [policies/ui-priority.md](./policies/ui-priority.md): UI変更時の優先順位。
+- [policies/testing.md](./policies/testing.md): 今は自動テストを置かないことと、代わりの確かめ方。
 - [policies/cleanup.md](./policies/cleanup.md): 不要ファイルの整理。
 - [policies/commit.md](./policies/commit.md): コミットの単位と手順。
 - [policies/todo-list.md](./policies/todo-list.md): やることが複数あるときは `TODO.md` に書き出して進める。
