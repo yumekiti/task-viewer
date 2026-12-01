@@ -7,6 +7,7 @@ import { boardCards, type BoardCard } from '../lib/tree'
 import { useViewer } from '../model'
 import type { Project } from '../types'
 import { DetailButton, EditButton, InlineMarkdown, ItemMeta, SelectBox, Title } from './controls'
+import { AddHereButton, InlineAddForm } from './InlineAdd'
 import { EmptyDatabasePanel, NoMatchesPanel } from './panels'
 
 // Column rules and card contents are specified in docs/spec/board.md.
@@ -118,6 +119,7 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
   const move = useMove()
   const [over, setOver] = useState(false)
   const [draggedId, setDraggedId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const isDone = column.id === 'done'
   const visible = isDone && !showAllDone ? cards.slice(0, DONE_COLUMN_LIMIT) : cards
   const hidden = cards.length - visible.length
@@ -148,6 +150,13 @@ function Column({ column, cards, all }: { column: BoardColumn; cards: BoardCard[
         <span>{column.label}</span>
         <span>{cards.length}</span>
       </h3>
+      {/* Right under the heading, so a long column never hides it (Linear puts "+" in the heading). */}
+      {!isDone &&
+        (adding ? (
+          <InlineAddForm status={column.statuses[0]} label={`${column.label}に追加`} close={() => setAdding(false)} />
+        ) : (
+          <AddHereButton label={`${column.label}に追加`} onClick={() => setAdding(true)} />
+        ))}
       {column.id === 'doing' && cards.length >= DOING_SOFT_LIMIT && (
         <p className="board-wip-note rounded bg-warnSoft px-2 py-1 text-xs font-bold text-warn" role="note">
           着手中が{cards.length}件あります。終わらせるか「待ち・ブロック」に移すと、次に進めやすくなります。

@@ -1,5 +1,6 @@
 import { hasAttributeFilter } from '../lib/filters'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { AddHereButton, InlineAddForm } from './InlineAdd'
 import { PROJECT_STATUS_LABELS } from '../lib/constants'
 import { duePillClass, dueText, hasNamedStatus, isOverdue, statusLabel } from '../lib/format'
 import { filterItemTree } from '../lib/tree'
@@ -101,13 +102,14 @@ function ProjectSection({ title, children }: { title: string; children: ReactNod
 
 function ProjectBlock({ project, isEmpty }: { project: Project; isEmpty: boolean }) {
   const { selections } = useViewer()
+  const [adding, setAdding] = useState(false)
   const projectActive = selections.some((entry) => entry.projectId === project.id)
   const actions = project.items.filter((item) => item.type !== 'note')
   const notes = project.items.filter((item) => item.type === 'note')
   return (
     <section className={`min-w-0 border-b ${projectActive ? 'border-action' : 'border-line'} pb-3`} aria-labelledby={`project-${project.id}`}>
       <header className="grid gap-1 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
-        {/* Same columns as the task rows (detail, edit, select), so the buttons line up; projects have no detail. */}
+        {/* Same columns as the task rows; the detail slot holds "add here" instead, since projects have no detail. */}
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_2rem_2rem_2.5rem] items-start gap-2 rounded-md transition-colors">
           <div className="min-w-0">
             <p className="text-xs font-bold text-muted">
@@ -131,12 +133,13 @@ function ProjectBlock({ project, isEmpty }: { project: Project; isEmpty: boolean
               </p>
             )}
           </div>
-          <span aria-hidden />
+          <AddHereButton compact label={`このProjectに追加: ${project.title}`} onClick={() => setAdding(true)} />
           <ProjectEditButton projectId={project.id} title={project.title} />
           <SelectBox projectId={project.id} itemId="" label={project.title} />
         </div>
       </header>
       <div className="grid gap-3 py-1">
+        {adding && <InlineAddForm projectId={project.id} label={`${project.title} に追加`} close={() => setAdding(false)} />}
         {actions.length > 0 && (
           <ProjectSection title="Tasks">
             {actions.map((item) => (
