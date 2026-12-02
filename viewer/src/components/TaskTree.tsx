@@ -49,7 +49,7 @@ function ChildNode({ project, item }: { project: Project; item: Item }) {
     <div>
       <div className={`${stateClass} ${ROW} rounded-md hover:bg-actionSoft/40 ${drag.indicator}`} {...drag.props}>
         <span className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
-          <StatusControl item={item} label={statusLabel(item, 'follow')} />
+          <StatusControl item={item} label={statusLabel(item, item.due ? undefined : '子')} child />
           <RowBody item={item} titleClass={`text-sm leading-relaxed ${item.type === 'note' ? '' : 'font-bold'}`} showDue={Boolean(item.due)} />
         </span>
         <DetailButton item={item} />
@@ -86,7 +86,7 @@ function ProjectNote({ project, item }: { project: Project; item: Item }) {
   return (
     <div className={`${ROW} rounded-md hover:bg-warnSoft/60 ${drag.indicator}`} {...drag.props}>
       <div className="grid min-w-0 gap-2 sm:grid-cols-[96px_minmax(0,1fr)]">
-        <span className="whitespace-nowrap text-xs font-bold text-muted">note</span>
+        <StatusControl item={item} label={statusLabel(item)} />
         <RowBody item={item} titleClass="leading-relaxed" showDue={false} />
       </div>
       <DetailButton item={item} />

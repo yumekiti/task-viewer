@@ -53,12 +53,14 @@ export function hasNamedStatus(item: Item): boolean {
   return item.type !== 'note' && Boolean(item.status) && !['open', 'done'].includes(item.status)
 }
 
+// Labels in Japanese next to a state icon (StatusControl). The AI / CLI output keeps its fixed words
+// (open / done / note), which AI sessions read (docs/spec/task-cli.md).
 export function statusLabel(item: Item, openLabel?: string): string {
-  if (item.type === 'note') return 'note'
+  if (item.type === 'note') return 'メモ'
   if (hasNamedStatus(item)) return STATUS_LABELS[item.status] || item.status
-  if (item.type === 'done') return 'done'
+  if (item.type === 'done') return STATUS_LABELS[item.status] || '完了'
   if (isOverdue(item)) return '期限切れ'
-  return openLabel ?? (item.due ? formatDate(item.due) : 'open')
+  return openLabel ?? (item.due ? formatDate(item.due) : '未着手')
 }
 
 export function duePillClass(item: Item): string {

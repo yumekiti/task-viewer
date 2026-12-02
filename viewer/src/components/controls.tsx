@@ -1,4 +1,20 @@
-import { ArrowCounterClockwiseIcon, ArrowDownIcon, ArrowUpIcon, ArrowsClockwiseIcon, CheckCircleIcon, PencilSimpleIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
+import {
+  ArrowDownIcon,
+  ArrowElbowDownRightIcon,
+  ArrowUpIcon,
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  CircleHalfIcon,
+  CircleIcon,
+  ClockIcon,
+  EyeIcon,
+  NoteIcon,
+  PencilSimpleIcon,
+  ProhibitIcon,
+  SidebarSimpleIcon,
+  WarningCircleIcon,
+  XCircleIcon,
+} from '@phosphor-icons/react'
 import type { MouseEvent } from 'react'
 import { MAX_SELECTIONS, PRIORITY_LABELS } from '../lib/constants'
 import { displayRawTitle, formatDate, isOverdue, plainText, sanitizeHref } from '../lib/format'
@@ -88,14 +104,32 @@ export function ProjectEditButton({ projectId, title }: { projectId: string; tit
 }
 
 // Completion is toggled from the status label on the left, never from a checkbox.
-export function StatusControl({ item, label }: { item: Item; label: string }) {
+// The icon shows the state (Linear-style), next to its name in Japanese (docs/policies/ui-priority.md).
+// A child task that is still open reads "↳ 子", so the row says where it sits as well as what it is.
+function StateIcon({ item, child }: { item: Item; child: boolean }) {
+  const props = { className: 'text-sm', 'aria-hidden': true } as const
+  if (item.type === 'done') return item.status === 'closed' ? <XCircleIcon {...props} /> : <CheckCircleIcon {...props} weight="fill" />
+  if (isOverdue(item)) return <WarningCircleIcon {...props} />
+  if (item.status === 'doing') return <CircleHalfIcon {...props} />
+  if (item.status === 'blocked') return <ProhibitIcon {...props} />
+  if (item.status === 'waiting' || item.status === 'delegated') return <ClockIcon {...props} />
+  if (item.status === 'verify') return <EyeIcon {...props} />
+  return child ? <ArrowElbowDownRightIcon {...props} /> : <CircleIcon {...props} />
+}
+
+export function StatusControl({ item, label, child = false }: { item: Item; label: string; child?: boolean }) {
   const { pending, toggleCompletion } = useViewer()
-  if (item.type === 'note') return <span className="whitespace-nowrap text-xs font-bold text-muted">{label}</span>
+  if (item.type === 'note')
+    return (
+      <span className="inline-flex items-center gap-1 whitespace-nowrap px-1 text-xs font-bold text-muted">
+        <NoteIcon className="text-sm" aria-hidden />
+        {label}
+      </span>
+    )
   const done = item.type === 'done'
-  const tone = isOverdue(item) ? 'text-red-700' : ['waiting', 'blocked', 'delegated'].includes(item.status) ? 'text-warn' : 'text-muted'
+  const tone = isOverdue(item) ? 'text-red-700' : ['waiting', 'blocked', 'delegated'].includes(item.status) ? 'text-warn' : done ? 'text-done' : 'text-muted'
   const action = done ? '未完了に戻す' : '完了にする'
   const title = plainText(item.title)
-  const Icon = done ? ArrowCounterClockwiseIcon : CheckCircleIcon
   const onClick = (event: MouseEvent<HTMLButtonElement>) => {
     const region = event.currentTarget.closest('#todayPanel, #projectRoot')?.id
     toggleCompletion(item.id, done, title, region ? `#${region}` : '')
@@ -111,7 +145,7 @@ export function StatusControl({ item, label }: { item: Item; label: string }) {
       disabled={pending.has(item.id)}
       onClick={onClick}
     >
-      <Icon className="text-sm" aria-hidden />
+      <StateIcon item={item} child={child} />
       {label}
     </button>
   )

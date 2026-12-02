@@ -200,7 +200,7 @@ function DetailBody({ project, item }: { project: Project; item: Item }) {
           <ul className="grid gap-1">
             {tasks.map((child) => (
               <li key={child.id} className="flex min-w-0 items-baseline gap-2">
-                <span className={`shrink-0 text-xs font-bold ${child.type === 'done' ? 'text-done' : 'text-muted'}`}>{statusLabel(child, 'open')}</span>
+                <span className={`shrink-0 text-xs font-bold ${child.type === 'done' ? 'text-done' : 'text-muted'}`}>{statusLabel(child)}</span>
                 <ItemLink item={child} />
               </li>
             ))}
